@@ -426,3 +426,9 @@ test("footer report: contact_saved:false stays in the dialog with a role=alert n
   assert.match(block, /couldn’t store your contact address/);
   assert.match(f, /id="report-error-global" class="vjstv-report-error" role="alert"/);
 });
+
+test("footer shows no always-on live indicator (live cues need a verified stream)", () => {
+  const footer = read("_includes/vjstv-footer.html");
+  assert.ok(!/vjstv-live-indicator|vjs-live-dot/.test(footer), "footer must not render a pulsing live dot on every page");
+  assert.match(footer, /<a href="\/live">Live channels<\/a>/);
+});
