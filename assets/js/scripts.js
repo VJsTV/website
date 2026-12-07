@@ -201,13 +201,38 @@ $(document).ready(function() {
                 }
                 return { top: top, bottom: bottom };
         }
+        // Reserve room after the last focusable element so the page can scroll
+        // it clear of the fixed bottom nav (body padding is forced to 0 by
+        // vjstv.css). Only the shortfall is reserved, so footers that already
+        // pad themselves (e.g. <= 600px) get no extra space.
+        function vjsEndSpacer(b) {
+                var root = document.documentElement;
+                if (!b.bottom) { root.style.setProperty('--vjs-end-spacer', '0px'); return; }
+                var cur = parseFloat(root.style.getPropertyValue('--vjs-end-spacer')) || 0;
+                var maxBottom = 0;
+                var els = document.querySelectorAll('a[href], button, input:not([type="hidden"]), select, textarea, [tabindex]:not([tabindex="-1"])');
+                for (var i = 0; i < els.length; i++) {
+                        var el = els[i];
+                        if (el.closest('#vjs-mobile-nav, nav.navbar, .offcanvas-nav, .offcanvas-info, #vjs-preloader, [hidden], [aria-hidden="true"]')) continue;
+                        var rc = el.getBoundingClientRect();
+                        if (!rc.width && !rc.height) continue;
+                        if (rc.bottom > maxBottom) maxBottom = rc.bottom;
+                }
+                if (!maxBottom) return;
+                var docEnd = root.scrollHeight - cur;             // document end without our spacer
+                var slack = docEnd - (maxBottom + window.scrollY); // space already below the last control
+                var need = Math.max(0, Math.ceil(b.bottom + 16 - slack));
+                if (need !== cur) root.style.setProperty('--vjs-end-spacer', need + 'px');
+        }
         function vjsSetBarVars() {
                 var b = vjsBars(), root = document.documentElement.style;
                 root.setProperty('--vjs-top-bar', Math.round(b.top) + 'px');
                 root.setProperty('--vjs-bottom-bar', Math.round(b.bottom) + 'px');
+                vjsEndSpacer(b);
         }
         vjsSetBarVars();
         $(window).on('resize orientationchange load', vjsSetBarVars);
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(vjsSetBarVars);
         document.addEventListener('focusin', function(e) {
                 var el = e.target;
                 if (!el || el === document.body || !el.getBoundingClientRect) return;
@@ -223,9 +248,12 @@ $(document).ready(function() {
                 var b = vjsBars(), gap = 12, dy = 0;
                 var barTop = window.innerHeight - b.bottom;
                 if (r.top < b.top) {
-                        // under the header: move down, but not so far that the
-                        // bottom edge disappears under the bottom bar
-                        dy = Math.max(r.top - b.top - gap, r.bottom - barTop);
+                        // under the header: bring it down (scroll up). If it fits
+                        // between the bars leave a gap above it; if it's taller,
+                        // align its top edge just below the header. Never scroll
+                        // the other way (that would push the top/focus ring under).
+                        dy = (r.height + gap <= barTop - b.top) ? r.top - b.top - gap : r.top - b.top;
+                        dy = Math.min(dy, 0);
                 } else if (r.bottom > barTop) {
                         // under the bottom bar: move up (gap if it fits), never
                         // pushing the top edge under the header

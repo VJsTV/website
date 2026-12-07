@@ -307,6 +307,21 @@ test("R-N4: focus kept clear of sticky header and bottom nav (measured, not hard
   assert.match(SCRIPTS, /behavior: 'instant'/); // no smooth animation (reduced-motion safe)
 });
 
+test("V1: focus guard never scrolls an element under the header (header branch clamped <= 0)", () => {
+  const branch = SCRIPTS.match(/if \(r\.top < b\.top\) \{[\s\S]*?\} else if \(r\.bottom > barTop\)/)[0];
+  assert.match(branch, /dy = Math\.min\(dy, 0\);/);
+  assert.match(branch, /\(r\.height \+ gap <= barTop - b\.top\) \? r\.top - b\.top - gap : r\.top - b\.top/);
+  assert.doesNotMatch(branch, /r\.bottom - barTop/); // the old positive term is gone
+});
+
+test("V2: end-of-page room so the last footer links clear the fixed bottom nav", () => {
+  assert.match(A11Y, /\.content-wrapper::after \{\s*content: "";\s*display: block;\s*height: var\(--vjs-end-spacer, 0px\);/);
+  assert.match(SCRIPTS, /function vjsEndSpacer\(b\)/);
+  assert.match(SCRIPTS, /setProperty\('--vjs-end-spacer', '0px'\)/); // none when the bottom nav is hidden
+  assert.match(SCRIPTS, /Math\.ceil\(b\.bottom \+ 16 - slack\)/);   // only the shortfall
+  assert.match(A11Y, /\.vjs-live-strip \.vjs-strip-stat \{ line-height: 28px !important; \}/);
+});
+
 test("R32/R33: root/layout rules from async style.css are available at first paint, same values", () => {
   const styleCss = read("assets/css/style.css");
   const general = styleCss.slice(styleCss.indexOf("02. GENERAL"));

@@ -111,12 +111,23 @@ html { scroll-padding-top: calc(var(--vjs-top-bar, 44px) + 16px); }
 @media (max-width: 768px) {
   html { scroll-padding-bottom: calc(var(--vjs-bottom-bar, 72px) + 16px); }
 }
+/* End-of-page room so the last footer links can scroll clear of the fixed
+   bottom nav; height computed in scripts.js (only the shortfall, 0 when the
+   bottom nav is hidden or the footer already pads itself). */
+.content-wrapper::after {
+  content: "";
+  display: block;
+  height: var(--vjs-end-spacer, 0px);
+}
 
 /* On phones/tablets the header's contents are 44px tall (44px targets) but
    vjstv.css lays the bar out at 40px, so it overlapped the first 4px of the
    content below (e.g. the home ticker links). Match the box to its content. */
 @media (max-width: 991.98px) {
   .navbar.vjs-shell-nav { height: 44px !important; }
+  /* Home ticker count links were 32px tall inside the 28px strip, so 2.5px
+     sat under the sticky header when focused. Fit them to the strip. */
+  .vjs-live-strip .vjs-strip-stat { line-height: 28px !important; }
 }
 
 /* ---------- Search control (separate from the menu groups) ---------- */
