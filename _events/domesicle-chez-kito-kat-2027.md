@@ -6,7 +6,7 @@ date: 2027-01-09
 end_date: 2027-01-10
 time: "10 p.m.–3 a.m."
 location: "Montréal, Canada"
-event_type: "Performance"
+event_type: "Live Performance"
 artists:
   - "Myriam Boucher"
   - "TiND x be.steve"
