@@ -332,18 +332,54 @@ test("built: Akai APC40 page has no fake confirmed users and keeps the generic a
   assert.match(html, /Confirmed users/);
   assert.match(html, /No confirmed users/);
   assert.match(html, /Typical audience/);
-  const aud = html.slice(html.indexOf("Typical audience"));
+  const aud = section(html, "dc-audience");
   assert.match(aud, /VJs/);
-  assert.ok(!/<a[^>]*>\s*VJs\s*<\/a>/.test(aud), "generic audience must not be linked");
+  assert.match(aud, /Live performers/);
+  assert.doesNotMatch(aud, /<a /, "generic audience must not be linked");
+  assert.doesNotMatch(aud, /not verified/i);
 });
 
-test("built: Resolume page lists computed, linked confirmed users", (t) => {
-  const f = built("technology/resolume.html");
-  const g = fs.existsSync(f) ? f : built("technology/resolume/index.html");
+test("named_users holds the owner-confirmed artists and no generic audience phrases", () => {
+  const named = ALIASES.named_users;
+  assert.ok(Array.isArray(named));
+  for (const n of ["vj kai", "nova spectrum", "aurora fractals", "pixel storm", "luna visuals", "flux collective"]) {
+    assert.ok(named.includes(n), n);
+  }
+  for (const g of ["vjs", "live performers", "motion designers", "club vjs"]) assert.ok(!named.includes(g), g);
+  assert.match(read("_includes/discover/tech-users.html"), /named_users/);
+  assert.doesNotMatch(read("_includes/discover/tech-users.html"), /not verified/i);
+});
+
+const techPage = (name) => {
+  const f = built(`technology/${name}.html`);
+  return fs.existsSync(f) ? f : built(`technology/${name}/index.html`);
+};
+const section = (html, cls) => {
+  const i = html.indexOf(`class="vjs-sidebar-card ${cls}"`);
+  return i < 0 ? "" : html.slice(i, html.indexOf("</section>", i));
+};
+
+test("built: Resolume lists computed records and named artists under Confirmed users", (t) => {
+  const g = techPage("resolume");
   if (!fs.existsSync(g) || !haveBuild()) return t.skip("_site not built with this branch");
   const html = fs.readFileSync(g, "utf8");
-  const sec = html.slice(html.indexOf("Confirmed users"), html.indexOf("Typical audience"));
-  assert.match(sec, /href="\/artists\//, "links at least one artist record");
+  const conf = section(html, "dc-confirmed");
+  assert.match(conf, /href="\/artists\//, "links at least one artist record");
+  for (const n of ["VJ Kai", "Nova Spectrum", "Pixel Storm"]) {
+    assert.match(conf, new RegExp(`<span class="dc-credit-plain">${n}</span>`), `${n} listed as plain text (no record yet)`);
+  }
+  // every used_by entry on Resolume is a named artist, so there is no generic audience section
+  assert.equal(section(html, "dc-audience"), "");
+});
+
+test("built: generic used_by phrases stay under Typical audience, unlinked", (t) => {
+  const g = techPage("after-effects");
+  if (!fs.existsSync(g) || !haveBuild()) return t.skip("_site not built with this branch");
+  const html = fs.readFileSync(g, "utf8");
+  const aud = section(html, "dc-audience");
+  assert.match(aud, /Motion designers/);
+  assert.doesNotMatch(aud, /<a /);
+  assert.doesNotMatch(section(html, "dc-confirmed"), /Motion designers/);
 });
 
 test("built: Liquid normalisation (canon.html) matches the JS mirror option-for-option", (t) => {

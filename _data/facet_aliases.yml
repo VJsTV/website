@@ -719,6 +719,17 @@ entities:
   "studio quayola": "Quayola"
   "uva": "United Visual Artists"
 
+# Named artists/collectives that appear in technology `used_by` lists, confirmed as real by the
+# site owner (7 Dec 2026). Technology pages list these under Confirmed users (linked only when a
+# VJs TV record exists); every other used_by entry is a generic audience phrase (Typical audience).
+named_users:
+  - "vj kai"
+  - "nova spectrum"
+  - "aurora fractals"
+  - "pixel storm"
+  - "luna visuals"
+  - "flux collective"
+
 # Canonical tool label (lower-case) -> technology record `name` on VJs TV (credits + Confirmed users).
 technology_records:
   "after effects": "after-effects"

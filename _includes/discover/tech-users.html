@@ -2,8 +2,10 @@
   Technology pages: "Confirmed users" are computed from VJs TV records
   (artists' technologies, projects' technologies, studios' equipment) that
   normalise to this tool via _data/facet_aliases.yml (`tools` +
-  `technology_records`). "Typical audience" is the tool profile's generic
-  `used_by` text, shown separately and never linked as if it were a credit.
+  `technology_records`), plus named artists from the profile's `used_by`
+  that are listed in `named_users` (linked only when a VJs TV record exists).
+  "Typical audience" keeps the remaining generic `used_by` phrases
+  ("VJs", "Live performers"), never linked.
 {%- endcomment -%}
 {%- assign _ulabels = "||" -%}
 {%- for _pair in site.data.facet_aliases.technology_records -%}
@@ -27,13 +29,31 @@
     {%- for _ux in _ucl -%}{%- capture _uxk -%}||{{ _ux | downcase }}||{%- endcapture -%}{%- if _ulabels contains _uxk -%}{%- assign _ust = _ust | push: _ur -%}{%- break -%}{%- endif -%}{%- endfor -%}
   {%- endfor -%}
 {%- endif -%}
-{%- assign _utotal = _ua.size | plus: _upr.size | plus: _ust.size -%}
+{%- assign _unamed = "" | split: "" -%}{%- assign _ugeneric = "" | split: "" -%}
+{%- for _ub in page.used_by -%}
+  {%- assign _ubk = _ub | strip | downcase -%}
+  {%- if site.data.facet_aliases.named_users contains _ubk -%}{%- assign _unamed = _unamed | push: _ub -%}{%- else -%}{%- assign _ugeneric = _ugeneric | push: _ub -%}{%- endif -%}
+{%- endfor -%}
+{%- assign _utotal = _ua.size | plus: _upr.size | plus: _ust.size | plus: _unamed.size -%}
 <section class="vjs-sidebar-card dc-confirmed" aria-labelledby="dc-confirmed-heading">
   <h2 class="vjs-sidebar-card-heading" id="dc-confirmed-heading" style="color:var(--vjs-cyan);">Confirmed users</h2>
   {%- if _utotal == 0 %}
   <p class="dc-note">No confirmed users on VJs TV yet: no artist, project or studio record on the site lists {{ page.title }}.</p>
   {%- else %}
-  <p class="dc-note">Artists, projects and studios on VJs TV whose records list {{ page.title }}.</p>
+  {%- assign _urec = _ua.size | plus: _upr.size | plus: _ust.size %}
+  {%- if _urec > 0 %}
+  <p class="dc-note">Artists, projects and studios whose VJs TV records list {{ page.title }}{% if _unamed.size > 0 %}, and artists named on this tool's profile{% endif %}.</p>
+  {%- else %}
+  <p class="dc-note">Artists named on this tool's profile. None of them has a VJs TV page yet, so they are not linked.</p>
+  {%- endif %}
+  {%- if _unamed.size > 0 %}
+  <h3 class="dc-sidebar-sub">Named on this profile ({{ _unamed.size }})</h3>
+  <ul class="dc-plain-list dc-named-users">
+    {%- for _nu in _unamed %}
+    <li>{% include discover/entity-link.html name=_nu %}</li>
+    {%- endfor %}
+  </ul>
+  {%- endif %}
   {%- if _ua.size > 0 %}
   <h3 class="dc-sidebar-sub">Artists ({{ _ua.size }})</h3>
   {%- for a in _ua %}
@@ -63,14 +83,13 @@
   {%- endif %}
   {%- endif %}
 </section>
-{%- if page.used_by and page.used_by.size > 0 %}
+{%- if _ugeneric.size > 0 %}
 <section class="vjs-sidebar-card dc-audience" aria-labelledby="dc-audience-heading">
   <h2 class="vjs-sidebar-card-heading" id="dc-audience-heading">Typical audience</h2>
   <ul class="dc-plain-list">
-    {%- for name in page.used_by %}
+    {%- for name in _ugeneric %}
     <li>{{ name }}</li>
     {%- endfor %}
   </ul>
-  <p class="dc-note">From the tool profile. A general description of who uses it, not verified VJs TV credits.</p>
 </section>
 {%- endif %}
