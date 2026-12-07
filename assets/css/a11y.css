@@ -1,0 +1,284 @@
+/* ================================================================
+   VJs TV — shared shell accessibility layer
+   Loaded after style.css / vjstv.css from _includes/core/styles/styles.html.
+   Covers: visually-hidden utility, focus visibility for theme "plain"
+   buttons, the 44px hamburger + labelled mobile drawer, the desktop
+   Discover / More disclosures, and reduced-motion guards for the shell.
+   ================================================================ */
+
+.vjs-visually-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0 0 0 0) !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+/* style.css sets `button:focus { outline: none !important }` and
+   `button.plain:focus { outline: 0 }` with no replacement — that hid the
+   keyboard focus ring on every button (hamburger, drawer close, filters).
+   This file is linked after style.css, so it wins the !important tie. */
+button:focus-visible,
+[role="button"]:focus-visible,
+button.plain:focus-visible,
+.vjs-shell-nav a:focus-visible,
+.vjs-shell-nav button:focus-visible,
+.vjs-shell-nav input:focus-visible {
+  outline: 2px solid #00f9ff !important;
+  outline-offset: 3px !important;
+}
+.vjs-shell-nav .nav-link:focus-visible { outline-offset: -3px !important; }
+
+/* WCAG 2.4.11: keep focused / scrolled-to targets clear of the sticky
+   header (40-44px) and, on phones, the fixed bottom nav (~72px). */
+html { scroll-padding-top: 64px; }
+@media (max-width: 768px) {
+  html { scroll-padding-bottom: 88px; }
+}
+
+/* ---------- Search control (separate from the menu groups) ---------- */
+.vjs-shell-nav .vjs-search-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 40px;
+  padding: 0 10px;
+  justify-content: center;
+  font-family: 'Barlow Condensed', sans-serif !important;
+  font-size: 0.72rem !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.06em !important;
+  line-height: 1 !important;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.8) !important;
+  text-decoration: none !important;
+  border-left: 1px solid #222238;
+}
+.vjs-shell-nav .vjs-search-link:hover,
+.vjs-shell-nav .vjs-search-link[aria-current="page"] { color: #fff !important; }
+.vjs-shell-nav .vjs-search-link[aria-current="page"] { box-shadow: inset 0 -2px 0 #00f9ff; }
+.vjs-shell-nav .vjs-search-link:focus-visible { outline-offset: -3px !important; }
+@media (max-width: 991.98px) {
+  .vjs-shell-nav .vjs-search-link { min-height: 44px; border-left: 0; }
+}
+@media (max-width: 575.98px) {
+  .vjs-shell-nav .vjs-search-link-text {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+    overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
+  }
+}
+
+/* ---------- Hamburger: 44 x 44 tap target, 22px glyph ---------- */
+.navbar button.hamburger.vjs-hamburger {
+  display: inline-flex !important;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  width: 44px !important;
+  height: 44px !important;
+  padding: 0 !important;
+  margin-right: -11px;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.navbar button.hamburger.vjs-hamburger:before,
+.navbar button.hamburger.vjs-hamburger span,
+.navbar button.hamburger.vjs-hamburger:after {
+  width: 22px !important;
+  height: 2px !important;
+  margin: 0 !important;
+  background: #fff !important;
+}
+.navbar button.hamburger.vjs-hamburger span { margin: 4px 0 !important; }
+.navbar button.hamburger.vjs-hamburger.active:before { transform: translateY(6px) rotate(45deg); }
+.navbar button.hamburger.vjs-hamburger.active:after { transform: translateY(-6px) rotate(-45deg); }
+
+/* ---------- Desktop primary row ---------- */
+.vjs-shell-nav .vjs-desktop-nav { gap: 2px; }
+.vjs-shell-nav .vjs-nav-disclosure { position: relative; }
+.vjs-shell-nav .vjs-nav-disclosure-btn {
+  background: transparent !important;
+  border: 0 !important;
+  cursor: pointer;
+  display: inline-flex !important;
+  align-items: center;
+  gap: 6px;
+}
+.vjs-shell-nav .vjs-nav-disclosure-btn[aria-expanded="true"] { color: #fff !important; }
+.vjs-shell-nav .vjs-nav-disclosure-btn.is-current { color: #fff !important; box-shadow: inset 0 -2px 0 #00f9ff; }
+.vjs-nav-panel a[aria-current="page"] { color: #00f9ff !important; }
+.vjs-nav-caret {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 0.15s ease;
+}
+.vjs-nav-disclosure-btn[aria-expanded="true"] .vjs-nav-caret { transform: translateY(1px) rotate(-135deg); }
+.vjs-shell-nav .nav-link[aria-current="page"] { color: #fff !important; box-shadow: inset 0 -2px 0 #00f9ff; }
+.vjs-nav-panel {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 10002;
+  min-width: 200px;
+  margin: 0;
+  padding: 6px 0;
+  list-style: none;
+  background: #111120;
+  border: 1px solid #222238;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+}
+.vjs-nav-panel--end { left: auto; right: 0; }
+.vjs-nav-panel a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #e8e8f8 !important;
+  text-decoration: none !important;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, color 0.15s ease !important;
+}
+.vjs-nav-panel a:hover { background: rgba(0, 249, 255, 0.08); color: #fff !important; }
+.vjs-nav-panel a:focus-visible { outline-offset: -3px !important; }
+
+/* ---------- Mobile drawer ---------- */
+html.vjs-drawer-open,
+html.vjs-drawer-open body { overflow: hidden !important; }
+
+.vjs-drawer-close {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px !important;
+  border: 1px solid #6b6b8a !important;
+  background: transparent;
+  color: #fff !important;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 0.85rem !important;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.vjs-drawer-close:hover { border-color: #00f9ff !important; }
+.vjs-drawer-close-x { font-size: 1.3rem; line-height: 1; }
+@media (max-width: 991.98px) {
+  .vjs-mobile-drawer-header .vjs-drawer-close { top: 10px; right: 10px; }
+  .vjs-mobile-drawer-header { padding-top: 64px !important; }
+}
+
+.vjs-mobile-drawer-search { gap: 0; }
+.vjs-mobile-drawer-search input[type="search"] {
+  min-height: 44px;
+  font-size: 1rem !important;
+  color: #fff !important;
+  -webkit-text-fill-color: #fff;
+}
+.vjs-mobile-drawer-search input[type="search"]::placeholder { color: #b8b8d8 !important; }
+.vjs-drawer-search-submit {
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid #6b6b8a;
+  border-left: 0;
+  background: #00f9ff;
+  color: #050505;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700;
+  font-size: 0.85rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.vjs-drawer-groups { padding: 8px 20px 16px; }
+.vjs-drawer-list { list-style: none; margin: 0; padding: 0; }
+.vjs-drawer-heading {
+  margin: 16px 0 4px !important;
+  font-family: 'Barlow Condensed', sans-serif !important;
+  font-size: 0.78rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #b8b8d8 !important;
+}
+.vjs-drawer-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #e8e8f8 !important;
+  text-decoration: none !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+.vjs-drawer-link:hover { color: #00f9ff !important; }
+.vjs-drawer-link:focus-visible { outline-offset: -2px !important; }
+.vjs-drawer-list--spaced { margin-top: 12px; }
+.vjs-drawer-groups .vjs-mobile-submit-link {
+  justify-content: center;
+  margin: 6px 0 !important;
+  width: 100% !important;
+  padding: 0 16px !important;
+  font-family: 'Barlow Condensed', sans-serif !important;
+  font-size: 1.05rem !important;
+  letter-spacing: 0.06em !important;
+  background: #fff;
+  color: #050505 !important;
+  border-bottom: 0;
+}
+.vjs-drawer-groups .vjs-mobile-submit-link:hover { background: #00f9ff; color: #050505 !important; }
+.vjs-mobile-drawer-social a {
+  min-width: 44px;
+  min-height: 44px;
+  color: #b8b8d8 !important;
+}
+
+/* ---------- Footer bar wrap (shell-wide overflow guard) ----------
+   .vjstv-footer-bar only wraps below 600px, so from ~601-840px its single
+   row (copyright + 4 legal links) made every page scroll sideways
+   (scrollWidth 840 at 768). Let it wrap at every width. */
+.vjstv-footer-bar { flex-wrap: wrap; row-gap: 6px; }
+
+/* ---------- No JavaScript ----------
+   #vjs-preloader and .content-wrapper{opacity:0} are only cleared by JS
+   (_layouts/default.html / core/styles/styles.html). Without scripting the
+   page would stay covered, so show content directly. */
+@media (scripting: none) {
+  #vjs-preloader { display: none !important; }
+  .content-wrapper { opacity: 1 !important; }
+}
+
+/* ---------- Reduced motion (shell) ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .vjs-loader-logo,
+  .vjs-loader-bar-fill { animation: none !important; }
+  .navbar-collapse.offcanvas-nav,
+  .navbar button.hamburger:before,
+  .navbar button.hamburger span,
+  .navbar button.hamburger:after,
+  .vjs-nav-caret,
+  .page-loading,
+  .content-wrapper { transition: none !important; }
+}

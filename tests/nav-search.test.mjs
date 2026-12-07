@@ -1,0 +1,218 @@
+// tests/nav-search.test.mjs
+// ---------------------------------------------------------------------------
+// Regressions for the 7 Dec 2026 shell / navigation / search audit:
+//   - hamburger had no accessible name / expanded state, Close was a glyph
+//   - desktop nav showed 13 competing destinations; home counts unlabeled
+//   - /search/?query=TouchDesigner (from the mobile drawer) opened empty
+//   - no persistent search/filter state, no type labels, no announcements
+//   - #7070a0 muted text below 4.5:1; focus outlines suppressed
+// Source-level checks run everywhere; checks against the built site skip
+// when _site is missing. No network.
+// ---------------------------------------------------------------------------
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, existsSync } from "node:fs";
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const read = (p) => readFileSync(path.join(ROOT, p), "utf8");
+const require = createRequire(import.meta.url);
+const S = require(path.join(ROOT, "assets/js/vjs-search.js"));
+
+const NAV = read("_includes/layouts/nav/nav-3.html");
+const SCRIPTS = read("assets/js/scripts.js");
+const SEARCH_PAGE = read("search/index.html");
+const CSS = read("assets/css/vjstv.css");
+const A11Y = read("assets/css/a11y.css");
+
+function tagWith(html, cls) {
+  const re = new RegExp(`<button[^>]*class="[^"]*\\b${cls}\\b[^"]*"[^>]*>`, "s");
+  const m = html.match(re);
+  assert.ok(m, `no <button> with class ${cls}`);
+  return m[0];
+}
+
+// ---------- mobile menu ----------
+test("hamburger is a named button with aria-expanded and aria-controls", () => {
+  const btn = tagWith(NAV, "vjs-hamburger");
+  assert.match(btn, /type="button"/);
+  assert.match(btn, /aria-label="(Menu|Open menu)"/);
+  assert.match(btn, /aria-expanded="false"/);
+  const ctl = btn.match(/aria-controls="([^"]+)"/);
+  assert.ok(ctl, "aria-controls missing");
+  assert.match(NAV, new RegExp(`id="${ctl[1]}"`), "aria-controls target missing");
+});
+
+test("drawer close button has visible text, not just a glyph", () => {
+  const m = NAV.match(/<button[^>]*offcanvas-nav-close[^>]*>([\s\S]*?)<\/button>/);
+  assert.ok(m);
+  const text = m[1].replace(/<span aria-hidden="true"[^>]*>[\s\S]*?<\/span>/g, "").replace(/<[^>]+>/g, "").trim();
+  assert.equal(text, "Close menu");
+});
+
+test("drawer search submits ?q= to /search/ with a real label", () => {
+  const form = NAV.match(/<form[^>]*vjs-mobile-drawer-search[\s\S]*?<\/form>/)[0];
+  assert.match(form, /action="\/search\/"/);
+  assert.match(form, /name="q"/);
+  assert.match(form, /<label for="vjs-drawer-search-input"/);
+});
+
+test("drawer script: dialog semantics, aria-expanded sync, Escape, Tab trap, focus return", () => {
+  assert.match(SCRIPTS, /setAttribute\('role', 'dialog'\)/);
+  assert.match(SCRIPTS, /setAttribute\('aria-modal', 'true'\)/);
+  assert.match(SCRIPTS, /setAttribute\('aria-expanded', 'true'\)/);
+  assert.match(SCRIPTS, /setAttribute\('aria-expanded', 'false'\)/);
+  assert.match(SCRIPTS, /e\.key === 'Escape'/);
+  assert.match(SCRIPTS, /e\.key !== 'Tab'/);
+  assert.match(SCRIPTS, /d\.toggle\.focus\(\)/);
+  // Headhesive clone must not duplicate ids (aria-controls would resolve to it)
+  assert.match(SCRIPTS, /banner--clone[\s\S]{0,200}removeAttr\("id"\)/);
+});
+
+// ---------- desktop nav ----------
+test("desktop nav has exactly five groups: Watch, Discover, Events, Marketplace, Connect", () => {
+  const ul = NAV.match(/<ul class="navbar-nav ms-auto vjs-desktop-nav[\s\S]*?\n      <\/ul>/)[0];
+  const top = [...ul.matchAll(/<li class="nav-item[^"]*">\s*<(?:a|button)[^>]*>\s*([A-Za-z]+)/g)].map((m) => m[1]);
+  assert.deepEqual(top, ["Watch", "Discover", "Events", "Marketplace", "Connect"]);
+  for (const id of ["vjs-nav-discover", "vjs-nav-connect"]) {
+    assert.match(ul, new RegExp(`aria-expanded="false" aria-controls="${id}" data-vjs-disclosure`));
+    assert.match(ul, new RegExp(`id="${id}" hidden`));
+  }
+  // Search is a separate control
+  assert.match(NAV, /class="vjs-search-link" href="\/search\/"/);
+});
+
+test("every previous main-menu route stays reachable from the shell", () => {
+  const routes = ["/live", "/artists", "/projects", "/events", "/studios", "/technology", "/sponsors", "/partners", "/marketplace", "/submit", "/countries"];
+  for (const r of routes) assert.ok(NAV.includes(`|${r}`) || NAV.includes(`href="${r}"`), `missing ${r}`);
+  // anything else in navigation.yml (e.g. Magazine) is appended to Connect
+  assert.match(NAV, /site\.data\.navigation\.main_menu[\s\S]*?unless vjs_placed_urls contains menu\.url/);
+  assert.match(NAV, /href="\/search\/"/);
+});
+
+test("drawer shows the same five groups", () => {
+  const drawer = NAV.match(/vjs-drawer-groups[\s\S]*?\n      <\/div>/)[0];
+  for (const g of ["Watch", "Discover", "Events", "Marketplace", "Connect"]) assert.ok(drawer.includes(g), g);
+});
+
+test("home strip counts carry a visible label (a number says what it counts)", () => {
+  assert.match(CSS, /\.vjs-strip-stat::after \{\s*content: attr\(title\);/);
+});
+
+// ---------- search page ----------
+test("search page reads ?q= and legacy ?query= plus ?type=", () => {
+  assert.deepEqual(S.parseState("?query=TouchDesigner"), { q: "TouchDesigner", type: "all" });
+  assert.deepEqual(S.parseState("?q=TouchDesigner&type=technology"), { q: "TouchDesigner", type: "technology" });
+  assert.deepEqual(S.parseState("?q=Berlin&category=Artists"), { q: "Berlin", type: "artist" });
+  assert.deepEqual(S.parseState("?q=&query=Berlin"), { q: "Berlin", type: "all" });
+  assert.deepEqual(S.parseState("?q=x&type=bogus"), { q: "x", type: "all" });
+  assert.match(SEARCH_PAGE, /S\.parseState\(location\.search\)/);
+});
+
+test("state is written back with replaceState in canonical form", () => {
+  assert.equal(S.buildQueryString({ q: "TouchDesigner", type: "technology" }), "?q=TouchDesigner&type=technology");
+  assert.equal(S.buildQueryString({ q: "", type: "all" }), "");
+  assert.match(SEARCH_PAGE, /history\.replaceState\(/);
+  assert.match(SEARCH_PAGE, /scrollY/);
+});
+
+test("search page a11y hooks: aria-live count, aria-pressed filters, type labels, title, states", () => {
+  assert.match(SEARCH_PAGE, /role="status" aria-live="polite"/);
+  const filters = [...SEARCH_PAGE.matchAll(/<button[^>]*data-cat-filter="[^"]+"[^>]*>/g)];
+  assert.equal(filters.length, 6);
+  for (const f of filters) assert.match(f[0], /aria-pressed="(true|false)"/);
+  assert.match(SEARCH_PAGE, /vjs-search-type--/);
+  assert.match(SEARCH_PAGE, /document\.title = S\.pageTitle/);
+  assert.match(SEARCH_PAGE, /<label for="vjs-search"/);
+  // loading / error / empty / no-results states
+  assert.match(SEARCH_PAGE, /aria-busy/);
+  assert.match(SEARCH_PAGE, /Loading results&hellip;/);
+  assert.match(SEARCH_PAGE, /id="vjs-search-retry"/);
+  assert.match(SEARCH_PAGE, /id="vjs-search-prompt"/);
+  assert.match(SEARCH_PAGE, /id="vjs-no-results-clear">Clear search/);
+  assert.match(SEARCH_PAGE, /Browse Discover/);
+  assert.match(SEARCH_PAGE, /fetch\(INDEX_URL/);
+  assert.equal(S.pageTitle("Search - VJs TV", "TouchDesigner"), "“TouchDesigner” — Search - VJs TV");
+});
+
+test("search() filters, counts per type, folds accents and ranks title hits first", () => {
+  const items = [
+    { type: "artist", title: "VJ A", tags: "TouchDesigner, Resolume" },
+    { type: "event", title: "Fest", desc: "uses touchdesigner", location: "Montréal, Canada" },
+    { type: "technology", title: "TouchDesigner", desc: "node based" },
+    { type: "studio", title: "Other" },
+  ];
+  const all = S.search(items, "TouchDesigner", "all");
+  assert.equal(all.results.length, 3);
+  assert.equal(all.results[0].title, "TouchDesigner");
+  assert.deepEqual([all.counts.artist, all.counts.event, all.counts.technology, all.counts.studio], [1, 1, 1, 0]);
+  assert.equal(S.search(items, "TouchDesigner", "technology").results.length, 1);
+  assert.equal(S.search(items, "montreal", "all").results.length, 1);
+  assert.equal(S.search(items, "", "all").results.length, 0);
+  assert.equal(S.describe(1, "x", "technology"), "1 result for “x” in Technology.");
+  assert.equal(S.describe(0, "x", "all"), "No results for “x”.");
+});
+
+test("built index: ?q=TouchDesigner gives the same set from URL or typing; Technology narrows to 1", (t) => {
+  const p = path.join(ROOT, "_site/search.json");
+  if (!existsSync(p)) return t.skip("_site not built");
+  const items = JSON.parse(readFileSync(p, "utf8"));
+  const fromUrl = S.parseState("?query=TouchDesigner");
+  const viaUrl = S.search(items, fromUrl.q, fromUrl.type).results.map((x) => x.url);
+  const typed = S.search(items, "TouchDesigner", "all").results.map((x) => x.url);
+  assert.ok(viaUrl.length > 0);
+  assert.deepEqual(viaUrl, typed);
+  assert.equal(S.search(items, "TouchDesigner", "technology").results.length, 1);
+});
+
+// ---------- contrast / focus / motion ----------
+function lum(hex) {
+  const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+}
+const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+
+test("--vjs-text-muted passes 4.5:1 on #050505 and #111120", () => {
+  const v = CSS.match(/--vjs-text-muted:\s*(#[0-9a-fA-F]{6})/)[1];
+  assert.notEqual(v.toLowerCase(), "#7070a0");
+  assert.ok(ratio(v, "#050505") >= 4.5, `${v} on #050505`);
+  assert.ok(ratio(v, "#111120") >= 4.5, `${v} on #111120`);
+});
+
+test("focus outlines are not suppressed in nav/search rules", () => {
+  const searchInput = CSS.match(/\.vjs-search-input \{[\s\S]*?\}/)[0];
+  assert.doesNotMatch(searchInput, /outline:\s*none/);
+  const searchFocus = CSS.match(/\.vjs-search-input:focus \{[\s\S]*?\}/)[0];
+  assert.match(searchFocus, /outline: 2px solid var\(--vjs-cyan\)/);
+  const drawerInput = CSS.match(/\.vjs-mobile-drawer-search input\[type="search"\] \{[\s\S]*?\}/)[0];
+  assert.doesNotMatch(drawerInput, /outline:\s*none/);
+  // style.css's global `button:focus { outline: none !important }` is overridden
+  assert.match(A11Y, /button:focus-visible,[\s\S]*?outline: 2px solid #00f9ff !important/);
+  assert.match(read("_includes/core/styles/styles.html"), /style\.css[^\n]*\n<link[^>]*a11y\.css/);
+});
+
+test("Watch is not shown as permanently live (no red square on the nav item)", () => {
+  assert.match(NAV, /href="\/live"[^>]*>Watch<\/a>/);
+  assert.doesNotMatch(NAV, />\s*Live\s*</);
+  const before = CSS.match(/\.navbar \.nav-link\[href="\/live"\]::before \{[\s\S]*?\}/)[0];
+  assert.match(before, /content: none;/);
+  assert.doesNotMatch(before, /live-blink|#e81717/);
+});
+
+test("footer bar wraps so it cannot force horizontal scroll (768px regression)", () => {
+  assert.match(A11Y, /\.vjstv-footer-bar \{ flex-wrap: wrap;/);
+});
+
+test("reduced motion is honoured for the shell and sticky header does not obscure focus", () => {
+  assert.match(A11Y, /@media \(prefers-reduced-motion: reduce\)[\s\S]*\.vjs-loader-bar-fill \{ animation: none !important; \}/);
+  assert.match(CSS, /@media \(prefers-reduced-motion: reduce\) \{\s*html \{ scroll-behavior: auto !important; \}/);
+  assert.match(A11Y, /scroll-padding-top:/);
+});
+
+test("package.json test script works on Node 22", () => {
+  const pkg = JSON.parse(read("package.json"));
+  assert.equal(pkg.scripts.test, "node --test 'tests/**/*.test.mjs'");
+});
