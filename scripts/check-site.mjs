@@ -12,9 +12,12 @@
 //                       URL whose target route does not exist in the build
 //     broken-fragment   same-site link with a #fragment that has no matching
 //                       id / a[name] on the target page (e.g. /terms#submissions)
+//                       (also <iframe src> and GET <form action>)
 //     missing-media     <img src|srcset>, <source src|srcset>, <video poster>,
-//                       <script src>, stylesheet, og:image, or CSS url() that
-//                       points at a file which is not in the build
+//                       <track src> (captions), <object data>, SVG
+//                       <image>/<use> href, <script src>, stylesheet, og:image,
+//                       CSS url(), image-set() or @import that points at a
+//                       file which is not in the build
 //
 //   WARNINGS (printed, never change the exit code)
 //     dead-control      visible <a href="#"> or javascript: links
@@ -24,8 +27,14 @@
 //                       inside an inline <style> (render-blocking chain)
 //     title-empty       page without a <title> or with an empty one
 //     title-duplicate   several pages share the same <title>
-//     unverified-live   "LIVE NOW" / "ON AIR" text not inside an element
-//                       flagged with data-live-verified (see docs/QUALITY-CHECKS.md)
+//     unverified-live   a live claim ("LIVE NOW", "ON AIR", "STREAMING NOW", a
+//                       label reading "LIVE BROADCAST", an aria-label/title
+//                       with those words, or a live-badge / live-dot /
+//                       live-indicator / on-air class) that is not
+//                       inside an element flagged with data-live-verified
+//                       (see docs/QUALITY-CHECKS.md). Text is matched on the
+//                       element's concatenated inline text, so "LIVE&nbsp;NOW"
+//                       and <span>LIVE</span> <span>NOW</span> are caught.
 //
 // External links are ignored (no network access). Paths under the Worker's
 // dynamic prefixes (/api/, /cdn-cgi/) are not looked up on disk.
@@ -44,7 +53,17 @@ export const WARNING_CATEGORIES = [
   "dead-control", "img-no-dimensions", "img-not-lazy", "css-import",
   "title-empty", "title-duplicate", "unverified-live",
 ];
-export const LIVE_CLAIM_RE = /LIVE NOW|ON AIR/i;
+// Phrases that always claim a live state, wherever they appear. \s matches
+// &nbsp; (U+00A0) and newlines; \b keeps "alive nowadays" and "ON AIRcraft" out.
+export const LIVE_CLAIM_RE = /\b(?:LIVE\s+NOW|ON\s+AIR|STREAMING\s+NOW)\b/i;
+// A phrase that is a live claim when it is the whole label of an element (a
+// badge), but ordinary prose inside a sentence. "Live Stream" is left out on
+// purpose: on this site it is an event format (tags, filters), not a status.
+export const LIVE_LABEL_RE = /^[^\p{L}\p{N}]*LIVE\s+BROADCAST[^\p{L}\p{N}]*$/iu;
+// The same label as a quoted string in a script ('LIVE BROADCAST', ">LIVE BROADCAST<").
+export const LIVE_LABEL_SCRIPT_RE = /(?<=["'`>])\s*LIVE\s+BROADCAST\s*(?=["'`<])/gi;
+// Class names that draw a live indicator (badge, pulsing dot, on-air lamp).
+export const LIVE_CLASS_RE = /(?:^|[-_])(?:live-(?:badge|dot|indicator|pill|pulse|tag)|on-?air)(?:$|[-_])/i;
 // Number of content images (document order) assumed to be above the fold.
 export const DEFAULT_FOLD_IMAGES = 2;
 
@@ -53,6 +72,13 @@ const VOID_ELEMENTS = new Set([
   "param", "source", "track", "wbr",
 ]);
 const RAW_TEXT_ELEMENTS = new Set(["script", "style", "textarea", "title"]);
+// Elements that do not break a line of text: their text joins the parent's
+// text when live claims are matched.
+const INLINE_ELEMENTS = new Set([
+  "a", "abbr", "b", "bdi", "bdo", "br", "cite", "code", "data", "dfn", "em",
+  "font", "i", "img", "kbd", "label", "mark", "q", "s", "samp", "small", "span",
+  "strong", "sub", "sup", "time", "u", "var", "wbr",
+]);
 const SKIP_SCHEMES = /^(mailto|tel|sms|data|javascript|blob|about|geo|whatsapp|skype|viber|market|intent):/i;
 
 // ---------------------------------------------------------------- entities
@@ -163,7 +189,8 @@ function isLiveVerified(attrs) {
 }
 
 // Walks the token stream keeping an ancestor stack with inherited flags.
-// visitor.open(token, ctx) / visitor.text(token, ctx); ctx = { stack, hidden, liveVerified, inBody }
+// visitor.open(token, ctx) / visitor.close(token) / visitor.text(token, ctx);
+// ctx = { stack, hidden, liveVerified, inBody }
 export function walk(html, visitor) {
   const tokens = tokenize(html);
   const stack = [];
@@ -180,6 +207,7 @@ export function walk(html, visitor) {
         stack.push({ name: t.name, attrs: t.attrs, hidden, liveVerified, inBody });
       }
     } else if (t.type === "close") {
+      if (visitor.close) visitor.close(t);
       for (let k = stack.length - 1; k >= 0; k--) {
         if (stack[k].name === t.name) { stack.length = k; break; }
       }
@@ -310,15 +338,27 @@ export function extractCssUrls(css) {
   const re = /url\(\s*(['"]?)([^'")]+?)\1\s*\)/gi;
   let m;
   while ((m = re.exec(css))) out.push({ url: m[2].trim(), index: m.index });
-  return out;
+  // image-set("a.webp" 1x, "a-2x.webp" 2x): quoted strings are URLs too
+  // (url() candidates inside image-set() are already matched above).
+  const set = /(?:-webkit-)?image-set\(((?:[^()]|\([^()]*\))*)\)/gi;
+  while ((m = set.exec(css))) {
+    const str = /(['"])([^'"]+)\1/g;
+    let s;
+    const inner = m[1].replace(/url\([^)]*\)/gi, (u) => " ".repeat(u.length));
+    const base = m.index + m[0].indexOf("(") + 1;
+    while ((s = str.exec(inner))) out.push({ url: s[2].trim(), index: base + s.index });
+  }
+  return out.sort((a, b) => a.index - b.index);
 }
 
+// @import rules. isUrl is true for the url(...) form, which extractCssUrls
+// also returns; the string form (@import "x.css") is only found here.
 export function findCssImports(css) {
   const out = [];
   const stripped = String(css).replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, " "));
-  const re = /@import\s+(?:url\(\s*)?(['"]?)([^'")\s;]+)\1/gi;
+  const re = /@import\s+(url\(\s*)?(['"]?)([^'")\s;]+)\2/gi;
   let m;
-  while ((m = re.exec(stripped))) out.push({ url: m[2], index: m.index });
+  while ((m = re.exec(stripped))) out.push({ url: m[3], index: m.index, isUrl: !!m[1] });
   return out;
 }
 
@@ -340,12 +380,60 @@ export function analyzeHtml(html, { foldImages = DEFAULT_FOLD_IMAGES } = {}) {
     refs.push({ kind, attr, url: String(url).trim(), line: lineAt(pos), el });
   };
 
+  // ---- live claims
+  const liveWarn = (line, target, kind, hidden, snippet) => warnings.push({
+    category: "unverified-live", line, target,
+    message: `${kind}${hidden ? " (hidden)" : ""} "${snippet}" is not marked data-live-verified`,
+  });
+  // A run is the concatenated text of one block of inline content, so labels
+  // split across <span>s or by &nbsp;/newlines are matched as a whole.
+  let run = [];
+  const flushRun = () => {
+    if (!run.length) return;
+    const parts = run;
+    run = [];
+    const text = parts.map((p) => p.text).join("");
+    if (!/\S/.test(text)) return;
+    const starts = [];
+    let acc = 0;
+    for (const p of parts) { starts.push(acc); acc += p.text.length; }
+    const report = (from, to, what) => {
+      const hit = parts.filter((p, k) => starts[k] < to && starts[k] + p.text.length > from && p.text.length);
+      if (!hit.length || hit.every((p) => p.verified)) return;
+      const first = hit[0];
+      const k = parts.indexOf(first);
+      const off = Math.max(0, from - starts[k]);
+      const line = lineAt(first.pos) + (first.text.slice(0, off).match(/\n/g) || []).length;
+      const snippet = text.slice(Math.max(0, from - 30), to + 30).replace(/\s+/g, " ").trim();
+      liveWarn(line, text.slice(from, to).replace(/\s+/g, " ").trim(), what, hit.every((p) => p.hidden), snippet);
+    };
+    const re = new RegExp(LIVE_CLAIM_RE.source, "gi");
+    let m;
+    while ((m = re.exec(text))) report(m.index, m.index + m[0].length, "text");
+    if (text.trim().length <= 40 && LIVE_LABEL_RE.test(text.trim()) && !LIVE_CLAIM_RE.test(text)) {
+      const from = text.search(/\S/);
+      report(from, text.trimEnd().length, "label");
+    }
+  };
+
   walk(html, {
     open(t, ctx) {
       const a = t.attrs;
       if (a.id) ids.add(a.id);
       if (t.name === "a" && a.name) ids.add(a.name);
       const line = lineAt(t.pos);
+      if (t.name === "br" || t.name === "wbr") run.push({ text: t.name === "br" ? " " : "", pos: t.pos, verified: ctx.liveVerified, hidden: ctx.hidden });
+      else if (!INLINE_ELEMENTS.has(t.name)) flushRun();
+      if (ctx.inBody && !ctx.liveVerified) {
+        const cls = String(a.class || "").split(/\s+/).find((c) => c && LIVE_CLASS_RE.test(c));
+        if (cls) liveWarn(line, cls, `class`, ctx.hidden, `${t.name}.${cls}`);
+        for (const attr of ["aria-label", "title"]) {
+          const v = (a[attr] || "").trim();
+          if (v && (LIVE_CLAIM_RE.test(v) || (v.length <= 40 && LIVE_LABEL_RE.test(v)))) {
+            liveWarn(line, v.replace(/\s+/g, " "), `${attr}`, ctx.hidden, v.replace(/\s+/g, " "));
+          }
+        }
+      }
       switch (t.name) {
         case "title":
           if (!ctx.stack.some((s) => s.name === "svg")) { inTitle = true; if (title === null) title = ""; }
@@ -410,8 +498,28 @@ export function analyzeHtml(html, { foldImages = DEFAULT_FOLD_IMAGES } = {}) {
           break;
         case "audio":
         case "embed":
+        case "track": // captions / subtitles (WCAG 1.2.2)
           if (a.src) addRef("media", "src", a.src, t.pos, t.name);
           break;
+        case "object":
+          if (a.data) addRef("media", "data", a.data, t.pos, "object");
+          break;
+        case "image": // SVG <image>
+        case "use":   // SVG <use>; "#id" alone resolves to the page itself
+          if (a.href) addRef("media", "href", a.href, t.pos, t.name);
+          if (a["xlink:href"]) addRef("media", "xlink:href", a["xlink:href"], t.pos, t.name);
+          break;
+        case "iframe":
+        case "frame":
+          if (a.src) addRef("page", "src", a.src, t.pos, t.name);
+          break;
+        case "form": {
+          // GET forms navigate to the action; POST forms target the Worker
+          // (/api/ is skipped as dynamic) or a third-party endpoint.
+          const method = (a.method || "get").trim().toLowerCase();
+          if (a.action && (method === "get" || method === "")) addRef("page", "action", a.action, t.pos, "form");
+          break;
+        }
         case "meta": {
           const prop = (a.property || a.name || "").toLowerCase();
           if (/^(og:image|og:video|twitter:image)(:url|:secure_url)?$/.test(prop) && a.content) {
@@ -422,9 +530,12 @@ export function analyzeHtml(html, { foldImages = DEFAULT_FOLD_IMAGES } = {}) {
         default:
           break;
       }
-      if (a.style && /url\(/i.test(a.style)) {
+      if (a.style && /url\(|image-set\(/i.test(a.style)) {
         for (const u of extractCssUrls(a.style)) addRef("media", "style", u.url, t.pos, t.name);
       }
+    },
+    close(t) {
+      if (!INLINE_ELEMENTS.has(t.name)) flushRun();
     },
     text(t, ctx) {
       if (inTitle && t.raw && t.rawIn === "title") {
@@ -435,31 +546,31 @@ export function analyzeHtml(html, { foldImages = DEFAULT_FOLD_IMAGES } = {}) {
       if (t.raw && t.rawIn === "style") {
         for (const imp of findCssImports(t.text)) {
           warnings.push({ category: "css-import", line: lineAt(t.pos + imp.index), target: imp.url, message: "@import in inline <style> delays rendering" });
+          if (!imp.isUrl) addRef("media", "@import", imp.url, t.pos + imp.index, "style");
         }
         for (const u of extractCssUrls(t.text)) addRef("media", "style", u.url, t.pos + u.index, "style");
         return;
       }
       const isScript = t.raw && t.rawIn === "script";
       if (t.raw && !isScript) return;
-      if (ctx.liveVerified) return;
-      if (isScript) {
-        const type = ((ctx.parent && ctx.parent.attrs.type) || "").toLowerCase();
-        if (type && !/javascript|module/.test(type)) return; // JSON-LD etc.
+      if (!isScript) {
+        if (ctx.inBody) run.push({ text: decodeEntities(t.text), pos: t.pos, verified: ctx.liveVerified, hidden: ctx.hidden });
+        return;
       }
-      const text = isScript ? t.text : decodeEntities(t.text);
-      const re = new RegExp(LIVE_CLAIM_RE.source, "gi");
-      let m;
-      while ((m = re.exec(text))) {
-        const snippet = text.slice(Math.max(0, m.index - 30), m.index + m[0].length + 30).replace(/\s+/g, " ").trim();
-        warnings.push({
-          category: "unverified-live",
-          line: lineAt(t.pos + m.index),
-          target: m[0],
-          message: `${isScript ? "script string" : ctx.hidden ? "hidden text" : "text"} "${snippet}" is not marked data-live-verified`,
-        });
+      if (ctx.liveVerified) return;
+      const type = ((ctx.parent && ctx.parent.attrs.type) || "").toLowerCase();
+      if (type && !/javascript|module/.test(type)) return; // JSON-LD etc.
+      const text = t.text;
+      for (const re of [new RegExp(LIVE_CLAIM_RE.source, "gi"), new RegExp(LIVE_LABEL_SCRIPT_RE.source, "gi")]) {
+        let m;
+        while ((m = re.exec(text))) {
+          const snippet = text.slice(Math.max(0, m.index - 30), m.index + m[0].length + 30).replace(/\s+/g, " ").trim();
+          liveWarn(lineAt(t.pos + m.index), m[0].replace(/\s+/g, " ").trim(), "script string", false, snippet);
+        }
       }
     },
   });
+  flushRun();
 
   return { refs, ids, warnings, stylesheets, title: title === null ? null : title.replace(/\s+/g, " ").trim() };
 }
@@ -564,6 +675,8 @@ export function checkSite(siteDir, opts = {}) {
     for (const imp of findCssImports(css)) {
       push("warning", "css-import", cssRel, lineAt(imp.index), imp.url,
         `@import in stylesheet linked from ${pageUrlPath(firstPage)} creates a render-blocking request chain`);
+      // url() imports are checked with the other url() targets below.
+      if (!imp.isUrl) checkRef(cssRel, "/" + cssRel, { kind: "media", attr: "@import", url: imp.url, line: lineAt(imp.index), el: "css" });
     }
     const cssBase = "/" + cssRel;
     const stripped = css.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, " "));
@@ -691,8 +804,9 @@ if (isMain) {
     process.exit(2);
   }
   const result = checkSite(opts.site, { origins: opts.origins || undefined });
-  if (opts.json) process.stdout.write(JSON.stringify(result, null, 2) + "\n");
-  else console.log(formatText(result, { max: opts.max }));
-  process.exit(result.summary.errors > 0 ? 1 : 0);
+  // No process.exit() here: stdout to a pipe is asynchronous, and exiting
+  // straight after write() would cut the output off at 64 KiB.
+  process.exitCode = result.summary.errors > 0 ? 1 : 0;
+  process.stdout.write((opts.json ? JSON.stringify(result, null, 2) : formatText(result, { max: opts.max })) + "\n");
 }
 

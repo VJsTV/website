@@ -11,10 +11,15 @@
 //
 //   overflow   document wider than the viewport (scrollWidth > innerWidth)
 //              plus the outermost elements that stick out
-//   focus      Tab x10 from the top of the page: every focused element must
-//              have a visible outline or box-shadow, a non-zero box inside the
-//              viewport, and must not sit under another element (e.g. the
-//              sticky header) according to elementFromPoint
+//   focus      Tab x10 from the top of the page (a temporary tabindex=-1 node
+//              at the start of <body> resets the starting point, so autofocus
+//              does not skip the header): every focused element must look
+//              different from its blurred state (outline, box-shadow, border,
+//              background, colour, text decoration or ::before/::after of the
+//              element, or outline/box-shadow/border/background of its parent
+//              or grandparent; transparent outlines and shadows do not count),
+//              have a non-zero box inside the viewport, and must not sit under
+//              another element (e.g. the sticky header) per elementFromPoint
 //   motion     with reducedMotion:'reduce': CSS animations still running,
 //              autoplaying <video>s and continuous requestAnimationFrame loops
 //              (390 and 1440 px only)
@@ -49,6 +54,8 @@ export const HEIGHT = 900;
 export const CLS_POOR = 0.1;
 // requestAnimationFrame callbacks per second treated as a continuous loop.
 export const RAF_LOOP = 30;
+// Focus problem: nothing visible changes between the focused and the blurred state.
+export const NO_INDICATOR = "no visible focus indicator";
 
 export const STATIC_ROUTES = [
   "/", "/live/", "/events/", "/artists/", "/projects/", "/studios/", "/technology/",
@@ -168,12 +175,52 @@ function probeOverflow() {
   return result;
 }
 
+// Runs in the page right after a Tab press. It reads the focused element's
+// styles, then blurs it (with transitions switched off) and reads them again:
+// only a VISIBLE difference counts as a focus indicator (WCAG 2.4.7). A
+// resting card shadow that does not change, or "outline: 2px solid
+// transparent", is not one. Blurring keeps Chromium's sequential focus
+// starting point on the element, so the next Tab continues the walk.
 function probeFocus() {
   const el = document.activeElement;
   if (!el || el === document.body || el === document.documentElement) return { none: true };
-  const cs = getComputedStyle(el);
-  const outline = cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) > 0;
-  const shadow = !!cs.boxShadow && cs.boxShadow !== "none";
+  const alpha = (c) => {
+    const m = /rgba?\(([^)]+)\)/.exec(c || "");
+    if (!m) return c && c !== "transparent" ? 1 : 0;
+    const p = m[1].split(/[\s,/]+/).filter(Boolean);
+    return p.length > 3 ? parseFloat(p[3]) : 1;
+  };
+  const shadowVisible = (v) => !!v && v !== "none" && (v.match(/rgba?\([^)]+\)/g) || ["rgb(0,0,0)"]).some((c) => alpha(c) > 0);
+  const snap = (node, pseudo, full) => {
+    if (!node) return {};
+    const cs = getComputedStyle(node, pseudo);
+    if (pseudo && (cs.content === "none" || cs.content === "normal")) return {}; // not rendered
+    const o = {
+      outline: cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) > 0 && alpha(cs.outlineColor) > 0
+        ? `${cs.outlineWidth} ${cs.outlineStyle} ${cs.outlineColor} offset ${cs.outlineOffset}` : "none",
+      "box-shadow": shadowVisible(cs.boxShadow) ? cs.boxShadow : "none",
+      border: ["Top", "Right", "Bottom", "Left"].map((s) => {
+        const w = parseFloat(cs[`border${s}Width`]);
+        return w > 0 && cs[`border${s}Style`] !== "none" && alpha(cs[`border${s}Color`]) > 0 ? `${w} ${cs[`border${s}Style`]} ${cs[`border${s}Color`]}` : "-";
+      }).join(" / "),
+      "background-color": alpha(cs.backgroundColor) > 0 ? cs.backgroundColor : "transparent",
+    };
+    if (full) {
+      o["background-image"] = cs.backgroundImage;
+      o.color = cs.color;
+      o["text-decoration"] = `${cs.textDecorationLine} ${cs.textDecorationColor}`;
+      if (pseudo) o.content = cs.content;
+    }
+    return o;
+  };
+  const targets = () => [
+    ["", snap(el, null, true)],
+    ["::before ", snap(el, "::before", true)],
+    ["::after ", snap(el, "::after", true)],
+    ["parent ", snap(el.parentElement, null, false)],
+    ["grandparent ", snap(el.parentElement && el.parentElement.parentElement, null, false)],
+  ];
+
   const r = el.getBoundingClientRect();
   const sized = r.width > 0 && r.height > 0;
   const inView = r.bottom > 0 && r.top < window.innerHeight && r.right > 0 && r.left < window.innerWidth;
@@ -192,10 +239,28 @@ function probeFocus() {
     }
   }
   const label = (el.getAttribute("aria-label") || el.textContent || el.getAttribute("title") || el.getAttribute("href") || "").replace(/\s+/g, " ").trim().slice(0, 40);
-  return {
-    selector: window.__sel(el), label, outline, shadow, sized, inView, covered,
-    outlineDesc: outline ? `${cs.outlineWidth} ${cs.outlineStyle} ${cs.outlineColor}` : "",
-  };
+  const selector = window.__sel(el);
+
+  const kill = document.createElement("style");
+  kill.textContent = "*,*::before,*::after{transition:none !important}";
+  document.head.appendChild(kill);
+  const focused = targets();
+  el.blur();
+  const rest = targets();
+  kill.remove();
+
+  const changes = [];
+  focused.forEach(([prefix, f], i) => {
+    const b = rest[i][1];
+    for (const k of Object.keys(f)) {
+      if (f[k] === b[k]) continue;
+      // A property that turns invisible on focus is not an indicator.
+      if ((k === "outline" || k === "box-shadow") && f[k] === "none") continue;
+      if (k === "background-color" && f[k] === "transparent") continue;
+      changes.push(`${prefix}${k}${k === "outline" ? " " + f[k] : ""}`);
+    }
+  });
+  return { selector, label, sized, inView, covered, changes };
 }
 
 function probeMotion() {
@@ -263,11 +328,23 @@ async function checkPage(ctx, origin, route, width, opts) {
       await page.waitForTimeout(900); // scroll-reveal effects
       out._shot = await page.screenshot({ fullPage: false });
     }
-    // Focus walk from the top of the document.
-    await page.evaluate(() => { window.scrollTo(0, 0); if (document.activeElement) document.activeElement.blur(); });
+    // Focus walk from the top of the document. blur() alone would leave the
+    // sequential focus starting point on an autofocused field (/search/), so
+    // focus a temporary tabindex=-1 node at the start of <body> first.
+    await page.evaluate(() => {
+      window.scrollTo(0, 0);
+      if (document.activeElement) document.activeElement.blur();
+      const start = document.createElement("span");
+      start.id = "__focus_walk_start";
+      start.tabIndex = -1;
+      start.style.cssText = "position:absolute;top:0;left:0;width:1px;height:1px;overflow:hidden";
+      document.body.prepend(start);
+      start.focus({ preventScroll: true });
+    });
     out.focus = [];
     for (let i = 0; i < opts.tabs; i++) {
       await page.keyboard.press("Tab");
+      if (i === 0) await page.evaluate(() => { const s = document.getElementById("__focus_walk_start"); if (s) s.remove(); });
       // Let focus transitions (e.g. a skip link sliding in) finish, max 600 ms.
       await page.evaluate(() => {
         const el = document.activeElement;
@@ -281,11 +358,11 @@ async function checkPage(ctx, origin, route, width, opts) {
       const f = await page.evaluate(probeFocus);
       if (f.none) { out.focus.push({ step: i + 1, none: true }); continue; }
       const problems = [];
-      if (!f.outline && !f.shadow) problems.push("no outline/box-shadow");
+      if (!f.changes.length) problems.push(NO_INDICATOR);
       if (!f.sized) problems.push("zero-size");
       else if (!f.inView) problems.push("outside viewport");
       if (f.covered) problems.push(`covered by ${f.covered}`);
-      out.focus.push({ step: i + 1, selector: f.selector, label: f.label, indicator: f.outlineDesc || (f.shadow ? "box-shadow" : ""), problems });
+      out.focus.push({ step: i + 1, selector: f.selector, label: f.label, indicator: f.changes.join("; "), problems });
     }
     return out;
   });
@@ -382,7 +459,7 @@ export function summarize(pages, motion) {
   for (const p of pages) for (const f of p.focus || []) {
     if (f.none) continue;
     s.focusStops++;
-    if (f.problems.includes("no outline/box-shadow")) s.focusNoIndicator++;
+    if (f.problems.includes(NO_INDICATOR)) s.focusNoIndicator++;
     if (f.problems.some((x) => x.startsWith("covered"))) s.focusCovered++;
     if (f.problems.includes("outside viewport") || f.problems.includes("zero-size")) s.focusOffscreen++;
   }
@@ -423,7 +500,7 @@ export function formatTable(result) {
       const p = result.pages.find((x) => x.route === route && x.width === w);
       if (!p || p.error) return pad("ERR", 8);
       const f = (p.focus || []).filter((x) => !x.none);
-      const a = f.filter((x) => x.problems.includes("no outline/box-shadow")).length;
+      const a = f.filter((x) => x.problems.includes(NO_INDICATOR)).length;
       const b = f.filter((x) => x.problems.some((y) => y.startsWith("covered"))).length;
       const c = f.filter((x) => x.problems.includes("outside viewport") || x.problems.includes("zero-size")).length;
       return pad(`${a}/${b}/${c}`, 8);
@@ -500,9 +577,10 @@ if (isMain) {
   }
   const result = await run(opts);
   if (opts.out) writeFileSync(opts.out, JSON.stringify(result, null, 2) + "\n");
-  if (opts.json) process.stdout.write(JSON.stringify(result, null, 2) + "\n");
-  else console.log(formatTable(result));
   const s = result.summary;
   const bad = s.errors.length + s.overflow + s.focusNoIndicator + s.focusCovered + s.motionRoutes;
-  process.exit(opts.strict && bad > 0 ? 1 : 0);
+  const code = opts.strict && bad > 0 ? 1 : 0;
+  // Exit only once stdout has flushed: a pipe is asynchronous, and exiting
+  // straight after write() would cut the output off at 64 KiB.
+  process.stdout.write((opts.json ? JSON.stringify(result, null, 2) : formatTable(result)) + "\n", () => process.exit(code));
 }

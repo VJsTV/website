@@ -7,14 +7,21 @@
 //   SITE_DIR=/path/to/build node --test tests/site-integrity.test.mjs
 //
 // The unit tests use in-memory HTML strings and a temp directory, so they run
-// without a build and without network access. The whole-site test is skipped
-// (t.skip) when the build directory is missing, or when it is clearly an old
-// snapshot (the repository still tracks an August 2026 _site/ that predates
-// most collection documents).
+// without a build and without network access.
+//
+// The whole-site test is skipped (t.skip) in two cases only:
+//   - there is no build at all, or
+//   - SITE_DIR and CI are both unset, ./_site is exactly the snapshot that git
+//     tracks (git status shows no change under _site/), and that snapshot has
+//     collection documents without a page. The tracked August 2026 _site/ is
+//     such a snapshot.
+// Any other build (SITE_DIR set, CI set, or a ./_site that jekyll rebuilt)
+// FAILS on every collection document without a page, whatever the number.
 // ---------------------------------------------------------------------------
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync, readdirSync, readFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -32,6 +39,8 @@ import {
   checkSite,
   ERROR_CATEGORIES,
 } from "../scripts/check-site.mjs";
+
+const CHECK_SITE = fileURLToPath(new URL("../scripts/check-site.mjs", import.meta.url));
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -121,6 +130,13 @@ test("CSS helpers find url() targets and @import, ignoring comments", () => {
   const css = `/* @import url('x.css'); */\n@import url("https://fonts.example/a.css");\n@import 'local.css';\n.a{background:url( '../img/a.png' )}\n.b{background:url(b.webp)}`;
   assert.deepEqual(findCssImports(css).map((i) => i.url), ["https://fonts.example/a.css", "local.css"]);
   assert.deepEqual(extractCssUrls(css).map((u) => u.url), ["x.css", "https://fonts.example/a.css", "../img/a.png", "b.webp"]);
+  // The string form of @import is only found by findCssImports (isUrl false),
+  // so checkSite must check its target itself.
+  assert.deepEqual(findCssImports(css).map((i) => i.isUrl), [true, false]);
+  // image-set() with quoted strings, and url() candidates inside it (once).
+  assert.deepEqual(
+    extractCssUrls(`.h{background-image:-webkit-image-set("a.webp" 1x, 'a-2x.webp' 2x)}.i{background:image-set(url(b.avif) 1x, "b.png" 2x)}`).map((u) => u.url),
+    ["a.webp", "a-2x.webp", "b.avif", "b.png"]);
 });
 
 test("tokenize: quoted/unquoted attributes, raw text and comments", () => {
@@ -150,6 +166,30 @@ test("analyzeHtml collects references from every media attribute", () => {
   assert.equal(a.refs.find((r) => r.url === "/poster.webp").kind, "media");
   assert.deepEqual(a.stylesheets, ["/s.css"]);
   assert.equal(a.title, "T");
+});
+
+test("analyzeHtml collects captions, frames, GET forms, objects and SVG references", () => {
+  const a = analyzeHtml(page("T", `
+    <video src="/v.mp4"><track kind="captions" src="/captions/en.vtt" srclang="en"></video>
+    <iframe src="/embed/player/"></iframe>
+    <form action="/search"></form><form action="/submit/" method="GET"></form>
+    <form action="/api/submit" method="post"></form><form action="/nope/" method="post"></form>
+    <object data="/assets/diagram.svg"></object>
+    <svg><use href="/assets/sprite.svg#play"></use><use xlink:href="#local"></use><image href="/assets/i.png"/></svg>
+    <style>@import "/assets/extra.css";</style>`));
+  const got = a.refs.map((r) => `${r.kind} ${r.el} ${r.attr} ${r.url}`).sort();
+  assert.deepEqual(got, [
+    "media style @import /assets/extra.css",
+    "media image href /assets/i.png",
+    "media object data /assets/diagram.svg",
+    "media track src /captions/en.vtt",
+    "media use href /assets/sprite.svg#play",
+    "media use xlink:href #local",
+    "media video src /v.mp4",
+    "page form action /search",
+    "page form action /submit/",
+    "page iframe src /embed/player/",
+  ].sort());
 });
 
 test("analyzeHtml: dead controls are reported only when visible", () => {
@@ -188,6 +228,43 @@ test("analyzeHtml: LIVE NOW / ON AIR needs a data-live-verified flag", () => {
   const live = a.warnings.filter((w) => w.category === "unverified-live");
   assert.equal(live.length, 3, JSON.stringify(live));
   assert.ok(live.some((w) => /script string/.test(w.message)));
+});
+
+test("analyzeHtml: live claims across inline markup, labels, attributes and classes", () => {
+  const hits = (body) => analyzeHtml(page("T", body)).warnings.filter((w) => w.category === "unverified-live");
+  // Must be reported.
+  for (const body of [
+    `<span class="badge">LIVE&nbsp;NOW</span>`,
+    `<span class="badge">LIVE\n   NOW</span>`,
+    `<span class="badge"><span>LIVE</span> <span>NOW</span></span>`,
+    `<span class="badge"><b>Streaming</b> now</span>`,
+    `<span class="badge" aria-label="Live now"></span>`,
+    `<div class="hero-badge" title="On Air"></div>`,
+    // The always-on /live/ hero badge (baseline live/index.html:753) as one label.
+    `<p class="kicker">LIVE BROADCAST</p>`,
+    `<script>var labels = { 1: 'LIVE BROADCAST' };</script>`,
+  ]) assert.equal(hits(body).length, 1, body);
+  // A live-badge/live-dot class is an indicator even with no words.
+  const badge = hits(`<div class="vjs-live-badge" id="channel-badge"><span class="vjs-live-dot"></span>LIVE BROADCAST</div>`);
+  assert.deepEqual(badge.map((w) => w.target).sort(), ["LIVE BROADCAST", "vjs-live-badge", "vjs-live-dot"]);
+  assert.equal(hits(`<a href="/live"><span class="vjstv-live-indicator" aria-hidden="true"></span> Live</a>`).length, 1);
+  assert.equal(hits(`<span class="pgrid-live-indicator"></span>`).length, 1);
+  // Verified: nothing reported.
+  assert.equal(hits(`<div data-live-verified><span class="vjs-live-badge"><span class="vjs-live-dot"></span>LIVE&nbsp;NOW</span></div>`).length, 0);
+  // Must NOT be reported: ordinary copy, word fragments, event formats, prose.
+  for (const body of [
+    `<p>Projection mapping is alive nowadays in every club.</p>`,
+    `<p>Shot on a Phantom ON AIRcraft</p>`,
+    `<span class="vjs-tag">Live Stream</span>`,
+    `<option value="live stream">Live Stream</option>`,
+    `<p>The festival was recorded as a live broadcast for Arte in 2019 and later released.</p>`,
+    `<p>LIVE</p><p>NOW</p>`,
+    `<a href="/live/">Live</a>`,
+    `<div class="deliver-dot">x</div><div class="olive-badge">x</div>`,
+  ]) assert.equal(hits(body).length, 0, body);
+  // Line numbers point at the claim, not at the start of the block.
+  const multi = analyzeHtml(`<html><body>\n<div>\n<span>a</span>\n<span>LIVE</span>\nNOW</div></body></html>`);
+  assert.equal(multi.warnings.find((w) => w.category === "unverified-live").line, 4);
 });
 
 test("analyzeHtml: inline @import and svg <title> do not leak into page title", () => {
@@ -233,6 +310,48 @@ test("checkSite: broken links, fragments, media, titles on a fixture build", (t)
   assert.equal(r.summary.errors, 10);
 });
 
+test("checkSite: captions, frames, forms, objects, SVG and CSS @import targets must exist", (t) => {
+  const dir = makeSite({
+    "index.html": page("Home", `
+      <video src="/assets/v.mp4"><track kind="captions" src="/assets/captions-missing.vtt"></video>
+      <iframe src="/embed-missing/"></iframe><iframe src="https://player.vimeo.com/video/1"></iframe>
+      <form action="/form-missing/"></form><form action="/search"></form><form action="/api/submit" method="post"></form>
+      <object data="/assets/obj-missing.svg"></object>
+      <svg><use href="/assets/sprite-missing.svg#i"></use><use href="#local"></use><image xlink:href="/assets/img-missing.png"/></svg>
+      <div style="background-image:image-set('/assets/set-missing.webp' 1x)"></div>`,
+      `<link rel="stylesheet" href="/assets/s.css">`),
+    "search.html": page("Search", ""),
+    "assets/v.mp4": "x",
+    "assets/s.css": `@import "missing-import.css";\n@import url("missing-url-import.css");\n.a{background:url(v.mp4)}`,
+  });
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const r = checkSite(dir);
+  assert.deepEqual(byCat(r, "broken-link").map((i) => i.target).sort(), ["/embed-missing/", "/form-missing/"]);
+  assert.deepEqual(byCat(r, "missing-media").map((i) => i.target).sort(), [
+    "/assets/captions-missing.vtt", "/assets/img-missing.png", "/assets/obj-missing.svg",
+    "/assets/set-missing.webp", "/assets/sprite-missing.svg#i", "missing-import.css", "missing-url-import.css",
+  ]);
+  // Each missing @import is reported once, not once per detector.
+  assert.equal(byCat(r, "missing-media").filter((i) => /import/.test(i.target)).length, 2);
+});
+
+test("check-site CLI: piped --json and long text output are complete", (t) => {
+  // More than 64 KiB of output: before the fix, process.exit() right after
+  // stdout.write() cut piped output off at exactly 65,536 bytes.
+  const links = Array.from({ length: 1500 }, (_, i) => `<a href="/missing/page-${i}/">x</a>`).join("\n");
+  const dir = makeSite({ "index.html": page("Home", links) });
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const json = spawnSync(process.execPath, [CHECK_SITE, dir, "--json"], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  assert.equal(json.status, 1);
+  assert.ok(json.stdout.length > 65536, `only ${json.stdout.length} bytes`);
+  const parsed = JSON.parse(json.stdout);
+  assert.equal(parsed.summary.errors, 1500);
+  const text = spawnSync(process.execPath, [CHECK_SITE, dir, "--max", "100000"], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  assert.equal(text.status, 1);
+  assert.ok(text.stdout.length > 65536, `only ${text.stdout.length} bytes`);
+  assert.match(text.stdout, /page-1499\//);
+});
+
 // ---------------------------------------------------------------- whole-site run
 // Collection directory -> output folder (see _config.yml collections).
 const COLLECTIONS = {
@@ -264,35 +383,86 @@ function missingCollectionOutputs(siteDir) {
   return { missing, total };
 }
 
+// True when ./_site is byte-for-byte the snapshot git tracks (no modified,
+// deleted or untracked files under _site/). A jekyll build into ./_site always
+// changes it (feeds, sitemap), so this means "nobody rebuilt it". Any git
+// failure counts as "not the tracked snapshot", so the test runs and fails
+// loudly instead of skipping.
+function isTrackedSnapshot(siteDir) {
+  if (siteDir !== join(ROOT, "_site")) return false;
+  try {
+    const out = execFileSync("git", ["status", "--porcelain", "--untracked-files=all", "--", "_site"], {
+      cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 64 * 1024 * 1024,
+    });
+    return out.trim() === "";
+  } catch {
+    return false;
+  }
+}
+
+// Why the whole-site test may skip a build that has missing collection pages,
+// or null when it must fail. The number of missing pages never matters: a
+// fresh build that lost a whole collection fails like one that lost one page.
+function staleSkipReason({ explicit, trackedSnapshot, missing, total }) {
+  if (!missing.length) return null;
+  if (explicit) return null; // SITE_DIR or CI: always enforce
+  if (!trackedSnapshot) return null; // ./_site was rebuilt: enforce
+  return `./_site is the snapshot git tracks, not a fresh build (${missing.length}/${total} collection documents have no page); run bundle exec jekyll build, or set SITE_DIR`;
+}
+
+test("staleSkipReason: only the untouched tracked snapshot may skip, never SITE_DIR/CI or a rebuilt _site", () => {
+  const missing = Array.from({ length: 61 }, (_, i) => `/studios/s${i}`); // a whole collection
+  assert.equal(staleSkipReason({ explicit: true, trackedSnapshot: false, missing, total: 248 }), null);
+  assert.equal(staleSkipReason({ explicit: true, trackedSnapshot: true, missing, total: 248 }), null);
+  assert.equal(staleSkipReason({ explicit: false, trackedSnapshot: false, missing, total: 248 }), null);
+  assert.equal(staleSkipReason({ explicit: false, trackedSnapshot: false, missing: ["/artists/x"], total: 248 }), null);
+  assert.match(staleSkipReason({ explicit: false, trackedSnapshot: true, missing, total: 248 }), /snapshot git tracks/);
+  assert.equal(staleSkipReason({ explicit: false, trackedSnapshot: true, missing: [], total: 248 }), null);
+  // A SITE_DIR build is never "the tracked snapshot".
+  assert.equal(isTrackedSnapshot(join(tmpdir(), "elsewhere")), false);
+});
+
 // Known failures on origin/main (5ff6897, 7 Dec 2026). Each entry names the
-// branch expected to fix it. When a fix lands the entry stops matching and the
-// test prints a diagnostic asking for it to be removed; it never fails because
-// of that. Anything NOT listed here fails the test.
+// branch expected to fix it and is pinned to the baseline count: `max` caps the
+// number of matching findings across the site, `maxPerPage` caps them on any
+// one page (for template-wide includes, so new pages do not break the test).
+// More findings than the cap fail the test, so a NEW bare "ON AIR" or
+// href="#" on an allowlisted page is caught. Fewer is fine: when a fix lands,
+// the test prints a diagnostic asking for the entry to be removed or lowered.
+// Anything NOT listed here fails the test.
 const BASELINE_ALLOWLIST = [
   // ui/countries-map-list: artist and event country hubs cross-link to the
   // other collection's hub even when that country has no artists/events.
-  { category: "broken-link", page: /^(artists|events)\/by-country\//, target: /^\/(artists|events)\/by-country\/[a-z0-9-]+\/$/, owner: "ui/countries-map-list" },
+  { category: "broken-link", page: /^(artists|events)\/by-country\//, target: /^\/(artists|events)\/by-country\/[a-z0-9-]+\/$/, max: 14, owner: "ui/countries-map-list" },
   // ui/discover-credits: /technology/<slug>/projects/ hubs link to
   // /artists/by-technology/<slug>/ hubs that are not generated for that slug.
-  { category: "broken-link", page: /^technology\/[a-z0-9-]+\/projects\//, target: /^\/artists\/by-technology\/[a-z0-9-]+\/$/, owner: "ui/discover-credits" },
+  { category: "broken-link", page: /^technology\/[a-z0-9-]+\/projects\//, target: /^\/artists\/by-technology\/[a-z0-9-]+\/$/, max: 2, owner: "ui/discover-credits" },
   // ui/discover-credits (directory cards + vjs-detail media fallbacks):
   // recently added artists/studios reference portrait files that were never
   // committed. Do not invent portraits; fall back or drop the image field.
-  { category: "missing-media", target: /\/assets\/images\/artists\/(beeple|big-visual-chill|catmac|docoptic|hexeosis|laak|stvinmotion)\.jpg$/, owner: "ui/discover-credits" },
-  { category: "missing-media", target: /\/assets\/images\/studios\/(frantic|studio-rewind|united-visual-artists)\.jpg$/, owner: "ui/discover-credits" },
+  { category: "missing-media", target: /\/assets\/images\/artists\/(beeple|big-visual-chill|catmac|docoptic|hexeosis|laak|stvinmotion)\.jpg$/, max: 62, owner: "ui/discover-credits" },
+  { category: "missing-media", target: /\/assets\/images\/studios\/(frantic|studio-rewind|united-visual-artists)\.jpg$/, max: 9, owner: "ui/discover-credits" },
   // ui/event-state-watch: /live/ links to #footer but the footer has no id.
-  { category: "broken-fragment", page: /^live\/index\.html$/, target: /#footer$/, owner: "ui/event-state-watch" },
-  // ui/event-state-watch: "LIVE NOW"/"ON AIR" labels on the home strip and
-  // the /live/ programme grid are shown without verified live data.
-  { category: "unverified-live", page: /^(index\.html|live\/index\.html)$/, owner: "ui/event-state-watch" },
+  { category: "broken-fragment", page: /^live\/index\.html$/, target: /#footer$/, max: 1, owner: "ui/event-state-watch" },
+  // ui/event-state-watch: live claims shown without verified live data.
+  // Home strip: one "LIVE NOW".
+  { category: "unverified-live", page: /^index\.html$/, target: /^LIVE NOW$/i, max: 1, owner: "ui/event-state-watch" },
+  // /live/: the always-on hero badge (div.vjs-live-badge + span.vjs-live-dot +
+  // "LIVE BROADCAST", and the channel-label script string), "On Air" x2,
+  // span.pgrid-live-indicator, and the programme-grid script strings
+  // "LIVE NOW" / "ON AIR" = 9 findings.
+  { category: "unverified-live", page: /^live\/index\.html$/, target: /^(vjs-live-badge|vjs-live-dot|pgrid-live-indicator|LIVE BROADCAST|On Air|ON AIR|LIVE NOW)$/, max: 9, owner: "ui/event-state-watch" },
+  // ui/partners-sponsors-footer: the footer "Live" link carries a pulsing red
+  // span.vjstv-live-indicator on every page, whatever the stream state.
+  { category: "unverified-live", target: /^vjstv-live-indicator$/, maxPerPage: 1, owner: "ui/partners-sponsors-footer" },
   // ui/nav-search-a11y: legacy 404 header search toggle is <a href="#" role=button>.
   // ui/partners-sponsors-footer: 404 footer "About"/"Contact" use href="#".
-  { category: "dead-control", page: /^404\.html$/, owner: "ui/nav-search-a11y + ui/partners-sponsors-footer" },
+  { category: "dead-control", page: /^404\.html$/, target: /^#$/, max: 4, owner: "ui/nav-search-a11y + ui/partners-sponsors-footer" },
   // ui/marketplace-submissions: /submit/ consent copy links "Terms" to "#".
-  { category: "dead-control", page: /^submit\/index\.html$/, owner: "ui/marketplace-submissions" },
+  { category: "dead-control", page: /^submit\/index\.html$/, target: /^#$/, max: 1, owner: "ui/marketplace-submissions" },
   // Unowned legacy vendor CSS (loaded media=print, non-blocking): sprites
   // referenced by plugins.css / revolution settings.css were never shipped.
-  { category: "missing-media", page: /^assets\/(css\/plugins|revolution\/css\/settings)\.css$/, target: /^(\.\.\/images\/loading\.gif|owl\.video\.play\.webp|openhand\.cur|closedhand\.cur)$/, owner: "unowned (legacy vendor CSS)" },
+  { category: "missing-media", page: /^assets\/(css\/plugins|revolution\/css\/settings)\.css$/, target: /^(\.\.\/images\/loading\.gif|owl\.video\.play\.webp|openhand\.cur|closedhand\.cur)$/, max: 4, owner: "unowned (legacy vendor CSS)" },
 ];
 
 // Categories that fail the suite when a finding is not allowlisted. The
@@ -300,39 +470,75 @@ const BASELINE_ALLOWLIST = [
 // as diagnostics) because hundreds of template-level hits need design work.
 const ENFORCED = new Set([...ERROR_CATEGORIES, "unverified-live", "dead-control", "title-empty", "css-import"]);
 
-function allowlisted(issue) {
-  return BASELINE_ALLOWLIST.find((e) =>
-    e.category === issue.category &&
-    (!e.page || e.page.test(issue.page)) &&
-    (!e.target || e.target.test(issue.target || "")));
+// Splits enforced findings into allowlisted ones and unexpected ones. Findings
+// past an entry's max / maxPerPage are unexpected.
+function applyAllowlist(issues, allowlist = BASELINE_ALLOWLIST) {
+  const unexpected = [];
+  const used = new Map(allowlist.map((e) => [e, 0]));
+  const perPage = new Map();
+  for (const issue of issues) {
+    if (!ENFORCED.has(issue.category)) continue;
+    const e = allowlist.find((x) =>
+      x.category === issue.category &&
+      (!x.page || x.page.test(issue.page)) &&
+      (!x.target || x.target.test(issue.target || "")));
+    if (!e) { unexpected.push(issue); continue; }
+    const n = used.get(e) + 1;
+    used.set(e, n);
+    const key = `${allowlist.indexOf(e)}\u0000${issue.page}`;
+    const p = (perPage.get(key) || 0) + 1;
+    perPage.set(key, p);
+    if ((e.max !== undefined && n > e.max) || (e.maxPerPage !== undefined && p > e.maxPerPage)) {
+      unexpected.push({ ...issue, message: `${issue.message} [over the baseline cap of allowlist entry owned by ${e.owner}]` });
+    }
+  }
+  return { unexpected, used };
 }
 
+test("applyAllowlist: page-wide entries are capped at the baseline count", () => {
+  const live = (page, target, line) => ({ category: "unverified-live", page, line, target, message: `"${target}"` });
+  const dead = (page, line) => ({ category: "dead-control", page, line, target: "#", message: 'href="#"' });
+  const baseline = [
+    live("index.html", "LIVE NOW", 453),
+    ...["vjs-live-badge", "vjs-live-dot", "LIVE BROADCAST", "LIVE BROADCAST", "On Air", "On Air", "pgrid-live-indicator", "LIVE NOW", "ON AIR"].map((x, i) => live("live/index.html", x, 700 + i)),
+    live("index.html", "vjstv-live-indicator", 900), live("artists/x.html", "vjstv-live-indicator", 900),
+    dead("404.html", 1), dead("404.html", 2), dead("404.html", 3), dead("404.html", 4), dead("submit/index.html", 5),
+  ];
+  assert.deepEqual(applyAllowlist(baseline).unexpected, []);
+  // The reviewer's mutation: a new "ON AIR" badge on / and /live/, and a new
+  // href="#" on /submit/ and /404.html. All four must now fail.
+  const extra = [live("index.html", "ON AIR", 10), live("live/index.html", "ON AIR", 10), dead("submit/index.html", 9), dead("404.html", 9)];
+  const { unexpected } = applyAllowlist([...baseline, ...extra]);
+  assert.equal(unexpected.length, 4, JSON.stringify(unexpected, null, 1));
+  // A second footer live dot on one page fails; one per new page does not.
+  assert.equal(applyAllowlist([...baseline, live("artists/x.html", "vjstv-live-indicator", 901)]).unexpected.length, 1);
+  assert.equal(applyAllowlist([...baseline, live("artists/new.html", "vjstv-live-indicator", 900)]).unexpected.length, 0);
+  // Advisory categories never fail.
+  assert.equal(applyAllowlist([{ category: "img-not-lazy", page: "a.html", target: "/x.jpg", message: "" }]).unexpected.length, 0);
+});
+
 test("whole-site integrity of the Jekyll build", (t) => {
+  const explicit = !!process.env.SITE_DIR || !!process.env.CI;
   const siteDir = process.env.SITE_DIR || join(ROOT, "_site");
   if (!existsSync(join(siteDir, "index.html"))) {
+    if (explicit) assert.fail(`no build at ${siteDir}`);
     t.skip(`no build at ${siteDir}; run bundle exec jekyll build`);
     return;
   }
   const { missing, total } = missingCollectionOutputs(siteDir);
-  if (missing.length > Math.max(5, total * 0.05)) {
-    t.skip(`${siteDir} is a stale snapshot (${missing.length}/${total} collection documents have no page); rebuild with bundle exec jekyll build`);
+  const skip = staleSkipReason({ explicit, trackedSnapshot: !explicit && isTrackedSnapshot(siteDir), missing, total });
+  if (skip) {
+    t.skip(skip);
     return;
   }
-  // A handful of missing documents in a fresh build means content was dropped.
-  assert.deepEqual(missing, [], "collection documents without an output page");
+  assert.deepEqual(missing, [], `${missing.length}/${total} collection documents have no output page in ${siteDir}`);
 
   const r = checkSite(siteDir);
-  const used = new Set();
-  const unexpected = [];
-  for (const issue of r.issues) {
-    if (!ENFORCED.has(issue.category)) continue;
-    const hit = allowlisted(issue);
-    if (hit) used.add(hit);
-    else unexpected.push(issue);
-  }
+  const { unexpected, used } = applyAllowlist(r.issues);
   for (const [cat, n] of Object.entries(r.summary.byCategory)) t.diagnostic(`${cat}: ${n}`);
-  for (const e of BASELINE_ALLOWLIST) {
-    if (!used.has(e)) t.diagnostic(`allowlist entry no longer needed (${e.category}, owner ${e.owner}): remove it`);
+  for (const [e, n] of used) {
+    if (n === 0) t.diagnostic(`allowlist entry no longer needed (${e.category}, owner ${e.owner}): remove it`);
+    else if (e.max !== undefined && n < e.max) t.diagnostic(`allowlist entry (${e.category}, owner ${e.owner}) now matches ${n} of max ${e.max}: lower max`);
   }
   const show = unexpected.slice(0, 30).map((i) => `${i.category} ${i.page}${i.line ? ":" + i.line : ""} ${i.message}`);
   assert.equal(unexpected.length, 0, `unexpected site-integrity findings:\n${show.join("\n")}`);
