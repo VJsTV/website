@@ -185,6 +185,59 @@ $(document).ready(function() {
                         first.focus();
                 }
         });
+        // WCAG 2.4.11 Focus Not Obscured: measure the sticky header and the
+        // fixed bottom nav, expose them as CSS custom properties (used by
+        // scroll-padding in a11y.css) and keep keyboard focus clear of them.
+        function vjsBars() {
+                var top = 0, bottom = 0;
+                var nav = document.querySelector('nav.navbar:not(.banner--clone)');
+                if (nav) {
+                        var ns = getComputedStyle(nav);
+                        if (ns.position === 'sticky' || ns.position === 'fixed') top = Math.max(0, nav.getBoundingClientRect().bottom);
+                }
+                var bn = document.getElementById('vjs-mobile-nav');
+                if (bn && getComputedStyle(bn).display !== 'none' && getComputedStyle(bn).position === 'fixed') {
+                        bottom = Math.max(0, window.innerHeight - bn.getBoundingClientRect().top);
+                }
+                return { top: top, bottom: bottom };
+        }
+        function vjsSetBarVars() {
+                var b = vjsBars(), root = document.documentElement.style;
+                root.setProperty('--vjs-top-bar', Math.round(b.top) + 'px');
+                root.setProperty('--vjs-bottom-bar', Math.round(b.bottom) + 'px');
+        }
+        vjsSetBarVars();
+        $(window).on('resize orientationchange load', vjsSetBarVars);
+        document.addEventListener('focusin', function(e) {
+                var el = e.target;
+                if (!el || el === document.body || !el.getBoundingClientRect) return;
+                try { if (!el.matches(':focus-visible')) return; } catch (err) {}
+                // Elements inside a fixed/sticky layer (header, bottom nav,
+                // drawer, dialogs) move with it; only scroll page content.
+                for (var n = el; n && n !== document.body; n = n.parentElement) {
+                        var pos = getComputedStyle(n).position;
+                        if (pos === 'fixed' || pos === 'sticky') return;
+                }
+                var r = el.getBoundingClientRect();
+                if (!r.width && !r.height) return;
+                var b = vjsBars(), gap = 12, dy = 0;
+                var barTop = window.innerHeight - b.bottom;
+                if (r.top < b.top) {
+                        // under the header: move down, but not so far that the
+                        // bottom edge disappears under the bottom bar
+                        dy = Math.max(r.top - b.top - gap, r.bottom - barTop);
+                } else if (r.bottom > barTop) {
+                        // under the bottom bar: move up (gap if it fits), never
+                        // pushing the top edge under the header
+                        dy = Math.min(r.bottom - barTop + gap, r.top - b.top);
+                }
+                if (!dy) return;
+                // Jump, don't animate: focus must be visible immediately and this
+                // respects reduced motion (html may have scroll-behavior:smooth).
+                try { window.scrollBy({ top: dy, left: 0, behavior: 'instant' }); }
+                catch (err) { window.scrollBy(0, dy); }
+        });
+
         // Leaving the mobile breakpoint with the drawer open: close it.
         $(window).on('resize', function() {
                 if (vjsDrawer.panel && window.innerWidth >= 992) vjsDrawerClose(false);

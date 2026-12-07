@@ -8,6 +8,9 @@ meta_description: "Search across all VJ artists, projects, events, studios, and 
 {% include layouts/nav/nav-3.html default_logo="white" %}
 
 <style>
+  /* [hidden] must win over the !important display rules below (R0). */
+  .vjs-search-page [hidden],
+  .vjs-search-page .vjs-filter-btn[hidden] { display: none !important; }
   .vjs-search-lede { font-family: 'Barlow Condensed', sans-serif; font-size: 1.05rem; color: #c9c9e6; max-width: 600px; margin: 0; }
   .vjs-search-page .vjs-search-form { max-width: 700px; margin: 0 auto 1.5rem; }
   .vjs-search-page .vjs-search-label { display: block; margin-bottom: 8px; font-family: 'Barlow Condensed', sans-serif; font-size: 0.85rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #c9c9e6; }

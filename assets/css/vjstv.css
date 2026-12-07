@@ -33,6 +33,21 @@ html, body {
   padding: 0 !important;
 }
 
+/* Critical subset of assets/css/style.css (theme "02. GENERAL").
+   style.css is loaded async (media=print onload), so until it arrives the
+   root font-size is 16px instead of 20px and every rem-sized box reflows
+   when it lands (CLS 0.16 on /search/, 0.38 on /marketplace/ in review).
+   These declarations are copied verbatim so first paint already uses them.
+   This file is linked BEFORE style.css, so style.css still re-declares the
+   same values later in the cascade: final rendering is unchanged. */
+html { font-size: 20px; }
+body { font-size: 0.8rem; }
+body, li, address { line-height: 1.4rem; }
+.container { padding-right: 0; padding-left: 0; }
+.container-fluid { padding-left: 20px; padding-right: 20px; }
+.navbar .container-fluid { padding-left: 30px; padding-right: 30px; }
+p { margin: 0 0 1rem; }
+
 iframe { background: #000; }
 
 body {
@@ -2208,7 +2223,7 @@ h2.vjs-sidebar-card-heading,
   width: 100%;
   padding: 10px 14px;
   background: rgba(255,255,255,0.03);
-  border: 1px solid #333;
+  border: 1px solid #6b6b8a; /* field-border token, 3.97:1 (was #333, 1.6:1) */
   border-radius: 0;
   color: #fff;
   font-family: 'Barlow Condensed', sans-serif;

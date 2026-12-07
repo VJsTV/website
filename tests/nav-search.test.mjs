@@ -11,7 +11,7 @@
 // ---------------------------------------------------------------------------
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
@@ -241,6 +241,104 @@ test("skip link becomes visible on focus: fixed top-left, above header, 44px, cy
   assert.match(shown, /color: #00f9ff !important;/);
   assert.match(shown, /background: #050505 !important;/);
   assert.ok(ratio("#00f9ff", "#050505") >= 4.5);
+});
+
+// ---------- pre-push review findings ----------
+test("R0: [hidden] beats the search page's !important display rules", () => {
+  assert.match(SEARCH_PAGE, /\.vjs-search-page \[hidden\],\s*\.vjs-search-page \.vjs-filter-btn\[hidden\] \{ display: none !important; \}/);
+});
+
+test("R1: current-page detection is by path segment, never substring", () => {
+  assert.doesNotMatch(NAV, /vjs_path contains|page\.url contains/);
+  assert.match(NAV, /vjs_section = "\/" \| append: vjs_segs\[1\]/);
+  const cur = read("_includes/layouts/nav/_current.html");
+  assert.match(cur, /aria-current="page"/);
+  assert.match(cur, /elsif _c_sec == _c_raw %\} aria-current="true"/);
+  assert.match(cur, /unless _c_raw contains "\?"/); // query links never claim current
+  for (const p of ["/live", "/events", "/marketplace", "/search"]) {
+    assert.match(NAV, new RegExp(`_current\\.html path="${p}"`));
+  }
+});
+
+test("R1 (built site): no page marks more than one nav link as the current page", (t) => {
+  const root = path.join(ROOT, "_site");
+  if (!existsSync(root)) return t.skip("_site not built");
+  const files = [];
+  const walk = (d) => { for (const e of readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (e.name.endsWith(".html")) files.push(p); } };
+  walk(root);
+  let withShell = 0; const bad = [];
+  for (const f of files) {
+    const html = readFileSync(f, "utf8");
+    const nav = (html.match(/<nav[^>]*vjs-shell-nav[\s\S]*?<\/nav>/) || [""])[0];
+    if (!nav) continue;
+    withShell++;
+    const rel = path.relative(root, f);
+    if ((nav.match(/aria-current="page"/g) || []).length > 1) bad.push(rel + " (>1 current)");
+    if (/href="\/live"[^>]*aria-current/.test(nav) && !rel.startsWith("live" + path.sep)) bad.push(rel + " (Watch marked)");
+  }
+  if (!withShell) return t.skip("_site predates this nav (tracked build); run jekyll build");
+  assert.deepEqual(bad, []);
+});
+
+test("R2: drawer search input fills the row; submit is a 44px named icon button", () => {
+  assert.match(NAV, /<button type="submit" class="vjs-drawer-search-submit" aria-label="Search"><svg aria-hidden="true"/);
+  assert.match(A11Y, /\.vjs-mobile-drawer-search input\[type="search"\] \{\s*flex: 1 1 auto !important;\s*width: auto !important;\s*min-width: 0 !important;/);
+  assert.match(A11Y, /\.vjs-drawer-search-submit \{\s*flex: 0 0 44px;\s*width: 44px;/);
+});
+
+test("R3: Search/menu block follows the desktop nav in DOM order", () => {
+  const collapse = NAV.indexOf('<div class="navbar-collapse offcanvas-nav"');
+  const other = NAV.indexOf('<div class="navbar-other');
+  assert.ok(collapse > 0 && other > collapse, "navbar-other must come after the collapse");
+});
+
+test("R-N1: closed off-canvas panels cannot widen the document", () => {
+  assert.match(A11Y, /\.offcanvas-info:not\(\.open\) \{ visibility: hidden; \}/);
+  assert.match(A11Y, /\.navbar-collapse\.offcanvas-nav:not\(\.open\) \{ display: none !important; \}/);
+  assert.doesNotMatch(NAV, /_offcanvas-info\.html/);
+});
+
+test("R-N4: focus kept clear of sticky header and bottom nav (measured, not hard-coded)", () => {
+  assert.match(A11Y, /html \{ scroll-padding-top: calc\(var\(--vjs-top-bar, 44px\) \+ 16px\); \}/);
+  assert.match(A11Y, /html \{ scroll-padding-bottom: calc\(var\(--vjs-bottom-bar, 72px\) \+ 16px\); \}/);
+  assert.match(SCRIPTS, /setProperty\('--vjs-bottom-bar'/);
+  assert.match(SCRIPTS, /document\.addEventListener\('focusin'/);
+  assert.match(SCRIPTS, /matches\(':focus-visible'\)/);
+  assert.match(SCRIPTS, /behavior: 'instant'/); // no smooth animation (reduced-motion safe)
+});
+
+test("R32/R33: root/layout rules from async style.css are available at first paint, same values", () => {
+  const styleCss = read("assets/css/style.css");
+  const general = styleCss.slice(styleCss.indexOf("02. GENERAL"));
+  const pick = (src, re) => (src.match(re) || [])[1];
+  assert.equal(pick(general, /html \{\s*font-size: (\d+px);/), "20px");
+  assert.match(CSS, /html \{ font-size: 20px; \}/);
+  assert.match(CSS, /body \{ font-size: 0\.8rem; \}/);
+  assert.match(CSS, /body, li, address \{ line-height: 1\.4rem; \}/);
+  assert.match(general, /body \{[\s\S]*?font-size: 0\.8rem;/);
+  assert.match(general, /body,\s*li,\s*address \{\s*line-height: 1\.4rem;/);
+  // vjstv.css (render-blocking) is linked before style.css, so style.css still wins ties
+  const styles = read("_includes/core/styles/styles.html");
+  const vj = styles.indexOf('href="{{relative_url}}/assets/css/vjstv.css');
+  const st = styles.indexOf('href="{{relative_url}}/assets/css/style.css');
+  assert.ok(vj > 0 && st > vj);
+  assert.match(styles, /assets\/css\/style\.css" media="print" onload="this\.media='all'"/); // load strategy unchanged
+});
+
+test("R-N5: 404 uses the shared shell with a recovery block and no dead links", () => {
+  const p = read("404.html");
+  assert.match(p, /^---[\s\S]*?\nlayout: default\n[\s\S]*?\npermalink: \/404\.html\n[\s\S]*?---/);
+  assert.doesNotMatch(p, /layout: page/);
+  assert.match(p, /\{% include layouts\/nav\/nav-3\.html/);
+  assert.match(p, /\{% include vjstv-footer\.html %\}/);
+  assert.match(p, /<h1[^>]*>Page not found<\/h1>/);
+  assert.match(p, /<form[^>]*action="\/search\/" method="get"/);
+  assert.match(p, /<input type="search" id="vjs-404-query" name="query" value=""/); // empty without JS
+  assert.match(p, /<label for="vjs-404-query"/);
+  for (const href of ["/", "/live", "/events", "/artists", "/projects", "/submit"]) assert.match(p, new RegExp(`<a href="${href.replace("/", "\\/")}">`));
+  assert.doesNotMatch(p, /href="#"/);
+  assert.match(p, /replace\(\/\[-_\+\]\+\/g, ' '\)/); // hyphens -> spaces
+  assert.match(read("_includes/core/head/meta-seo-tags.html"), /page\.url == "\/404\.html"[\s\S]{0,80}noindex/);
 });
 
 test("Watch is not shown as permanently live (no red square on the nav item)", () => {
