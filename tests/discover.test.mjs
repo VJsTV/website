@@ -135,7 +135,30 @@ test("places reduce locations to countries and drop placeholders", () => {
   assert.deepEqual(p("London, UK / Berlin, Germany"), ["United Kingdom", "Germany"]);
   assert.deepEqual(p("N/A (Studio / Digital Work)"), []);
   assert.deepEqual(p("Various international venues (e.g., dome projections at festivals)"), ["International"]);
-  assert.deepEqual(p("San Francisco, California, USA (e.g., Kilroy Realty buildings, 50 Fremont lobby)"), ["USA"]);
+  assert.deepEqual(p("San Francisco, California, USA (e.g., Kilroy Realty buildings, 50 Fremont lobby)"), ["United States"]);
+  assert.deepEqual(p("Europe (Distributed)"), ["International"]);
+  assert.deepEqual(p("Warszawa, Polska"), ["Poland"]);
+});
+
+// Canonical country names shared with ui/countries-map-list (_data/country_centroids.yml +
+// _data/geo_aliases.yml). Embedded because those files live on that branch.
+const CENTROID_COUNTRIES = new Set(["Australia", "Austria", "Belgium", "Brazil", "Canada", "China", "Czech Republic",
+  "Finland", "France", "Germany", "Greece", "India", "Indonesia", "Italy", "Japan", "Mexico", "Netherlands", "Poland",
+  "Russia", "South Africa", "South Korea", "Spain", "Switzerland", "Taiwan", "Turkey", "United Arab Emirates",
+  "United Kingdom", "United States"]);
+const NON_COUNTRY_BUCKETS = new Set(["International", "Online"]);
+
+test("every places target, and every country option the data produces, uses the shared country names", () => {
+  for (const [k, v] of Object.entries(ALIASES.places)) {
+    assert.ok(CENTROID_COUNTRIES.has(v) || NON_COUNTRY_BUCKETS.has(v), `places: "${k}" -> "${v}" is not a shared country name or bucket`);
+  }
+  const labels = new Set([
+    ...vjs.flatMap((r) => F.canonicaliseAll([fmScalar(r.y, "country") || fmScalar(r.y, "location")], ALIASES, "places", { place: true })),
+    ...projects.flatMap((r) => F.canonicaliseAll([fmScalar(r.y, "location")], ALIASES, "places", { place: true })),
+    ...studios.flatMap((r) => F.canonicaliseAll([fmScalar(r.y, "location")], ALIASES, "places", { place: true })),
+  ]);
+  for (const l of labels) assert.ok(CENTROID_COUNTRIES.has(l) || NON_COUNTRY_BUCKETS.has(l), `country option "${l}"`);
+  assert.ok(!labels.has("USA") && labels.has("United States"));
 });
 
 // ---------- real data: before/after option counts ----------
@@ -236,6 +259,21 @@ test("URL query round-trips filter state (Back / shared links restore it)", () =
   assert.equal(F.buildQuery({ style: [] }, {}, keys), "");
 });
 
+test("parseQuery ignores malformed percent-encoding instead of throwing", () => {
+  const keys = ["style", "tech"];
+  let out;
+  assert.doesNotThrow(() => { out = F.parseQuery("?style=%E0%A4&view=list&utm_campaign=50%off&tech=resolume", keys); });
+  assert.deepEqual(out.selected, { tech: ["resolume"] });
+  assert.deepEqual(out.params, { view: "list" });
+});
+
+test("active-filter chips: name contains the visible text; focus never falls to <body>", () => {
+  const src = read("assets/js/vjs-facets.js");
+  assert.doesNotMatch(src, /setAttribute\('aria-label', 'Remove filter/, "no aria-label overriding the visible chip text");
+  assert.match(src, /<span class="dc-sr-only">Remove filter <\/span><span class="dc-chip-facet">/);
+  assert.match(src, /chipList\.querySelector\('button'\) \|\| f\.toggle/);
+});
+
 // ---------- templates ----------
 
 test("all four directory pages share the facet toolbar, card and empty/reset pattern", () => {
@@ -276,12 +314,40 @@ test("cards and the artist hero render a typographic fallback for missing media"
   assert.match(read("_includes/discover/detail-header.html"), /discover\/portrait\.html/, "artist hero uses the fallback");
 });
 
-test("the seven missing artist portraits are still missing (data work, not invented)", () => {
-  const missing = vjs
-    .map((r) => fmScalar(r.y, "image"))
-    .filter((img) => img && img.startsWith("/") && !fs.existsSync(path.join(ROOT, img)));
-  // If someone adds real portraits this list shrinks; it must never be papered over with placeholders.
-  for (const img of missing) assert.match(img, /^\/assets\/images\/artists\//);
+test("built: artists whose portrait file is missing get the fallback and never an <img> for that path", (t) => {
+  if (!haveBuild()) return t.skip("_site not built with this branch");
+  const recs = vjs.map((r) => ({ name: r.file.replace(/\.md$/, ""), img: fmScalar(r.y, "image") })).filter((r) => r.img && r.img.startsWith("/"));
+  const missing = recs.filter((r) => !fs.existsSync(path.join(ROOT, r.img)));
+  const present = recs.filter((r) => fs.existsSync(path.join(ROOT, r.img)));
+  assert.ok(present.length > 0, "some artists have real portraits");
+  const index = fs.readFileSync(built("artists/index.html"), "utf8");
+  for (const r of missing) {
+    const page = fs.readFileSync(built(`artists/${r.name}.html`), "utf8");
+    assert.ok(!page.includes(`src="${r.img}"`) && !index.includes(`src="${r.img}"`), `${r.name}: no <img> for missing ${r.img}`);
+    assert.match(page, /class="dc-portrait-fallback" role="img" aria-label="[^"]*: no verified portrait" style="display:flex/, `${r.name}: visible hero fallback`);
+    const card = index.slice(index.indexOf(`href="/artists/${r.name}"`));
+    assert.match(card.slice(0, 1500), /No verified portrait/, `${r.name}: card fallback`);
+  }
+  for (const r of present) {
+    const page = fs.readFileSync(built(`artists/${r.name}.html`), "utf8");
+    assert.ok(page.includes(`src="${r.img}"`), `${r.name}: real portrait rendered`);
+    assert.match(page, /class="dc-portrait-fallback"[^>]*style="display:none/, `${r.name}: fallback hidden while the portrait shows`);
+  }
+});
+
+test("built: studio hero fallback is out of the accessibility tree while a real image shows", (t) => {
+  if (!haveBuild()) return t.skip("_site not built with this branch");
+  for (const r of studios) {
+    const name = r.file.replace(/\.md$/, "");
+    const f = built(`studios/${name}.html`);
+    if (!fs.existsSync(f)) continue;
+    const html = fs.readFileSync(f, "utf8");
+    const head = html.slice(html.indexOf("dc-detail-header"), html.indexOf("</header>", html.indexOf("dc-detail-header")));
+    const fb = head.match(/<div class="dc-card-fallback"[^>]*>/);
+    assert.ok(fb, `${name}: hero fallback present`);
+    const hasImg = /<img class="dc-card-img"/.test(head);
+    assert.equal(/style="display:none"/.test(fb[0]), hasImg, `${name}: fallback hidden iff an image is rendered`);
+  }
 });
 
 test("booking drawer markup: labelled modal dialog with a text Close button", () => {

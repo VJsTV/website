@@ -122,14 +122,20 @@
     return options.filter(function (o) { return fold(o.label).indexOf(q) !== -1; });
   }
 
-  /** "?style=a,b&sort=oldest" -> { selected: {style:[a,b]}, params: {sort:'oldest'} } */
+  /** decodeURIComponent that never throws: a stray "%" yields null. */
+  function safeDecode(s) {
+    try { return decodeURIComponent(String(s).replace(/\+/g, ' ')); } catch (e) { return null; }
+  }
+
+  /** "?style=a,b&sort=oldest" -> { selected: {style:[a,b]}, params: {sort:'oldest'} }. Malformed pairs are ignored. */
   function parseQuery(search, facetKeys) {
     var selected = {}, params = {};
     String(search || '').replace(/^\?/, '').split('&').forEach(function (pair) {
       if (!pair) return;
       var i = pair.indexOf('=');
-      var k = decodeURIComponent((i === -1 ? pair : pair.slice(0, i)).replace(/\+/g, ' '));
-      var v = i === -1 ? '' : decodeURIComponent(pair.slice(i + 1).replace(/\+/g, ' '));
+      var k = safeDecode(i === -1 ? pair : pair.slice(0, i));
+      var v = i === -1 ? '' : safeDecode(pair.slice(i + 1));
+      if (k === null || v === null) return; // malformed (e.g. utm_campaign=50%off): ignore this pair
       if (facetKeys.indexOf(k) !== -1) {
         selected[k] = v.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
       } else { params[k] = v; }
@@ -254,8 +260,8 @@
           b.type = 'button';
           b.className = 'dc-chip';
           var label = labelFor(f, v);
-          b.setAttribute('aria-label', 'Remove filter ' + label);
-          b.innerHTML = '<span class="dc-chip-facet"></span><span class="dc-chip-label"></span><span class="dc-chip-x" aria-hidden="true">&times;</span>';
+          // Accessible name = "Remove filter " + the visible text (WCAG 2.5.3 Label in Name).
+          b.innerHTML = '<span class="dc-sr-only">Remove filter </span><span class="dc-chip-facet"></span><span class="dc-chip-label"></span><span class="dc-chip-x" aria-hidden="true">&times;</span>';
           b.querySelector('.dc-chip-facet').textContent = f.label + ': ';
           b.querySelector('.dc-chip-label').textContent = label;
           b.addEventListener('click', function () {
@@ -263,7 +269,8 @@
             var i = list.indexOf(v);
             if (i !== -1) list.splice(i, 1);
             update(true);
-            var next = chipList.querySelector('button') || (clearBtn && !clearBtn.hidden ? clearBtn : null) || f.toggle;
+            // Next chip if any; once the chip row hides, the facet's toggle (always visible).
+            var next = chipList.querySelector('button') || f.toggle;
             if (next) next.focus();
           });
           li.appendChild(b);

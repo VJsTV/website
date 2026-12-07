@@ -28,8 +28,9 @@
     {%- assign _hw = _hp.title | split: " " -%}
     <div class="dc-hero-media dc-hero-media--wide">
       <div class="dc-card-media">
-        <div class="dc-card-fallback" role="img" aria-label="{{ _hp.title | escape }}: no image on file"><span class="dc-card-initials" aria-hidden="true">{{ _hw[0] | slice: 0 | upcase }}{% if _hw.size > 1 %}{{ _hw[1] | slice: 0 | upcase }}{% endif %}</span><span class="dc-card-note" aria-hidden="true">No image on file</span></div>
-        {%- if _hsrc != "" %}<img class="dc-card-img" src="{{ _hsrc }}" alt="{{ _hp.title | escape }}" width="480" height="360" fetchpriority="high" decoding="async" onerror="this.remove()">{% endif %}
+        {%- comment -%} Fallback is display:none (out of the accessibility tree) while a real image is shown; the img's onerror reveals it. {%- endcomment %}
+        <div class="dc-card-fallback" role="img" aria-label="{{ _hp.title | escape }}: no image on file"{% if _hsrc != "" %} style="display:none"{% endif %}><span class="dc-card-initials" aria-hidden="true">{{ _hw[0] | slice: 0 | upcase }}{% if _hw.size > 1 %}{{ _hw[1] | slice: 0 | upcase }}{% endif %}</span><span class="dc-card-note" aria-hidden="true">No image on file</span></div>
+        {%- if _hsrc != "" %}<img class="dc-card-img" src="{{ _hsrc }}" alt="{{ _hp.title | escape }}" width="480" height="360" fetchpriority="high" decoding="async" onerror="var f=this.previousElementSibling;if(f){f.style.display='';}this.remove();">{% endif %}
       </div>
     </div>
     {%- endif %}
