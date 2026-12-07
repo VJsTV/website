@@ -1,524 +1,242 @@
 ---
 layout: default
 title: "Sponsors & Partners - VJs TV"
-meta_title: "Partner With VJs TV — Reach the Global VJ Community"
-meta_description: "Become a VJs TV sponsor. Reach 10,000+ VJ artists, visual designers, and live performance technologists worldwide. Title Sponsor, Technology Partners, Creative Partners, Equipment Partners."
+meta_title: "Partner With VJs TV — Sponsorship for the Live Visuals Community"
+meta_description: "Sponsor VJs TV: reach the VJs, studios and live-visual technologists profiled on the platform. Title Sponsor, Technology Partners, Creative Partners and Equipment Partners. Terms on request."
 ---
+{%- assign _sp = site.data.sponsorship -%}
 
 {% include layouts/nav/nav-3.html default_logo="white" %}
+<link rel="stylesheet" href="/assets/css/partners.css">
 
 <!-- HERO -->
-<div style="position:relative; background:var(--vjs-black); padding:120px 0 80px; text-align:center; overflow:hidden;">
-  <div style="position:absolute; inset:0; background: radial-gradient(ellipse at 50% 0%, rgba(255,0,255,0.12) 0%, transparent 60%), radial-gradient(ellipse at 20% 80%, rgba(123,47,255,0.1) 0%, transparent 50%);"></div>
-  <div class="container" style="position:relative; z-index:1;">
-    <div class="vjs-section-label" style="justify-content:center; max-width:300px; margin:0 auto 1.5rem;">Your Revenue Page</div>
-    <h1 class="vjs-section-title" style="font-size:clamp(2.5rem,6vw,4.5rem); margin-bottom:1.25rem; text-shadow: 0 0 60px rgba(255,0,255,0.2);">Sponsors &amp; Partners</h1>
-    <p style="color:var(--vjs-text-muted); font-size:1.1rem; max-width:650px; margin:0 auto 2.5rem; line-height:1.7;">Partner with the global broadcast network for VJ culture. Connect your brand with <strong style="color:#fff;">10,000+ visual artists</strong>, live performance technologists, and creative industry professionals worldwide.</p>
-    <div style="display:flex; gap:1rem; justify-content:center; flex-wrap:wrap;">
-      <a href="#tiers" class="vjs-btn vjs-btn-primary" style="font-size:0.9rem;">View Partnership Tiers</a>
-      <a href="#contact-section" class="vjs-btn vjs-btn-outline" style="font-size:0.9rem;">Contact Us</a>
+<header class="vjs-pt-hero">
+  <div class="vjs-pt-hero-glow" aria-hidden="true"></div>
+  <div class="container vjs-pt-hero-inner">
+    <p class="vjs-pt-eyebrow">Sponsorship</p>
+    <h1 class="vjs-section-title vjs-pt-hero-title">Sponsors &amp; Partners</h1>
+    <p class="vjs-pt-hero-lede">Partner with the broadcast network for VJ culture. Put your brand alongside the {{ site.vjs | size }} artists, {{ site.studios | size }} studios and {{ site.projects | size }} projects profiled on VJs&nbsp;TV, and the live-visual community that follows them.</p>
+    <div class="vjs-pt-hero-actions">
+      <a href="#tiers" class="vjs-btn vjs-btn-primary">View partnership tiers</a>
+      <a href="#enquiry" class="vjs-btn vjs-btn-outline">Contact us</a>
     </div>
   </div>
-</div>
+</header>
 
-<!-- ANALYTICS LABEL -->
-<div id="vjs-analytics-label" style="text-align:center; color:var(--vjs-cyan); font-size:0.9rem; margin-bottom:1rem; display:none; font-family:'Space Grotesk',sans-serif; letter-spacing:0.05em;"></div>
-
-<!-- AUDIENCE STATS -->
-<div class="vjs-stats-bar" style="margin-bottom:0;">
-  <div class="vjs-stat-item"><div class="vjs-stat-number">97</div><div class="vjs-stat-label">Community Members</div></div>
-  <div class="vjs-stat-item"><div class="vjs-stat-number vjs-stat-countries" id="stat-countries">50</div><div class="vjs-stat-label">Countries</div></div>
-  <div class="vjs-stat-item"><div class="vjs-stat-number vjs-stat-unique" id="stat-unique">—</div><div class="vjs-stat-label">Monthly Page Views</div></div>
-  <div class="vjs-stat-item"><div class="vjs-stat-number">23</div><div class="vjs-stat-label">Live Events / Year</div></div>
-</div>
-
-<h2 style="position:absolute; left:-9999px; width:1px; height:1px; overflow:hidden;">Sponsor and partner opportunities for the global VJ community</h2>
+{% include partners/audience-stats.html %}
 
 {% include analytics-charts.html %}
 
 <!-- TIER CARDS -->
-<section class="vjs-section" id="tiers">
+<section class="vjs-section" id="tiers" aria-labelledby="tiers-title">
   <div class="container">
-    <div style="text-align:center; margin-bottom:3.5rem;" class="vjs-reveal">
-      <div class="vjs-section-label" style="justify-content:center; max-width:300px; margin:0 auto 1rem;">Partnership Tiers</div>
-      <h2 class="vjs-section-title">Choose Your Partnership</h2>
+    <div class="vjs-pt-section-head vjs-reveal">
+      <p class="vjs-pt-eyebrow">Partnership tiers</p>
+      <h2 class="vjs-section-title" id="tiers-title">Choose your partnership</h2>
       <div class="vjs-accent-line vjs-accent-line-magenta" style="margin:1rem auto 1.5rem;"></div>
-      <p style="color:var(--vjs-text-muted); max-width:560px; margin:0 auto;">Click any tier to explore what's included, see pricing options, and start a conversation.</p>
+      <p class="vjs-pt-muted">Four ways to partner. See what each includes, then choose a tier to start an enquiry. Terms are agreed with each partner and shared on request.</p>
     </div>
 
-    <div class="vjs-tier-grid vjs-reveal">
-
-      <!-- TITLE SPONSOR -->
-      <div class="vjs-tier-card" onclick="openTierModal('title')"
-           style="--tier-color-a: rgba(255,215,0,0.12); --tier-border: rgba(255,215,0,0.6); --tier-glow: rgba(255,215,0,0.3); --tier-text: #FFD700; --tier-bg: rgba(255,215,0,0.08);">
-        <div class="vjs-tier-badge">Most Exclusive</div>
-        <div class="vjs-tier-icon" style="margin-top:1rem; --tier-border: rgba(255,215,0,0.4); --tier-bg: rgba(255,215,0,0.08);">&#9733;</div>
-        <div class="vjs-tier-name">Title Sponsor</div>
-        <div class="vjs-tier-tagline">Maximum brand presence across the entire VJs TV network — live streams, artist profiles, event coverage, and editorial integration.</div>
-        <div><span class="vjs-tier-price-from">From</span><div class="vjs-tier-price vjs-price-title" style="color:#FFD700; text-shadow: 0 0 20px rgba(255,215,0,0.6);">$50K</div><span style="color:var(--vjs-text-muted); font-size:0.75rem;">/year</span></div>
-        <div class="vjs-tier-cta" style="--tier-border: rgba(255,215,0,0.4); --tier-text: #FFD700;">Explore &rarr;</div>
-      </div>
-
-      <!-- TECHNOLOGY PARTNERS -->
-      <div class="vjs-tier-card" onclick="openTierModal('technology')"
-           style="--tier-color-a: rgba(0,212,255,0.12); --tier-border: rgba(0,212,255,0.5); --tier-glow: rgba(0,212,255,0.25); --tier-text: var(--vjs-electric-blue); --tier-bg: rgba(0,212,255,0.08);">
-        <div class="vjs-tier-icon">&#9883;</div>
-        <div class="vjs-tier-name">Technology Partners</div>
-        <div class="vjs-tier-tagline">Get your software, hardware, or platform in front of the most active and technically engaged VJ community on the planet.</div>
-        <div><span class="vjs-tier-price-from">From</span><div class="vjs-tier-price vjs-price-tech">$25K</div><span style="color:var(--vjs-text-muted); font-size:0.75rem;">/year</span></div>
-        <div class="vjs-tier-cta">Explore &rarr;</div>
-      </div>
-
-      <!-- CREATIVE PARTNERS -->
-      <div class="vjs-tier-card" onclick="openTierModal('creative')"
-           style="--tier-color-a: rgba(255,0,255,0.12); --tier-border: rgba(255,0,255,0.5); --tier-glow: rgba(255,0,255,0.25); --tier-text: var(--vjs-magenta); --tier-bg: rgba(255,0,255,0.08);">
-        <div class="vjs-tier-icon" style="--tier-border: rgba(255,0,255,0.4); --tier-bg: rgba(255,0,255,0.08);">&#9670;</div>
-        <div class="vjs-tier-name">Creative Partners</div>
-        <div class="vjs-tier-tagline">Brands that fuel creativity — from music platforms to digital art tools. Associate your brand with the cutting edge of visual culture.</div>
-        <div><span class="vjs-tier-price-from">From</span><div class="vjs-tier-price vjs-price-creative" style="color:var(--vjs-magenta); text-shadow: 0 0 20px rgba(255,0,255,0.5);">$15K</div><span style="color:var(--vjs-text-muted); font-size:0.75rem;">/year</span></div>
-        <div class="vjs-tier-cta" style="--tier-border: rgba(255,0,255,0.4); --tier-text: var(--vjs-magenta);">Explore &rarr;</div>
-      </div>
-
-      <!-- EQUIPMENT PARTNERS -->
-      <div class="vjs-tier-card" onclick="openTierModal('equipment')"
-           style="--tier-color-a: rgba(0,245,212,0.1); --tier-border: rgba(0,245,212,0.45); --tier-glow: rgba(0,245,212,0.2); --tier-text: var(--vjs-cyan); --tier-bg: rgba(0,245,212,0.06);">
-        <div class="vjs-tier-icon" style="--tier-border: rgba(0,245,212,0.35); --tier-bg: rgba(0,245,212,0.07);">&#9674;</div>
-        <div class="vjs-tier-name">Equipment Partners</div>
-        <div class="vjs-tier-tagline">Projectors, LED walls, media servers, and production hardware. Put your equipment in the hands of the industry's most innovative performers.</div>
-        <div><span class="vjs-tier-price-from">From</span><div class="vjs-tier-price vjs-price-equipment" style="color:var(--vjs-cyan); text-shadow: 0 0 20px rgba(0,245,212,0.5);">$10K</div><span style="color:var(--vjs-text-muted); font-size:0.75rem;">/year</span></div>
-        <div class="vjs-tier-cta" style="--tier-border: rgba(0,245,212,0.35); --tier-text: var(--vjs-cyan);">Explore &rarr;</div>
-      </div>
-
-    </div>
+    <ul class="vjs-tier-grid vjs-pt-tier-grid vjs-reveal">
+      {%- for t in _sp.tiers %}
+      <li>
+        <article class="vjs-tier-card vjs-pt-tier-card" id="tier-{{ t.id }}" aria-labelledby="tier-{{ t.id }}-name" style="--tier-text: {{ t.color }}; --tier-border: {{ t.color }}80; --tier-bg: {{ t.color }}14; --tier-glow: {{ t.color }}40; --tier-color-a: {{ t.color }}1f;">
+          {%- if t.badge %}<p class="vjs-tier-badge">{{ t.badge }}</p>{% endif %}
+          <div class="vjs-tier-icon" aria-hidden="true">{{ t.icon }}</div>
+          <h3 class="vjs-tier-name" id="tier-{{ t.id }}-name">{{ t.name }}</h3>
+          <p class="vjs-tier-tagline">{{ t.tagline }}</p>
+          <p class="vjs-pt-terms"><span class="vjs-pt-terms-label">Terms</span> <span class="vjs-pt-terms-value" data-price-display>{{ t.price_display | default: _sp.default_price_display }}</span></p>
+          <div class="vjs-pt-tier-actions">
+            <button type="button" class="vjs-pt-btn vjs-pt-btn-ghost" data-open-tier="{{ t.id }}" aria-haspopup="dialog" aria-controls="vjs-tier-modal">What&rsquo;s included<span class="vjs-pt-sr-only"> in {{ t.name }}</span></button>
+            <button type="button" class="vjs-pt-btn vjs-pt-btn-solid" data-select-tier="{{ t.id }}">Enquire<span class="vjs-pt-sr-only"> about {{ t.name }}</span></button>
+          </div>
+        </article>
+      </li>
+      {%- endfor %}
+    </ul>
 
     <!-- WHY VJs TV -->
-    <div class="vjs-reveal" style="background:var(--vjs-card); border:1px solid var(--vjs-border); border-radius:20px; padding:3rem; margin-bottom:4rem;">
+    <div class="vjs-reveal vjs-pt-why">
       <div class="row g-4 align-items-center">
         <div class="col-lg-5">
-          <div class="vjs-section-label">Why VJs TV</div>
-          <h2 class="vjs-section-title" style="font-size:clamp(1.5rem,3vw,2.2rem);">The Most Targeted Reach in Live Visual Culture</h2>
+          <p class="vjs-pt-eyebrow vjs-pt-eyebrow-left">Why VJs TV</p>
+          <h2 class="vjs-section-title" style="font-size:clamp(1.5rem,3vw,2.2rem);">Targeted reach in live visual culture</h2>
           <div class="vjs-accent-line"></div>
-          <p style="color:var(--vjs-text-muted); line-height:1.7; font-size:0.9rem;">Our audience doesn't just watch — they create. Every member is an active VJ, visual designer, or live performance technologist who purchases software, hardware, and tools to do their work.</p>
+          <p class="vjs-pt-muted">VJs TV profiles working VJs, studios, projects and the tools behind them. Partners appear next to that work, on pages people visit to discover artists and plan productions.</p>
         </div>
         <div class="col-lg-7">
-          <div class="row g-3">
-            {% assign why_items = "100% Purchase Decision Makers::Artists buy the tools they discover here,Global Coverage::200+ cities across 50+ countries,Live Event Integration::Your brand during real performances,Cross-Media Reach::Platform, broadcast, editorial, social,Long-Term Partnerships::Multi-year agreements standard" | split: "," %}
-            {% for item in why_items %}
-            {% assign parts = item | split: "::" %}
-            <div class="col-md-6">
-              <div style="display:flex; gap:0.75rem; align-items:flex-start;">
-                <div style="width:32px; height:32px; background:rgba(123,47,255,0.15); border:1px solid rgba(123,47,255,0.3); border-radius:8px; display:flex; align-items:center; justify-content:center; color:var(--vjs-ultraviolet); font-size:0.9rem; flex-shrink:0; margin-top:2px;">&#10003;</div>
-                <div>
-                  <div style="font-weight:600; font-size:0.9rem; color:#fff; margin-bottom:0.2rem;">{{ parts[0] }}</div>
-                  <div style="font-size:0.8rem; color:var(--vjs-text-muted);">{{ parts[1] }}</div>
-                </div>
-              </div>
-            </div>
-            {% endfor %}
-          </div>
+          <ul class="vjs-pt-why-list">
+            {%- for item in _sp.why %}
+            <li>
+              <span class="vjs-pt-why-icon" aria-hidden="true">&#10003;</span>
+              <span><strong>{{ item.title }}</strong><br>{{ item.text }}</span>
+            </li>
+            {%- endfor %}
+          </ul>
         </div>
       </div>
     </div>
 
     <!-- CURRENT PARTNERS -->
     <div class="vjs-partners-strip vjs-reveal">
-      <div style="text-align:center; margin-bottom:2rem;">
-        <div class="vjs-section-label" style="justify-content:center; max-width:280px; margin:0 auto 0.5rem;">Current Partners</div>
-        <p style="color:var(--vjs-text-muted); font-size:0.85rem;">Brands already in the VJs TV network</p>
+      <div class="vjs-pt-section-head">
+        <h2 class="vjs-pt-eyebrow" id="current-partners">Current partners</h2>
       </div>
-      <div class="row g-3 justify-content-center" style="max-width:700px; margin:0 auto;">
-        {% for sponsor in site.sponsors %}
-        <div class="col-6 col-md-4 col-lg-3">
-          <a href="{{ sponsor.website | default: '#' }}" class="vjs-partner-logo-card" target="_blank" rel="noopener">
-            <div class="vjs-partner-logo-text" style="color:var(--vjs-ultraviolet);">{{ sponsor.title | truncate: 12, '' }}</div>
-            <div class="vjs-partner-logo-sub">{{ sponsor.tier }}</div>
+      {%- if site.sponsors and site.sponsors.size > 0 %}
+      <ul class="row g-3 justify-content-center vjs-pt-plain-list" style="max-width:700px; margin:0 auto;">
+        {%- for sponsor in site.sponsors %}
+        <li class="col-6 col-md-4 col-lg-3">
+          <a href="{{ sponsor.website | default: sponsor.url }}" class="vjs-partner-logo-card" {% if sponsor.website %}target="_blank" rel="noopener"{% endif %}>
+            <span class="vjs-partner-logo-text" style="color:var(--vjs-ultraviolet);">{{ sponsor.title }}</span>
+            {%- if sponsor.tier %}<span class="vjs-partner-logo-sub">{{ sponsor.tier }}</span>{% endif %}
           </a>
-        </div>
-        {% endfor %}
-        {% for tech in site.technology limit:3 %}
-        <div class="col-6 col-md-4 col-lg-3">
-          <a href="{{ tech.website | default: '#' }}" class="vjs-partner-logo-card" target="_blank" rel="noopener">
-            <div class="vjs-partner-logo-text" style="color: {{ tech.logo_color | default: 'var(--vjs-electric-blue)' }};">{{ tech.logo_abbr | default: tech.title | truncate: 4, '' }}</div>
-            <div class="vjs-partner-logo-sub">{{ tech.developer }}</div>
-          </a>
-        </div>
-        {% endfor %}
-      </div>
+        </li>
+        {%- endfor %}
+      </ul>
+      {%- else %}
+      <p class="vjs-pt-empty">No partners are listed yet. Partner slots in every tier are open: <a href="#enquiry">start an enquiry</a> to be among the first.</p>
+      {%- endif %}
     </div>
 
   </div>
 </section>
 
 <!-- CONTACT SECTION -->
-<section class="vjs-section" id="contact-section" style="background:var(--vjs-darker);">
+<section class="vjs-section" id="contact-section" style="background:var(--vjs-darker);" aria-labelledby="contact-title">
   <div class="container">
-    <div class="row g-5 align-items-start">
+    <div class="row gx-4 gy-5 align-items-start">
       <div class="col-lg-5 vjs-reveal">
-        <div class="vjs-section-label">Get Started</div>
-        <h2 class="vjs-section-title" style="font-size:clamp(1.5rem,3vw,2.5rem);">Ready to Partner?</h2>
+        <p class="vjs-pt-eyebrow vjs-pt-eyebrow-left">Get started</p>
+        <h2 class="vjs-section-title" id="contact-title" style="font-size:clamp(1.5rem,3vw,2.5rem);">Ready to partner?</h2>
         <div class="vjs-accent-line vjs-accent-line-magenta"></div>
-        <p style="color:var(--vjs-text-muted); line-height:1.7; margin-bottom:2rem;">Tell us about your brand and goals. We'll respond within 48 hours with a tailored proposal.</p>
+        <p class="vjs-pt-muted" style="margin-bottom:1.5rem;">Tell us about your brand and goals. We&rsquo;ll respond within 48 hours with a tailored proposal.</p>
         <ul class="vjs-benefit-list">
-          <li><div class="vjs-benefit-icon">&#10003;</div>Custom partnership packages available</li>
-          <li><div class="vjs-benefit-icon">&#10003;</div>48-hour response guarantee</li>
-          <li><div class="vjs-benefit-icon">&#10003;</div>Flexible multi-year agreements</li>
-          <li><div class="vjs-benefit-icon">&#10003;</div>Performance reporting & analytics</li>
-          <li><div class="vjs-benefit-icon">&#10003;</div>Dedicated partnership manager</li>
+          <li><span class="vjs-benefit-icon" aria-hidden="true">&#10003;</span>Custom partnership packages</li>
+          <li><span class="vjs-benefit-icon" aria-hidden="true">&#10003;</span>Reply within 48 hours</li>
+          <li><span class="vjs-benefit-icon" aria-hidden="true">&#10003;</span>Single-season or multi-year agreements</li>
+          <li><span class="vjs-benefit-icon" aria-hidden="true">&#10003;</span>Performance reporting</li>
         </ul>
-        <div style="margin-top:2rem; padding:1.25rem; background:rgba(123,47,255,0.06); border:1px solid rgba(123,47,255,0.2); border-radius:0px;">
-          <div style="font-family:'Orbitron',sans-serif; font-size:0.6rem; text-transform:uppercase; letter-spacing:0.15em; color:var(--vjs-text-muted); margin-bottom:0.4rem;">Direct Contact</div>
-          <a href="mailto:partners@vjstv.com" style="color:var(--vjs-electric-blue); text-decoration:none; font-weight:600; font-size:0.9rem;">partners@vjstv.com</a>
+        <div class="vjs-pt-direct">
+          <p class="vjs-pt-direct-label">Direct contact</p>
+          <a href="mailto:partners@vjstv.com">partners@vjstv.com</a>
         </div>
-
       </div>
       <div class="col-lg-7 vjs-reveal vjs-reveal-delay-2">
-        <div style="background:var(--vjs-card); border:1px solid var(--vjs-border); border-radius:0px; padding:2.5rem;">
-          <h3 style="font-family:'Space Grotesk',sans-serif; font-size:1.25rem; font-weight:700; margin-bottom:1.5rem; color:#fff;">Start a Conversation</h3>
-          <form id="sponsor-contact-form" onsubmit="vjsSponsorSubmit(event)" novalidate>
-            <div style="position:absolute;left:-9999px;"><input type="text" name="website_url" tabindex="-1" autocomplete="off" /></div>
-            <div class="vjs-form-row">
-              <div class="vjs-form-group">
-                <label class="vjs-form-label">Full Name</label>
-                <input type="text" name="full_name" class="vjs-form-input" placeholder="Alex Smith" required />
-              </div>
-              <div class="vjs-form-group">
-                <label class="vjs-form-label">Company</label>
-                <input type="text" name="company" class="vjs-form-input" placeholder="Your Brand Inc." />
-              </div>
-            </div>
-            <div class="vjs-form-row">
-              <div class="vjs-form-group">
-                <label class="vjs-form-label">Email</label>
-                <input type="text" name="email" class="vjs-form-input" placeholder="you@brand.com" required />
-              </div>
-              <div class="vjs-form-group">
-                <label class="vjs-form-label">Partnership Tier</label>
-                <select name="tier" class="vjs-form-input" style="cursor:pointer;">
-                  <option value="">Not sure yet</option>
-                  <option value="Title Sponsor">Title Sponsor</option>
-                  <option value="Technology Partner">Technology Partner</option>
-                  <option value="Creative Partner">Creative Partner</option>
-                  <option value="Equipment Partner">Equipment Partner</option>
-                </select>
-              </div>
-            </div>
-            <div class="vjs-form-group">
-              <label class="vjs-form-label">Tell us about your brand &amp; goals</label>
-              <textarea name="message" class="vjs-form-textarea" placeholder="What are you hoping to achieve through this partnership? Any specific events, artists, or campaigns in mind?" required></textarea>
-            </div>
-            {% include security/turnstile.html %}
-            <button type="submit" id="sponsor-submit-btn" class="vjs-btn vjs-btn-sponsor" style="width:100%; padding:16px 24px; font-size:0.95rem;">Send Partnership Enquiry</button>
-            <div id="sponsor-contact-success" style="display:none; text-align:center; padding:2rem; color:var(--vjs-cyan); font-family:'Space Grotesk',sans-serif;">
-              <div style="font-size:2rem; margin-bottom:0.75rem;">&#10003;</div>
-              <strong>Thank you!</strong> We'll be in touch within 48 hours with a tailored proposal.
-            </div>
-            <div id="sponsor-contact-error" style="display:none; text-align:center; padding:1rem; color:#ff4444; font-size:0.9rem; margin-top:1rem;"></div>
-          </form>
-        </div>
+        {% include partners/enquiry-form.html source="sponsors" %}
       </div>
     </div>
   </div>
 </section>
 
-{% include vjstv-footer.html %}
-
-<!-- ============================================================
-     SPONSOR TIER MODAL SYSTEM
-     ============================================================ -->
-
-<!-- Modal Overlay -->
-<div class="vjs-modal-overlay" id="vjs-tier-modal" onclick="closeTierModal(event)">
-  <div class="vjs-modal" id="vjs-modal-inner">
-    <div class="vjs-modal-header">
-      <div id="modal-tier-label" style="font-family:'Orbitron',sans-serif; font-size:0.65rem; text-transform:uppercase; letter-spacing:0.2em; margin-bottom:0.5rem;"></div>
-      <h2 id="modal-title" style="font-size:1.5rem; font-weight:700; color:#fff; margin:0;"></h2>
-      <p id="modal-subtitle" style="color:var(--vjs-text-muted); font-size:0.9rem; margin:0.5rem 0 0;"></p>
-      <div class="vjs-modal-close" onclick="closeModal()">&#10005;</div>
+<!-- TIER DIALOG: content comes from the same _data/sponsorship.yml entries as the cards above. -->
+<div class="vjs-modal-overlay" id="vjs-tier-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-describedby="modal-subtitle">
+  <div class="vjs-modal vjs-pt-modal" id="vjs-modal-inner">
+    <div class="vjs-modal-header vjs-pt-modal-header">
+      <p id="modal-tier-label" class="vjs-pt-modal-kicker">Partnership tier</p>
+      <h2 id="modal-title" class="vjs-pt-modal-title"></h2>
+      <p id="modal-subtitle" class="vjs-pt-muted" style="margin:0.5rem 0 0;"></p>
+      <button type="button" class="vjs-pt-close" id="vjs-tier-modal-close">Close</button>
     </div>
     <div class="vjs-modal-body">
-      <!-- WHAT THIS INCLUDES -->
-      <div style="margin-bottom:2rem;">
-        <h4 style="font-family:'Orbitron',sans-serif; font-size:0.7rem; text-transform:uppercase; letter-spacing:0.15em; color:var(--vjs-text-muted); margin-bottom:1rem;">What This Partnership Includes</h4>
-        <ul class="vjs-benefit-list" id="modal-benefits"></ul>
-      </div>
-      <!-- PRICING TIERS -->
-      <div>
-        <h4 style="font-family:'Orbitron',sans-serif; font-size:0.7rem; text-transform:uppercase; letter-spacing:0.15em; color:var(--vjs-text-muted); margin-bottom:1rem;">Pricing Packages</h4>
-        <div class="vjs-pricing-grid" id="modal-pricing"></div>
-      </div>
+      <h3 class="vjs-pt-modal-h3">What this partnership includes</h3>
+      <ul class="vjs-benefit-list" id="modal-benefits"></ul>
+      <h3 class="vjs-pt-modal-h3" style="margin-top:2rem;">Terms</h3>
+      <p class="vjs-pt-terms vjs-pt-terms-modal"><span id="modal-terms"></span>. Packages are tailored to each partner; ask us for current terms.</p>
     </div>
     <div class="vjs-modal-footer">
-      <div style="display:flex; gap:1rem; flex-wrap:wrap; align-items:center; justify-content:space-between;">
-        <p style="color:var(--vjs-text-muted); font-size:0.82rem; margin:0;">Ready to start? Send us an enquiry and we'll tailor a package for your brand.</p>
-        <button class="vjs-btn vjs-btn-sponsor" onclick="scrollToContact()" style="white-space:nowrap;">Partner With Us &rarr;</button>
+      <div class="vjs-pt-modal-footer-row">
+        <p class="vjs-pt-muted" style="margin:0; font-size:0.9rem;">Ready to start? Send an enquiry and we&rsquo;ll tailor a package for your brand.</p>
+        <button type="button" class="vjs-btn vjs-btn-sponsor" id="modal-enquire" data-select-tier="">Partner with us</button>
       </div>
     </div>
   </div>
 </div>
 
+{%- for t in _sp.tiers %}
+<template id="tier-tpl-{{ t.id }}" data-name="{{ t.name | escape }}" data-color="{{ t.color }}" data-tagline="{{ t.tagline | escape }}" data-terms="{{ t.price_display | default: _sp.default_price_display | escape }}">
+  {%- for b in t.benefits %}<li><span class="vjs-benefit-icon" aria-hidden="true">&#10003;</span>{{ b | escape }}</li>{% endfor -%}
+</template>
+{%- endfor %}
+
+{% include vjstv-footer.html %}
+
 <script>
-// ============================================================
-// TIER DATA
-// ============================================================
-var tierData = {
-  title: {
-    label: 'Highest Tier',
-    labelColor: '#FFD700',
-    title: 'Title Sponsor',
-    subtitle: 'Maximum presence across the entire VJs TV ecosystem — live, digital, and editorial.',
-    benefits: [
-      '"Presented by [Brand]" on every live broadcast and stream recording',
-      'Full-width banner placement on homepage hero section',
-      'Dedicated sponsor spotlight page + press feature on VJSMag',
-      'Logo on every artist profile, project card, and event listing',
-      'Live stream lower-third overlay on all broadcasts',
-      'Social media integration: co-branded posts to 50K+ followers',
-      'First right of refusal for all major event activations',
-      'Quarterly performance reports with full analytics',
-      'Dedicated partnership manager + monthly strategy calls',
-      'Co-branded content campaigns (videos, interviews, tutorials)'
-    ],
-    pricing: [
-      { name: 'Platinum', price: '$75K', period: 'per year', features: ['All benefits', 'Exclusive title rights', 'Event activation budget included', '4 co-branded content pieces', 'Priority placement guarantee'] },
-      { name: 'Gold', price: '$50K', period: 'per year', features: ['All benefits', 'Title sponsorship rights', '2 co-branded content pieces', 'Event activation support', 'Analytics dashboard'], highlight: true },
-      { name: 'Silver', price: '$30K', period: 'per year', features: ['Core benefits', 'Logo placement', '1 co-branded piece', 'Monthly reporting', 'Partnership page'] }
-    ]
-  },
-  technology: {
-    label: 'Technology Partners',
-    labelColor: '#00d4ff',
-    title: 'Technology Partners',
-    subtitle: 'Software, platforms, and digital tools used daily by the world\'s leading VJs.',
-    benefits: [
-      'Dedicated technology profile page with full product showcase',
-      'Featured placement on Technology section homepage',
-      'Artist profile integration: shown as tool used by each featured artist',
-      'Tutorial content integration with your product documentation',
-      'Product demo spotlight in monthly broadcast pre-show',
-      'Co-branded "Powered by [Brand]" badge on relevant project cards',
-      'Software license giveaways to grow community adoption',
-      'Beta testing community access for product feedback',
-      'Featured in VJSMag editorial technology reviews',
-      'Bi-annual performance and usage analytics reports'
-    ],
-    pricing: [
-      { name: 'Platinum', price: '$35K', period: 'per year', features: ['All benefits', 'Exclusive category rights', '4 tutorial integrations', 'Live demo slot', 'Community beta access'] },
-      { name: 'Gold', price: '$25K', period: 'per year', features: ['All benefits', '2 tutorial integrations', 'Monthly spotlight', 'Artist endorsements', 'Analytics'], highlight: true },
-      { name: 'Silver', price: '$12K', period: 'per year', features: ['Core placement', 'Technology page feature', 'Artist tag integration', 'Quarterly reports'] }
-    ]
-  },
-  creative: {
-    label: 'Creative Partners',
-    labelColor: '#ff00ff',
-    title: 'Creative Partners',
-    subtitle: 'Music platforms, digital art ecosystems, and brands that fuel the creative process.',
-    benefits: [
-      'Featured creative partner section on artists and projects pages',
-      'Collaborative content creation with featured VJ artists',
-      'Artist-in-residence program co-sponsorship opportunities',
-      'Festival and event activation co-branding',
-      'Social media collaboration campaigns',
-      'Co-branded visual project commissions',
-      'Music / content platform integration showcase',
-      'Community spotlight newsletter features',
-      'Cross-promotion to VJSMag readership (35K/month)',
-      'Event ticket and product giveaways to community'
-    ],
-    pricing: [
-      { name: 'Platinum', price: '$25K', period: 'per year', features: ['All benefits', 'Artist commission fund', '6 collaborations', 'Festival priority', 'Full analytics'] },
-      { name: 'Gold', price: '$15K', period: 'per year', features: ['All benefits', '3 collaborations', 'Event activation', 'Newsletter features', 'Social campaigns'], highlight: true },
-      { name: 'Silver', price: '$8K', period: 'per year', features: ['Core benefits', 'Platform placement', 'Newsletter mention', 'Community access'] }
-    ]
-  },
-  equipment: {
-    label: 'Equipment Partners',
-    labelColor: '#00f5d4',
-    title: 'Equipment Partners',
-    subtitle: 'Projectors, LED systems, media servers, and production hardware used at the world\'s biggest shows.',
-    benefits: [
-      'Equipment showcase on Technology + Studios pages',
-      '"Powered by [Brand]" hardware labels on applicable project pages',
-      'Festival and live event equipment credits',
-      'Product review and spotlight features in VJSMag',
-      'Artist endorsement coordination and content creation',
-      'Loaner program for featured artists at major events',
-      'Technical tutorial content using your equipment',
-      'Trade show and industry event co-branding',
-      'Professional community product testing feedback program',
-      'Annual equipment innovation spotlight broadcast segment'
-    ],
-    pricing: [
-      { name: 'Platinum', price: '$20K', period: 'per year', features: ['All benefits', 'Exclusive category', 'Event loaner program', '4 sponsored projects', 'Full analytics'] },
-      { name: 'Gold', price: '$12K', period: 'per year', features: ['All benefits', '2 sponsored projects', 'Artist endorsements', 'Event credits', 'Quarterly reports'], highlight: true },
-      { name: 'Silver', price: '$6K', period: 'per year', features: ['Core placement', 'Equipment page feature', 'Project credits', 'Annual report'] }
-    ]
-  }
-};
+(function () {
+  var overlay = document.getElementById('vjs-tier-modal');
+  var closeBtn = document.getElementById('vjs-tier-modal-close');
+  var enquireBtn = document.getElementById('modal-enquire');
+  var opener = null;
 
-// ============================================================
-// MODAL FUNCTIONS
-// ============================================================
-function openTierModal(tier) {
-  var d = tierData[tier];
-  if (!d) return;
-
-  document.getElementById('modal-tier-label').textContent = d.label;
-  document.getElementById('modal-tier-label').style.color = d.labelColor;
-  document.getElementById('modal-title').textContent = d.title;
-  document.getElementById('modal-subtitle').textContent = d.subtitle;
-
-  var bList = document.getElementById('modal-benefits');
-  bList.innerHTML = d.benefits.map(function(b) {
-    return '<li><div class="vjs-benefit-icon">&#10003;</div>' + b + '</li>';
-  }).join('');
-
-  var pGrid = document.getElementById('modal-pricing');
-  pGrid.innerHTML = d.pricing.map(function(p) {
-    return '<div class="vjs-pricing-card' + (p.highlight ? ' highlighted' : '') + '">'
-      + '<div class="vjs-pricing-tier-name">' + p.name + '</div>'
-      + '<div class="vjs-pricing-price">' + p.price + '</div>'
-      + '<div class="vjs-pricing-period">' + p.period + '</div>'
-      + '<ul class="vjs-pricing-features">'
-      + p.features.map(function(f) { return '<li>' + f + '</li>'; }).join('')
-      + '</ul></div>';
-  }).join('');
-
-  document.getElementById('vjs-tier-modal').classList.add('is-open');
-  document.body.style.overflow = 'hidden';
-}
-
-function closeModal() {
-  document.getElementById('vjs-tier-modal').classList.remove('is-open');
-  document.body.style.overflow = '';
-}
-
-function closeTierModal(e) {
-  if (e.target === document.getElementById('vjs-tier-modal')) closeModal();
-}
-
-function scrollToContact() {
-  closeModal();
-  setTimeout(function() {
-    var el = document.getElementById('contact-section');
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }, 300);
-}
-
-document.addEventListener('keydown', function(e) { if (e.key === 'Escape') closeModal(); });
-
-// Form submit
-function vjsSponsorSubmit(e) {
-  e.preventDefault();
-  var form = document.getElementById('sponsor-contact-form');
-  var btn = document.getElementById('sponsor-submit-btn');
-  var errDiv = document.getElementById('sponsor-contact-error');
-  errDiv.style.display = 'none';
-
-  var hp = form.querySelector('[name="website_url"]');
-  if (hp && hp.value) return;
-
-  var fullName = (form.querySelector('[name="full_name"]').value || '').trim();
-  var company = (form.querySelector('[name="company"]').value || '').trim();
-  var email = (form.querySelector('[name="email"]').value || '').trim();
-  var tier = (form.querySelector('[name="tier"]').value || '').trim();
-  var message = (form.querySelector('[name="message"]').value || '').trim();
-
-  if (!fullName || !email || !message) return;
-
-  btn.textContent = 'Sending...'; btn.disabled = true;
-
-  var emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  if (!emailRegex.test(email)) {
-    errDiv.textContent = 'Please enter a valid email address.';
-    errDiv.style.display = 'block';
-    btn.textContent = 'Send Partnership Enquiry'; btn.disabled = false;
-    return;
+  function focusables() {
+    return Array.prototype.filter.call(
+      overlay.querySelectorAll('a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])'),
+      function (el) { return el.offsetParent !== null || el === document.activeElement; }
+    );
   }
 
-  fetch(('{{ site.api_url }}' || '') + '/api/partner', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      full_name: fullName,
-      company: company,
-      email: email,
-      tier: tier,
-      message: message
-    })
-  })
-  .then(function(res) {
-    var ct = res.headers.get('content-type') || '';
-    if (!ct.includes('application/json')) { throw new Error('Server returned an unexpected response. Please try again.'); }
-    return res.json().then(function(d) { return { ok: res.ok, data: d }; });
-  })
-  .then(function(r) {
-    if (r.ok && r.data.success) {
-      form.style.display = 'none';
-      document.getElementById('sponsor-contact-success').style.display = 'block';
-    } else {
-      throw new Error(r.data.error || 'Something went wrong');
-    }
-  })
-  .catch(function(err) {
-    errDiv.textContent = err.message || 'Failed to send. Please try again.';
-    errDiv.style.display = 'block';
-    btn.textContent = 'Send Partnership Enquiry';
-    btn.disabled = false;
+  function openTier(id, trigger) {
+    var tpl = document.getElementById('tier-tpl-' + id);
+    if (!tpl) return;
+    opener = trigger || document.activeElement;
+    var name = tpl.getAttribute('data-name');
+    var label = document.getElementById('modal-tier-label');
+    label.style.color = tpl.getAttribute('data-color');
+    document.getElementById('modal-title').textContent = name;
+    document.getElementById('modal-subtitle').textContent = tpl.getAttribute('data-tagline');
+    document.getElementById('modal-terms').textContent = tpl.getAttribute('data-terms');
+    document.getElementById('modal-benefits').innerHTML = tpl.innerHTML;
+    enquireBtn.setAttribute('data-select-tier', id);
+    enquireBtn.textContent = 'Partner with us: enquire about ' + name;
+    overlay.classList.add('is-open');
+    document.body.style.overflow = 'hidden';
+    closeBtn.focus();
+  }
+
+  function closeTier(opts) {
+    if (!overlay.classList.contains('is-open')) return;
+    overlay.classList.remove('is-open');
+    document.body.style.overflow = '';
+    if (!(opts && opts.restoreFocus === false) && opener && opener.focus) opener.focus();
+    opener = null;
+  }
+  window.vjsCloseTierDialog = closeTier;
+  window.openTierModal = function (id) { openTier(id); };
+
+  document.querySelectorAll('[data-open-tier]').forEach(function (b) {
+    b.addEventListener('click', function () { openTier(b.getAttribute('data-open-tier'), b); });
   });
-}
+  closeBtn.addEventListener('click', function () { closeTier(); });
 
-// Analytics & Dynamic Pricing
-var vjsPricingData = {
-  basePrices: { title: 5000, tech: 2500, creative: 1500, equipment: 1000 }
-};
+  // Deep link: /sponsors/#tier-<id> (used by "What's included" on /partners/)
+  // opens that tier's dialog; Close returns focus to the card's own button.
+  function openFromHash() {
+    var m = /^#tier-([a-z0-9-]+)$/.exec(window.location.hash || '');
+    if (!m || !document.getElementById('tier-tpl-' + m[1])) return;
+    openTier(m[1], document.querySelector('[data-open-tier="' + m[1] + '"]'));
+  }
+  window.addEventListener('hashchange', openFromHash);
+  if (document.readyState === 'complete') { openFromHash(); }
+  else { window.addEventListener('load', openFromHash); }
+  overlay.addEventListener('click', function (e) { if (e.target === overlay) closeTier(); });
+  document.addEventListener('keydown', function (e) {
+    if (!overlay.classList.contains('is-open')) return;
+    if (e.key === 'Escape') { e.preventDefault(); closeTier(); return; }
+    if (e.key === 'Tab') {
+      // Move focus ourselves so it can never leave the dialog.
+      var f = focusables();
+      if (!f.length) return;
+      e.preventDefault();
+      var i = f.indexOf(document.activeElement);
+      var next = i === -1 ? (e.shiftKey ? f.length - 1 : 0) : (i + (e.shiftKey ? -1 : 1) + f.length) % f.length;
+      f[next].focus();
+    }
+  });
+})();
 
-function vjsGetPriceMultiplier(visitors) {
-  if (visitors < 10000) return 1;
-  if (visitors < 50000) return 2;
-  if (visitors < 200000) return 3;
-  return 5;
-}
-
-function vjsLoadAnalytics() {
-  fetch(('{{ site.api_url }}' || '') + '/api/analytics')
-    .then(function(res) {
-      if (!res.ok) throw new Error('API returned ' + res.status);
-      return res.json();
-    })
-    .then(function(data) {
-      if (typeof data.monthlyVisitors !== 'number' || data.monthlyVisitors < 0) {
-        console.log('No valid visitor data, using base prices');
-        return;
-      }
-      var multiplier = vjsGetPriceMultiplier(data.monthlyVisitors);
-      var prices = {
-        title: vjsPricingData.basePrices.title * multiplier,
-        tech: vjsPricingData.basePrices.tech * multiplier,
-        creative: vjsPricingData.basePrices.creative * multiplier,
-        equipment: vjsPricingData.basePrices.equipment * multiplier
-      };
-      var analyticsLabel = document.getElementById('vjs-analytics-label');
-      if (analyticsLabel) {
-        analyticsLabel.innerHTML = '';
-        analyticsLabel.style.display = 'block';
-      }
-      var uniqueEl = document.getElementById('stat-unique');
-      if (uniqueEl) {
-        uniqueEl.textContent = data.monthlyVisitors.toLocaleString();
-      }
-      document.querySelectorAll('.vjs-price-title').forEach(function(el) { el.textContent = '$' + prices.title.toLocaleString(); });
-      document.querySelectorAll('.vjs-price-tech').forEach(function(el) { el.textContent = '$' + prices.tech.toLocaleString(); });
-      document.querySelectorAll('.vjs-price-creative').forEach(function(el) { el.textContent = '$' + prices.creative.toLocaleString(); });
-      document.querySelectorAll('.vjs-price-equipment').forEach(function(el) { el.textContent = '$' + prices.equipment.toLocaleString(); });
-    })
-    .catch(function(err) { console.log('Analytics load error:', err); });
-}
-
-document.addEventListener('DOMContentLoaded', vjsLoadAnalytics);
-
-// Scroll reveal
-(function() {
-  var ro = new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add('is-visible'); ro.unobserve(e.target); } }); }, {threshold:.1});
-  document.querySelectorAll('.vjs-reveal').forEach(function(el){ ro.observe(el); });
+// Scroll reveal (content stays visible without IntersectionObserver)
+(function () {
+  if (!('IntersectionObserver' in window)) { document.querySelectorAll('.vjs-reveal').forEach(function (el) { el.classList.add('is-visible'); }); return; }
+  var ro = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('is-visible'); ro.unobserve(e.target); } }); }, { threshold: 0.1 });
+  document.querySelectorAll('.vjs-reveal').forEach(function (el) { ro.observe(el); });
 })();
 </script>
