@@ -33,7 +33,7 @@ register("data:text/javascript," + encodeURIComponent(LOADER), import.meta.url);
 import { handle as handleBooking } from "../functions/api/booking.js";
 import { handle as handlePartner } from "../functions/api/partner.js";
 import { handle as handleReport } from "../functions/api/report.js";
-import { sendFullContact, contactInbox, DEFAULT_SUBMISSIONS_INBOX } from "../functions/_lib/contact.js";
+import { sendFullContact, contactInbox, DEFAULT_SUBMISSIONS_INBOX, maskName } from "../functions/_lib/contact.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -84,12 +84,31 @@ function issue() {
   assert.equal(gh.length, 1, "exactly one GitHub issue request");
   return JSON.parse(gh[0].init.body);
 }
+function assertNoFullName(iss, fullName) {
+  const last = fullName.split(/\s+/).pop();
+  assert.equal(iss.title.indexOf(last), -1, "surname must not be in the public issue title");
+  assert.equal(iss.body.indexOf(last), -1, "surname must not be in the public issue body");
+}
 function assertNoFullEmail(iss, email) {
   assert.equal(iss.body.indexOf(email), -1, "full address must not be in the public issue body");
   assert.equal(iss.title.indexOf(email), -1, "full address must not be in the issue title");
 }
 
 describe("shared contact helper", function () {
+  test("maskName: first name + last initial; single-word names as given", function () {
+    assert.equal(maskName("Jane Doe"), "Jane D.");
+    assert.equal(maskName("  Jean-Luc   van der berg "), "Jean-Luc B.");
+    assert.equal(maskName("Cher"), "Cher");
+    assert.equal(maskName(""), "");
+    assert.equal(maskName(undefined), "");
+  });
+  test("full name goes only into the inbox email, next to the full address", async function () {
+    const seb = fakeSEB();
+    await sendFullContact({ SEB: seb }, "jane.doe@example.com", { name: "Jane Doe", details: [] });
+    const html = mimeHtml(seb.sent[0].raw);
+    assert.match(html, /Contact name: Jane Doe/);
+    assert.match(html, /Contact email: jane\.doe@example\.com/);
+  });
   test("defaults to submit@vjstv.com and honours SUBMISSIONS_INBOX", function () {
     assert.equal(DEFAULT_SUBMISSIONS_INBOX, "submit@vjstv.com");
     assert.equal(contactInbox({}), "submit@vjstv.com");
@@ -112,10 +131,14 @@ describe("shared contact helper", function () {
   test("every issue-filing handler uses the helper and never prints a raw email", function () {
     ["submit", "booking", "partner", "report"].forEach(function (name) {
       const src = readFileSync(path.join(ROOT, "functions/api/" + name + ".js"), "utf8");
-      assert.match(src, /import \{ sendFullContact \} from "\.\.\/_lib\/contact\.js";/, name);
+      assert.match(src, /import \{ sendFullContact(, maskName)? \} from "\.\.\/_lib\/contact\.js";/, name);
       assert.match(src, /contact\.line,/, name);
       assert.match(src, /if \(contact\.label\) labels\.push\(contact\.label\);/, name);
       assert.doesNotMatch(src, /"\*\*Email:\*\* " \+/, name + " must not build an Email line from the raw address");
+      if (name !== "submit") {
+        assert.match(src, /const publicName = maskName\(/, name + " masks the contact name");
+        assert.doesNotMatch(src, /\\u2013 " \+ (contactName|reporterName)|\(company \|\| fullName\);/, name + " title must use the masked name");
+      }
     });
   });
 });
@@ -123,7 +146,7 @@ describe("shared contact helper", function () {
 describe("/api/booking", function () {
   const BOOKING = {
     profile_type: "artist", subject: "VJ Kai", service_type: "Live VJ set", event_name: "Night Shift",
-    event_date: "March 2027", contact_name: "Sam Booker", contact_email: "sam.booker@example.com", organisation: "Club X",
+    event_date: "March 2027", contact_name: "Sam Okonkwo", contact_email: "sam.booker@example.com", organisation: "Club X",
   };
 
   test("masked in issue, full address to inbox, confirmation still emailed to the booker", async function () {
@@ -132,15 +155,20 @@ describe("/api/booking", function () {
     assert.equal(res.status, 201);
     const iss = issue();
     assertNoFullEmail(iss, "sam.booker@example.com");
-    assert.equal(iss.title, "[BOOKING REQUEST] VJ Kai – Sam Booker");
+    assert.equal(iss.title, "[BOOKING REQUEST] VJ Kai – Sam O.");
+    assertNoFullName(iss, "Sam Okonkwo");
+    assert.match(iss.body, /\*\*Name:\*\* Sam O\./);
+    assert.match(iss.body, /\*\*Organisation:\*\* Club X/, "organisation unchanged");
     assert.deepEqual(iss.labels, ["booking"]);
     assert.match(iss.body, /### Booker Details/);
     assert.match(iss.body, /\*\*Email:\*\* s\*\*\*@e\*\*\*\.com \(full address sent to the submissions inbox/);
     assert.equal(seb.sent.length, 2, "inbox email + booker confirmation");
     assert.equal(seb.sent[0].to, "submit@vjstv.com");
     assert.match(mimeHtml(seb.sent[0].raw), /Contact email: sam\.booker@example\.com/);
+    assert.match(mimeHtml(seb.sent[0].raw), /Contact name: Sam Okonkwo/);
     assert.equal(seb.sent[1].to, "sam.booker@example.com", "confirmation to requester unchanged");
     assert.match(mimeHtml(seb.sent[1].raw), /Your enquiry has been received/);
+    assert.match(mimeHtml(seb.sent[1].raw), /Hi <strong>Sam Okonkwo<\/strong>/, "private confirmation keeps the full name");
     assert.match(mimeHtml(seb.sent[1].raw), /Tracking reference: #77/);
   });
 
@@ -149,7 +177,8 @@ describe("/api/booking", function () {
     assert.equal(res.status, 201);
     const iss = issue();
     assertNoFullEmail(iss, "sam.booker@example.com");
-    assert.equal(iss.title, "[STUDIO ENQUIRY] VJ Kai – Sam Booker");
+    assert.equal(iss.title, "[STUDIO ENQUIRY] VJ Kai – Sam O.");
+    assertNoFullName(iss, "Sam Okonkwo");
     assert.deepEqual(iss.labels, ["studio-enquiry", "needs-contact"]);
   });
 
@@ -171,7 +200,7 @@ describe("/api/booking", function () {
 });
 
 describe("/api/partner", function () {
-  const PARTNER = { full_name: "Pat Partner", company: "Acme Visuals", email: "pat@acme.example", tier: "Gold", message: "We would like to sponsor." };
+  const PARTNER = { full_name: "Pat Lindqvist", company: "Acme Visuals", email: "pat@acme.example", tier: "Gold", message: "We would like to sponsor." };
 
   test("masked in issue, full address to inbox, title/tier/labels unchanged", async function () {
     const seb = fakeSEB();
@@ -187,6 +216,18 @@ describe("/api/partner", function () {
     assert.equal(seb.sent[0].to, "submit@vjstv.com");
     assert.match(mimeHtml(seb.sent[0].raw), /Contact email: pat@acme\.example/);
     assert.match(mimeHtml(seb.sent[0].raw), /Tier: Gold/);
+    assert.match(mimeHtml(seb.sent[0].raw), /Contact name: Pat Lindqvist/);
+    assertNoFullName(iss, "Pat Lindqvist");
+    assert.match(iss.body, /\*\*Name:\*\* Pat L\./);
+    assert.match(iss.body, /\*\*Company:\*\* Acme Visuals/, "company unchanged");
+  });
+
+  test("no company: title uses the masked contact name", async function () {
+    const res = await handlePartner(post("/api/partner", Object.assign({}, PARTNER, { company: "" })), env({ SEB: fakeSEB() }));
+    assert.equal(res.status, 201);
+    const iss = issue();
+    assert.equal(iss.title, "SPONSORS & PARTNERS – Pat L.");
+    assertNoFullName(iss, "Pat Lindqvist");
   });
 
   test("custom inbox honoured; failed send -> needs-contact", async function () {
@@ -210,7 +251,7 @@ describe("/api/partner", function () {
 });
 
 describe("/api/report", function () {
-  const REPORT = { reporter_name: "Rae Reporter", reporter_email: "rae@example.com", description: "Broken video link.", project_title: "Neural Rave", project_url: "https://vjstv.com/projects/neural-rave/" };
+  const REPORT = { reporter_name: "Rae Moreau", reporter_email: "rae@example.com", description: "Broken video link.", project_title: "Neural Rave", project_url: "https://vjstv.com/projects/neural-rave/" };
 
   test("masked in issue, full address to inbox, title/labels unchanged", async function () {
     const seb = fakeSEB();
@@ -218,7 +259,10 @@ describe("/api/report", function () {
     assert.equal(res.status, 201);
     const iss = issue();
     assertNoFullEmail(iss, "rae@example.com");
-    assert.equal(iss.title, "[Report] Neural Rave – Rae Reporter");
+    assert.equal(iss.title, "[Report] Neural Rave – Rae M.");
+    assertNoFullName(iss, "Rae Moreau");
+    assert.match(iss.body, /\*\*Reporter:\*\* Rae M\./);
+    assert.match(mimeHtml(seb.sent[0].raw), /Contact name: Rae Moreau/);
     assert.deepEqual(iss.labels, ["report"]);
     assert.match(iss.body, /\*\*Email:\*\* r\*\*\*@e\*\*\*\.com \(full address sent/);
     assert.match(iss.body, /\*\*Project:\*\* \[Neural Rave\]\(https:\/\/vjstv\.com\/projects\/neural-rave\/\)/);

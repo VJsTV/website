@@ -3,7 +3,7 @@ import { guardPost } from "../_lib/guard.js";
 import { createIssue } from "../_lib/github.js";
 import { moderateContent } from "../_lib/moderation.js";
 import { isValidEmail } from "../_lib/validation.js";
-import { sendFullContact } from "../_lib/contact.js";
+import { sendFullContact, maskName } from "../_lib/contact.js";
 
 export async function handle(request, env) {
 
@@ -39,17 +39,21 @@ export async function handle(request, env) {
       ? "\n\n> **AI Moderation:** Approved (confidence: " + (moderation.confidence * 100).toFixed(0) + "%)"
       : "");
 
-  const issueTitle = "SPONSORS & PARTNERS \u2013 " + (company || fullName);
+  // Public repo: the contact person appears as "Jane D."; companies are
+  // shown as given. Full name and address go to the private inbox.
+  const publicName = maskName(fullName);
+  const issueTitle = "SPONSORS & PARTNERS \u2013 " + (company || publicName);
 
   // Public repo: masked address in the issue, full address to the inbox.
   const contact = await sendFullContact(env, email, {
     subject: "Partnership enquiry: " + (company || fullName),
+    name: fullName,
     heading: "New partnership enquiry",
-    details: [["Name", fullName], ["Company", company || "N/A"], ["Tier", tier || "Not sure yet"]],
+    details: [["Company", company || "N/A"], ["Tier", tier || "Not sure yet"]],
   });
   const issueBody = [
     "## Partnership Enquiry", "",
-    "**Name:** " + fullName,
+    "**Name:** " + publicName,
     "**Company:** " + (company || "N/A"),
     contact.line,
     "**Partnership Tier:** " + (tier || "Not sure yet"),

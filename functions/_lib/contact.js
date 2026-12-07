@@ -18,7 +18,20 @@ function escapeHtml(s) {
   });
 }
 
-// opts: { subject, heading, details: [[label, value], ...] }
+// Contact-person names are shown in public issues as first name + last
+// initial ("Jane Doe" -> "Jane D."). Single-word names stay as given.
+// Not for artist/collective credits or company names, which are public.
+export function maskName(name) {
+  const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "";
+  if (parts.length === 1) return parts[0];
+  const last = parts[parts.length - 1];
+  return parts[0] + " " + last.charAt(0).toUpperCase() + ".";
+}
+
+// opts: { subject, heading, name, details: [[label, value], ...] }
+//   name - the contact person's full name; it goes only into the private
+//          inbox email, next to the full address.
 // Returns { sent, label, line }:
 //   sent  - true when the inbox email was handed to SEB (or no address given)
 //   label - "needs-contact" when the send failed, otherwise null
@@ -29,9 +42,12 @@ export async function sendFullContact(env, email, opts) {
   if (!addr) {
     return { sent: true, label: null, line: "**Email:** N/A" };
   }
+  const fullName = String(o.name || "").trim();
   const html = (o.details || []).map(function (d) {
     return "<p>" + escapeHtml(d[0]) + ": " + escapeHtml(d[1] === undefined || d[1] === null ? "" : d[1]) + "</p>";
-  }).join("") + "<p>Contact email: " + escapeHtml(addr) + "</p>";
+  }).join("") +
+    (fullName ? "<p>Contact name: " + escapeHtml(fullName) + "</p>" : "") +
+    "<p>Contact email: " + escapeHtml(addr) + "</p>";
   const sent = !!(await sendEmail(env, contactInbox(env), o.subject || "New form submission",
     emailTemplate(o.heading || "New form submission", html)));
   return {
