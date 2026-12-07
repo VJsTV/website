@@ -193,6 +193,25 @@ test("focus outlines are not suppressed in nav/search rules", () => {
   assert.match(read("_includes/core/styles/styles.html"), /style\.css[^\n]*\n<link[^>]*a11y\.css/);
 });
 
+test("site-wide form baseline: readable labels, bordered fields, keyboard focus ring", () => {
+  // labels: style.css #404040 (~2:1) is overridden with a >= 4.5:1 colour
+  const label = A11Y.match(/label:not\(\.custom-control-label\) \{ color: (#[0-9a-f]{6}); \}/i);
+  assert.ok(label, "label colour override missing");
+  assert.ok(ratio(label[1], "#050505") >= 4.5 && ratio(label[1], "#111120") >= 4.5);
+  // field boundary >= 3:1 (WCAG 1.4.11) on vjs + bootstrap form controls
+  const border = A11Y.match(/input\.vjs-form-input,[\s\S]*?textarea\.form-control \{\s*border: 1px solid (#[0-9a-f]{6});/i);
+  assert.ok(border, "form field border rule missing");
+  assert.ok(ratio(border[1], "#050505") >= 3, `${border[1]} boundary contrast`);
+  // keyboard focus ring for every focusable kind, !important to beat style.css
+  const ring = A11Y.match(/a:focus-visible,\s*button:focus-visible,\s*input:focus-visible,\s*select:focus-visible,\s*textarea:focus-visible,[\s\S]*?\[tabindex\][^{]*\{\s*outline: 2px solid #00f9ff !important;\s*outline-offset: 3px !important;/);
+  assert.ok(ring, "global :focus-visible ring missing");
+  // mouse :focus is left alone (no global :focus override in a11y.css)
+  assert.doesNotMatch(A11Y, /(^|\n)\s*:focus \{/);
+  // vjstv.css no longer suppresses the outline on .vjs-form-input
+  const vjsInput = CSS.match(/\.vjs-form-input, \.vjs-form-textarea \{[\s\S]*?\}/)[0];
+  assert.doesNotMatch(vjsInput, /outline:\s*none/);
+});
+
 test("Watch is not shown as permanently live (no red square on the nav item)", () => {
   assert.match(NAV, /href="\/live"[^>]*>Watch<\/a>/);
   assert.doesNotMatch(NAV, />\s*Live\s*</);

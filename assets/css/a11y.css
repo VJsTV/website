@@ -19,20 +19,51 @@
   border: 0 !important;
 }
 
-/* style.css sets `button:focus { outline: none !important }` and
-   `button.plain:focus { outline: 0 }` with no replacement — that hid the
-   keyboard focus ring on every button (hamburger, drawer close, filters).
-   This file is linked after style.css, so it wins the !important tie. */
+/* ---------- Site-wide keyboard focus ring ----------
+   style.css sets `:focus { outline: 0 }`, `button:focus { outline: none
+   !important }` and `button.plain:focus { outline: 0 }`, and vjstv.css had
+   several `outline: none` rules — together they hid the keyboard focus ring
+   on buttons and most form fields. This file is linked after style.css, so
+   it wins the !important tie. Only :focus-visible is styled: mouse :focus
+   keeps its existing (cosmetic) look. */
+a:focus-visible,
 button:focus-visible,
-[role="button"]:focus-visible,
-button.plain:focus-visible,
-.vjs-shell-nav a:focus-visible,
-.vjs-shell-nav button:focus-visible,
-.vjs-shell-nav input:focus-visible {
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible,
+[tabindex]:not([tabindex="-1"]):focus-visible,
+[role="button"]:focus-visible {
   outline: 2px solid #00f9ff !important;
   outline-offset: 3px !important;
 }
 .vjs-shell-nav .nav-link:focus-visible { outline-offset: -3px !important; }
+
+/* ---------- Site-wide form baseline ----------
+   style.css gives labels #404040 (~2:1 on #050505) and text inputs
+   `border: 0; color: #606060; border-radius: 1.25rem` via
+   input[type=text] etc., which beats .vjs-form-input — fields rendered
+   borderless with grey text. Labels: #c9c9e6 (12.6:1). Field boundary:
+   #6b6b8a (3.97:1, WCAG 1.4.11). Element-qualified selectors outrank
+   style.css's input[type=…] while staying below the :focus rules
+   (e.g. .vjs-form-input:focus { border-color: #fff }). */
+label:not(.custom-control-label) { color: #c9c9e6; }
+input.vjs-form-input,
+select.vjs-form-input,
+textarea.vjs-form-input,
+textarea.vjs-form-textarea,
+input.form-control,
+select.form-control,
+textarea.form-control {
+  border: 1px solid #6b6b8a;
+}
+input.vjs-form-input,
+select.vjs-form-input,
+textarea.vjs-form-input,
+textarea.vjs-form-textarea {
+  color: #fff;
+  border-radius: 0;
+}
 
 /* WCAG 2.4.11: keep focused / scrolled-to targets clear of the sticky
    header (40-44px) and, on phones, the fixed bottom nav (~72px). */
