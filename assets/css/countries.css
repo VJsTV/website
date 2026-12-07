@@ -1,5 +1,8 @@
 /*
- * Leaflet 1.9.4 stylesheet (dist/leaflet.css, unmodified) — https://leafletjs.com
+ * Leaflet 1.9.4 stylesheet (dist/leaflet.css) — https://leafletjs.com
+ * Modified only to drop the three image URLs (layers control icons and the
+ * default marker icon): this page uses count-labelled divIcon markers and no
+ * layers control, so those images are not shipped.
  * BSD 2-Clause License, Copyright (c) 2010-2023, Volodymyr Agafonkin; Copyright (c) 2010-2011, CloudMade.
  * Self-hosted because the site CSP (style-src) only allows self + Google Fonts.
  * Leaflet JS is loaded from cdnjs (allowed by script-src) with SRI.
@@ -362,12 +365,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
 	border-radius: 5px;
 	}
 .leaflet-control-layers-toggle {
-	background-image: url(images/layers.png);
 	width: 36px;
 	height: 36px;
 	}
 .leaflet-retina .leaflet-control-layers-toggle {
-	background-image: url(images/layers-2x.png);
 	background-size: 26px 26px;
 	}
 .leaflet-touch .leaflet-control-layers-toggle {
@@ -408,10 +409,6 @@ svg.leaflet-image-layer.leaflet-interactive path {
 	margin: 5px -10px 5px -6px;
 	}
 
-/* Default icon URLs */
-.leaflet-default-icon-path { /* used only in path-guessing heuristic, see L.Icon.Default */
-	background-image: url(images/marker-icon.png);
-	}
 
 
 /* attribution and scale controls */

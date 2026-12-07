@@ -247,6 +247,14 @@ test("countries.css: no low-contrast muted text; controls use the 3:1 boundary t
     assert.match(own.slice(i, own.indexOf("}", i)), /#6b6b8a/i, sel + " border uses #6b6b8a");
   }
   assert.match(own, /outline: 2px solid #00f9ff; outline-offset: 3px/);
+  // Every url() in the stylesheet must resolve to a shipped file (no missing Leaflet images).
+  const cssDir = join(ROOT, "assets/css");
+  for (const m of css.matchAll(/url\(\s*['"]?([^'")]+)['"]?\s*\)/g)) {
+    const ref = m[1];
+    if (/^(#|data:|https?:)/.test(ref)) continue;
+    const abs = ref.startsWith("/") ? join(ROOT, ref) : join(cssDir, ref);
+    assert.ok(existsSync(abs), "countries.css url() target exists: " + ref);
+  }
 });
 
 test("tile monitor: errors or timeout -> failed; a loaded tile -> ok", function () {
