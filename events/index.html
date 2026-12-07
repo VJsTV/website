@@ -220,18 +220,13 @@ meta_description: "VJs TV live sessions, festival visuals, and brand activations
   /* 1. Classify every card with the shared model (event timezone aware). */
   var now = new Date();
   items.forEach(function (item) {
-    var ev = {
-      date: item.dataset.start, end_date: item.dataset.end, timezone: item.dataset.tz,
-      stream_status: item.dataset.streamStatus, replay_url: item.dataset.replay ? '1' : ''
-    };
-    var st = S ? S.classify(ev, now) : { state: 'unknown' };
+    var st = S ? S.classify(S.fromDataset(item.dataset), now) : { state: 'unknown' };
     item.dataset.state = st.state;
     item.dataset.group = GROUPS[st.state] || 'upcoming';
     var chip = item.querySelector('[data-ev-status]');
     if (chip && S) {
       chip.className = 'ev-status ev-status--' + st.state;
-      chip.textContent = st.state === 'running' ? st.label.replace('Running now · ', '') : st.short;
-      if (st.state === 'running' && st.dayCount === 1) chip.textContent = 'Today';
+      chip.textContent = S.chipText(st);
       chip.hidden = false;
     }
     var card = item.querySelector('.ev-card');

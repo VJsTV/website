@@ -4,6 +4,8 @@ title: "Dômesicle x Chez.Kito.Kat Records"
 name: "domesicle-chez-kito-kat-2027"
 date: 2027-01-09
 end_date: 2027-01-10
+start_time: "22:00"
+end_time: "03:00"
 timezone: "America/Toronto"
 time: "10 p.m.–3 a.m."
 location: "Montréal, Canada"

@@ -141,3 +141,9 @@
   padding: 0 10px; font-size: 0.95rem; box-shadow: none; width: 100%; margin: 0;
 }
 .ev-filters input.ev-input[type="search"]:focus { border-color: #00f9ff; }
+
+/* Keep keyboard focus clear of the fixed mobile bottom nav (WCAG 2.4.11)
+   on the pages that link this stylesheet. */
+@media (max-width: 768px) {
+  html { scroll-padding-bottom: 96px; }
+}

@@ -22,12 +22,24 @@
   {%- assign _dt = site.time | date: "%Y-%m-%d" | date: "%s" | plus: 0 -%}
   {%- assign _dcount = _d1 | minus: _d0 | divided_by: 86400 | plus: 1 -%}
   {%- assign _didx = _dt | minus: _d0 | divided_by: 86400 | plus: 1 -%}
-  {%- if _dcount > 1 -%}{%- capture _blabel -%}Day {{ _didx }} of {{ _dcount }}{%- endcapture -%}{%- else -%}{%- assign _blabel = "Today" -%}{%- endif -%}
+  {%- if _ev.start_time and _ev.end_time -%}{%- assign _blabel = "Today" -%}
+  {%- elsif _ev.sessions -%}
+    {%- assign _blabel = "Between dates" -%}{%- assign _bstate = "scheduled" -%}
+    {%- for _s3 in _ev.sessions -%}
+      {%- assign _sa = _s3.date | date: "%Y%m%d" | plus: 0 -%}
+      {%- assign _sb_src = _s3.end_date | default: _s3.date -%}
+      {%- assign _sb = _sb_src | date: "%Y%m%d" | plus: 0 -%}
+      {%- if _sa <= _today_n and _sb >= _today_n -%}{%- assign _blabel = "Running now" -%}{%- assign _bstate = "running" -%}{%- endif -%}
+    {%- endfor -%}
+  {%- elsif _dcount > 1 -%}{%- capture _blabel -%}Day {{ _didx }} of {{ _dcount }}{%- endcapture -%}{%- else -%}{%- assign _blabel = "Today" -%}{%- endif -%}
 {%- endif -%}
 <div class="ev-item"
      data-start="{{ _ev.date | date: '%Y-%m-%d' }}"
      data-end="{{ _end | date: '%Y-%m-%d' }}"
      data-tz="{{ _ev.timezone }}"
+     data-start-time="{{ _ev.start_time }}"
+     data-end-time="{{ _ev.end_time }}"
+     data-sessions="{% if _ev.sessions %}[{% for _s2 in _ev.sessions %}{&quot;date&quot;:&quot;{{ _s2.date | date: '%Y-%m-%d' }}&quot;,&quot;end_date&quot;:&quot;{{ _s2.end_date | default: _s2.date | date: '%Y-%m-%d' }}&quot;}{% unless forloop.last %},{% endunless %}{% endfor %}]{% endif %}"
      data-type="{{ _ev.event_type | downcase }}"
      data-country="{{ _loc_parts | last | downcase | strip }}"
      data-city="{% if _loc_parts.size > 1 %}{{ _loc_parts | first | downcase | strip }}{% endif %}"

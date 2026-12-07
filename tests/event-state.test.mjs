@@ -32,6 +32,9 @@ function frontMatter(file) {
     website: get("website"),
     stream_status: get("stream_status"),
     replay_url: get("replay_url"),
+    start_time: get("start_time"),
+    end_time: get("end_time"),
+    sessions: [...fm.matchAll(/^\s+-\s*\{\s*date:\s*([\d-]+),\s*end_date:\s*([\d-]+)\s*\}/gm)].map((m) => ({ date: m[1], end_date: m[2] })),
     body: src.split(/^---$/m).slice(2).join("---"),
   };
 }
@@ -42,6 +45,13 @@ const EVENTS = fs
 const byFile = (f) => EVENTS.find((e) => e.file === f);
 const read = (p) => fs.readFileSync(path.join(ROOT, p), "utf8");
 const siteFile = (p) => path.join(ROOT, "_site", p);
+// _site is tracked in git, so "exists" is not enough: only trust a build of
+// this source tree (its copy of the state module matches the source).
+const SITE_FRESH = (() => {
+  try {
+    return fs.readFileSync(siteFile("assets/js/vjs-event-state.js"), "utf8") === read("assets/js/vjs-event-state.js");
+  } catch (e) { return false; }
+})();
 
 // ---------------------------------------------------------------- model ---
 
@@ -150,14 +160,111 @@ test("stream events whose website is /live are recognised as self links (audit: 
   assert.equal(S.isSelfLiveLink(byFile("vjs-tv-live-01.md").website), true);
 });
 
-test("end_date is only added where the event body states it and is never before date", () => {
+const MONTHS_LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const MONTHS_SHORT = MONTHS_LONG.map((m) => m.slice(0, 3));
+// The bold date line at the top of an event body, e.g. "**December 5–8, 2026 — Lyon, France**".
+function boldDateLine(body) {
+  const m = body.match(/^\*\*([^\n]*\d{4}[^\n]*)$/m);
+  return m ? m[1] : "";
+}
+// True when `line` states day `ymd`: "Month D", "D Month", or "–D" following
+// a same-month range ("December 5–8"), and names the year.
+function lineStatesDay(line, ymd) {
+  const [y, mo, d] = ymd.split("-").map(Number);
+  const M = `(?:${MONTHS_LONG[mo - 1]}|${MONTHS_SHORT[mo - 1]})`;
+  const day = `${d}(?!\\d)`;
+  const re = new RegExp(`${M}\\s+${day}|(?<!\\d)${d}\\s*(?:–[\\d\\s]*)?\\s${M}|${M}\\s+\\d{1,2}\\s*–\\s*${day}|(?<!\\d)\\d{1,2}–${day}\\s+${M}`);
+  return re.test(line) && line.includes(String(y));
+}
+
+test("every end_date (and session) is stated in the event's own bold date line", () => {
+  let checked = 0;
   for (const e of EVENTS) {
     if (!e.end_date) continue;
-    assert.ok(e.end_date >= e.date, e.file);
+    assert.ok(e.end_date >= e.date, e.file + " end_date before date");
+    const line = boldDateLine(e.body);
+    assert.ok(line, e.file + " has no bold date line");
+    assert.ok(lineStatesDay(line, e.date), `${e.file}: start ${e.date} not in "${line}"`);
+    assert.ok(lineStatesDay(line, e.end_date), `${e.file}: end_date ${e.end_date} not in "${line}"`);
+    for (const s of e.sessions) {
+      assert.ok(lineStatesDay(line, s.date) && lineStatesDay(line, s.end_date), `${e.file}: session ${s.date}..${s.end_date} not in "${line}"`);
+    }
+    checked++;
   }
+  assert.ok(checked >= 28, "expected the end_date events to be checked, got " + checked);
+  // the check really fails on an invented end date (reviewer's mutation)
+  assert.equal(lineStatesDay("October 1–4, 2026 — Helsinki, Finland", "2026-10-29"), false);
+  assert.equal(lineStatesDay("October 1–4, 2026 — Helsinki, Finland", "2026-10-04"), true);
+  assert.equal(lineStatesDay("22–31 January 2027 · Berlin", "2027-01-31"), true);
+  assert.equal(lineStatesDay("22–31 January 2027 · Berlin", "2027-01-30"), false);
+});
+
+test("start_time/end_time are only set where the event's text states them", () => {
+  const to24 = (t) => {
+    const m = t.match(/^(\d{1,2}):(\d{2})$/); const h = +m[1];
+    return [t, `${h % 12 || 12} ${h < 12 ? "a.m." : "p.m."}`];
+  };
+  for (const e of EVENTS.filter((e) => e.start_time || e.end_time)) {
+    assert.ok(e.start_time && e.end_time, e.file + " needs both start_time and end_time");
+    const text = e.body + " " + e.time;
+    for (const t of [e.start_time, e.end_time]) {
+      assert.ok(to24(t).some((f) => text.includes(f)), `${e.file}: ${t} not stated in its text`);
+    }
+  }
+});
+
+test("every timezone is a valid IANA zone", () => {
   for (const e of EVENTS) {
     if (e.timezone) assert.doesNotThrow(() => new Intl.DateTimeFormat("en", { timeZone: e.timezone }), e.file);
   }
+});
+
+test("overnight single-night events: running only between doors and close, no 'day 2 of 2' (SAT NYE 22:00–06:00)", () => {
+  const nye = byFile("sat-nye-montreal-2026.md");
+  assert.equal(nye.start_time, "22:00");
+  assert.equal(nye.end_time, "06:00");
+  // 00:30 Toronto on Dec 31: 21.5 h before doors
+  const before = S.classify(nye, new Date("2026-12-31T05:30:00Z"));
+  assert.equal(before.state, "scheduled");
+  assert.equal(before.label, "Starts today at 22:00");
+  // 22:30 Toronto Dec 31 and 05:59 Jan 1: running, no day count
+  for (const t of ["2027-01-01T03:30:00Z", "2027-01-01T10:59:00Z"]) {
+    const s = S.classify(nye, new Date(t));
+    assert.equal(s.state, "running", t);
+    assert.equal(s.label, "Running now");
+    assert.doesNotMatch(S.chipText(s), /day|of 2/i);
+  }
+  // 15:00 Toronto Jan 1: ended (was "Running now · day 2 of 2")
+  assert.equal(S.classify(nye, new Date("2027-01-01T20:00:00Z")).state, "ended");
+  const dome = byFile("domesicle-chez-kito-kat-2027.md");
+  assert.equal(S.classify(dome, new Date("2027-01-10T08:30:00Z")).state, "ended"); // 03:30 Montréal
+  assert.equal(S.classify(dome, new Date("2027-01-10T07:30:00Z")).state, "running"); // 02:30 Montréal
+});
+
+test("two-weekend events are not running between the weekends (Coachella)", () => {
+  const c = byFile("coachella-2026.md");
+  assert.deepEqual(c.sessions, [{ date: "2026-04-10", end_date: "2026-04-12" }, { date: "2026-04-17", end_date: "2026-04-19" }]);
+  const tue = S.classify(c, new Date("2026-04-14T19:00:00Z"));
+  assert.notEqual(tue.state, "running");
+  assert.match(tue.label, /Between dates · resumes Apr 17/);
+  const sat2 = S.classify(c, new Date("2026-04-18T19:00:00Z"));
+  assert.equal(sat2.state, "running");
+  assert.match(sat2.label, /part 2 of 2, day 2 of 3/);
+  assert.equal(S.formatRange(c, true), "April 10–12, 2026 & April 17–19, 2026");
+  assert.equal(S.classify(c, AUDIT_NOW).state, "ended");
+});
+
+test("event timezone note names the event's place, not the IANA city (Montréal is not 'Toronto time')", (t) => {
+  const inc = read("_includes/event-status.html");
+  assert.doesNotMatch(inc, /page\.timezone \| split: "\/" \| last/);
+  const f = siteFile("events/sat-nye-montreal-2026.html");
+  if (!SITE_FRESH || !fs.existsSync(f)) return t.skip("_site not built from this source");
+  const html = fs.readFileSync(f, "utf8");
+  assert.doesNotMatch(html, /Toronto time/);
+  assert.match(html, /local time, Montréal/);
+  const coachella = fs.readFileSync(siteFile("events/coachella-2026.html"), "utf8");
+  assert.match(coachella, /April 10–12, 2026 &amp; April 17–19, 2026/);
+  assert.doesNotMatch(coachella, /April 10–19, 2026/);
 });
 
 // --------------------------------------------------------- page sources ---
@@ -202,7 +309,7 @@ test("event detail layout hides looping /live website link for stream events", (
 
 test("built events page: grouped, filters collapsed, no empty studio filter, aria-live count", (t) => {
   const f = siteFile("events/index.html");
-  if (!fs.existsSync(f)) return t.skip("_site not built");
+  if (!SITE_FRESH || !fs.existsSync(f)) return t.skip("_site not built from this source");
   const html = fs.readFileSync(f, "utf8");
   assert.match(html, /Running now/);
   assert.match(html, /aria-live="polite"/);
@@ -215,7 +322,7 @@ test("built events page: grouped, filters collapsed, no empty studio filter, ari
 
 test("built Session 001 page has no Visit Website loop to /live", (t) => {
   const f = siteFile("events/vjs-tv-live-01.html");
-  if (!fs.existsSync(f)) return t.skip("_site not built");
+  if (!SITE_FRESH || !fs.existsSync(f)) return t.skip("_site not built from this source");
   const html = fs.readFileSync(f, "utf8");
   assert.doesNotMatch(html, /href="https:\/\/vjstv\.com\/live"[^>]*>Visit Website/);
   assert.match(html, /No replay published/);
@@ -223,7 +330,7 @@ test("built Session 001 page has no Visit Website loop to /live", (t) => {
 
 test("built home pool has no project without a Vimeo id", (t) => {
   const f = siteFile("index.html");
-  if (!fs.existsSync(f)) return t.skip("_site not built");
+  if (!SITE_FRESH || !fs.existsSync(f)) return t.skip("_site not built from this source");
   const html = fs.readFileSync(f, "utf8");
   const pool = html.split("var VJS_PROJECT_POOL")[1].split("];")[0];
   assert.doesNotMatch(pool, /id:\s*""/);
@@ -244,7 +351,7 @@ test("home stats count countries from the structured artist `country` field, not
     countries.add(c);
   }
   const f = siteFile("index.html");
-  if (!fs.existsSync(f)) return t.skip("_site not built");
+  if (!SITE_FRESH || !fs.existsSync(f)) return t.skip("_site not built from this source");
   const html = fs.readFileSync(f, "utf8");
   assert.equal(Number(html.match(/id="stat-countries">(\d+)/)[1]), countries.size);
   assert.doesNotMatch(html, /id="stat-sponsors">0</, "no zero partner stat");
@@ -258,7 +365,7 @@ test("programmatic event lists use the shared state card (by-country/by-type wer
   assert.doesNotMatch(card, /vjs-event-past-badge|"now" \| date/, "no stale build-date-only Past badge");
   assert.match(read("_includes/event-card-state.html"), /data-build-state/);
   const f = siteFile("events/by-type/festival/index.html");
-  if (!fs.existsSync(f)) return t.skip("_site not built");
+  if (!SITE_FRESH || !fs.existsSync(f)) return t.skip("_site not built from this source");
   const html = fs.readFileSync(f, "utf8");
   assert.equal((html.match(/vjs-event-state\.js/g) || []).length, 1, "module loaded once per page");
   assert.match(html, /data-ev-status>(Upcoming|Ended|Day \d+ of \d+|Today)</, "JS-off fallback status rendered");
@@ -300,4 +407,31 @@ test("live page has no LIVE BROADCAST badge or pulsing live dot", () => {
   const src = read("live/index.html");
   assert.doesNotMatch(src, /LIVE BROADCAST/);
   assert.doesNotMatch(src, /vjs-live-dot|pgrid-live-indicator|lgpulse/);
+});
+
+test("strip stat links are >= 24px targets (WCAG 2.5.8)", () => {
+  const src = read("index.html");
+  const m = src.match(/\.vw-strip \.vjs-strip-stat \{[^}]*min-width:\s*(\d+)px/);
+  assert.ok(m && +m[1] >= 24, "stat links need min-width >= 24px");
+  assert.match(src, /\.vw-strip \.vjs-strip-stat \{[^}]*min-height: 44px/);
+});
+
+test("CH.2 sidebar makes no claims beyond the configured playlist", () => {
+  const src = read("live/index.html");
+  assert.doesNotMatch(src, /Genres|2008–2016|>11<|>10</);
+  assert.match(src, /VJS_CHANNELS\[2\]\.videos/);
+  const cfg = src.match(/2: \{[\s\S]*?videos: \[([^\]]*)\]/);
+  const n = (cfg[1].match(/id:/g) || []).length;
+  assert.match(src, new RegExp(`id="ch2-video-count">${n}<`));
+});
+
+test("poster fallback links leave the focus order once a player or failure panel covers them (WCAG 2.4.11)", () => {
+  const live = read("live/index.html");
+  assert.match(live, /holder\.appendChild\(iframe\);\s*\n\s*vjsPoster\(ch, false\)/);
+  assert.match(live, /function vjsPoster\(ch, usable\)[\s\S]*inert/);
+  assert.match(live, /function vjsFail[\s\S]*holder\.innerHTML = '';[\s\S]*vjsPoster\(ch, false\)/, "failure removes the covered iframe");
+  const home = read("index.html");
+  assert.match(home, /id="hero-poster" aria-hidden="true"/);
+  assert.doesNotMatch(home, /id="hero-poster-link"/);
+  assert.match(home, /iframe\.hidden = true;/);
 });

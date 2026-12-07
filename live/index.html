@@ -430,25 +430,18 @@ meta_description: "Watch the VJs TV channels — recorded VJ sets, the 24/7 Loop
         <div class="col-lg-4">
           <div style="background:var(--vjs-card); border:1px solid var(--vjs-border); border-top:2px solid var(--vjs-cyan); padding:1.75rem; margin-bottom:1.25rem;">
             <div class="vjs-section-label" style="color:var(--vjs-cyan); margin-bottom:1rem;">Loop Gallery</div>
+            {%- comment -%} Figures come from the CH.2 config (VJS_CHANNELS[2]); nothing here is claimed beyond what the embed plays. {%- endcomment -%}
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin-bottom:1.5rem;">
               <div style="text-align:center; padding:1rem; background:#080808; border:1px solid #1a1a1a;">
-                <div style="font-family:'Barlow Condensed',sans-serif; font-size:1.6rem; font-weight:700; color:var(--vjs-cyan); line-height:1;">11</div>
-                <div class="vw-cd-unit" style="margin-top:3px;">Loops</div>
+                <div style="font-family:'Barlow Condensed',sans-serif; font-size:1.6rem; font-weight:700; color:var(--vjs-cyan); line-height:1;" id="ch2-video-count">1</div>
+                <div class="vw-cd-unit" style="margin-top:3px;" id="ch2-video-unit">Video</div>
               </div>
               <div style="text-align:center; padding:1rem; background:#080808; border:1px solid #1a1a1a;">
-                <div style="font-family:'Barlow Condensed',sans-serif; font-size:1.6rem; font-weight:700; color:#d9b8ff; line-height:1;">4</div>
-                <div class="vw-cd-unit" style="margin-top:3px;">Genres</div>
-              </div>
-              <div style="text-align:center; padding:1rem; background:#080808; border:1px solid #1a1a1a;">
-                <div style="font-family:'Barlow Condensed',sans-serif; font-size:1.6rem; font-weight:700; color:#ff8fd6; line-height:1;">10</div>
-                <div class="vw-cd-unit" style="margin-top:3px;">Artists</div>
-              </div>
-              <div style="text-align:center; padding:1rem; background:#080808; border:1px solid #1a1a1a;">
-                <div style="font-family:'Barlow Condensed',sans-serif; font-size:1rem; font-weight:700; color:#7fe9ff; line-height:1.2;">24/7</div>
-                <div class="vw-cd-unit" style="margin-top:3px;">On loop</div>
+                <div style="font-family:'Barlow Condensed',sans-serif; font-size:1rem; font-weight:700; color:#7fe9ff; line-height:1.2;">Loop</div>
+                <div class="vw-cd-unit" style="margin-top:3px;">No timed programme</div>
               </div>
             </div>
-            <p style="font-size:0.85rem; color:#c9c9e6; line-height:1.6; margin-bottom:1.25rem;">Curated generative art, projection mapping, and live AV works on continuous rotation. Archive spanning 2008–2016.</p>
+            <p style="font-size:0.85rem; color:#c9c9e6; line-height:1.6; margin-bottom:1.25rem;" id="ch2-programme">CH.2 currently loops one VJs TV video on YouTube, “VJS TV LOOPS 01”. More loops will be added as they are published.</p>
             <a href="/submit" class="vjs-btn vjs-btn-outline" style="font-size:0.8rem; padding:10px 20px; width:100%; text-align:center; display:block;">Submit Your Work ↗</a>
           </div>
         </div>
@@ -575,7 +568,7 @@ meta_description: "Watch the VJs TV channels — recorded VJ sets, the 24/7 Loop
       {% assign e_src = event.end_date | default: event.date %}
       {% assign e_n = e_src | date: "%Y%m%d" | plus: 0 %}
       {% if e_n >= today_n %}
-      <div class="vjs-schedule-item" data-start="{{ event.date | date: '%Y-%m-%d' }}" data-end="{{ e_src | date: '%Y-%m-%d' }}" data-tz="{{ event.timezone }}">
+      <div class="vjs-schedule-item" data-url="{{ event.url }}">
         <div class="vjs-schedule-time">
           <div style="font-family:'Barlow Condensed',sans-serif; font-size:1rem; font-weight:700; color:#fff;">{% include event-date-range.html event=event %}</div>
           {% if event.time %}<div style="font-size:0.8rem; color:#c9c9e6; margin-top:4px;">{{ event.time }}</div>{% endif %}
@@ -669,15 +662,18 @@ meta_description: "Watch the VJs TV channels — recorded VJ sets, the 24/7 Loop
   }
 
   /* Calendar: hide anything that has ended since the build; set status chips. */
-  var shown = 0;
+  var shown = 0, byUrl = {};
+  window.VJS_EVENTS.forEach(function (e) { byUrl[e.url] = e; });
   document.querySelectorAll('#live-event-list .vjs-schedule-item').forEach(function (item) {
-    var st = S.classify({ date: item.dataset.start, end_date: item.dataset.end, timezone: item.dataset.tz }, now);
+    var ev = byUrl[item.dataset.url];
+    if (!ev) return;
+    var st = S.classify(ev, now);
     item.hidden = st.state === 'ended';
     if (!item.hidden) shown++;
     var chip = item.querySelector('[data-ev-status]');
     if (chip) {
       chip.className = 'ev-status ev-status--' + st.state;
-      chip.textContent = st.state === 'running' ? (st.dayCount > 1 ? 'Running · day ' + st.dayIndex + ' of ' + st.dayCount : 'Running today') : st.short;
+      chip.textContent = st.state === 'running' ? st.label : S.chipText(st);
       chip.hidden = false;
     }
   });
@@ -710,6 +706,12 @@ var VJS_CHANNELS = {
     videos: [ { id: 'mGPk2ftagQY', title: 'Soyuz – VJ Software' } ]
   }
 };
+(function () {
+  var vids = VJS_CHANNELS[2].videos, n = vids.length;
+  document.getElementById('ch2-video-count').textContent = n;
+  document.getElementById('ch2-video-unit').textContent = n === 1 ? 'Video' : 'Videos';
+  if (n > 1) document.getElementById('ch2-programme').textContent = 'CH.2 loops ' + n + ' VJs TV videos on YouTube.';
+})();
 var VJS_PLAYERS = {};   // ch -> { iframe, ready, timer, current }
 var vjsActiveCh = 1;
 
@@ -736,6 +738,19 @@ function vjsShowNow(ch, video, reportedTitle) {
   if (link && video) link.href = 'https://www.youtube.com/watch?v=' + encodeURIComponent(video.id);
 }
 
+/* The poster (with its "Open on YouTube" link for no-JS users) sits under the
+   player. Once a player or the failure panel covers it, it must not be focusable. */
+function vjsPoster(ch, usable) {
+  var holder = document.getElementById(VJS_CHANNELS[ch].el);
+  var poster = holder && holder.previousElementSibling;
+  if (!poster || !poster.classList.contains('vw-poster')) return;
+  poster.inert = !usable;
+  if (usable) { poster.removeAttribute('aria-hidden'); poster.removeAttribute('inert'); }
+  else { poster.setAttribute('aria-hidden', 'true'); poster.setAttribute('inert', ''); }
+  var link = poster.querySelector('a');
+  if (link) { if (usable) link.removeAttribute('tabindex'); else link.setAttribute('tabindex', '-1'); }
+}
+
 function vjsFail(ch, reason) {
   var cfg = VJS_CHANNELS[ch], st = VJS_PLAYERS[ch] || {};
   var video = st.current || cfg.videos[0];
@@ -749,6 +764,12 @@ function vjsFail(ch, reason) {
     '<a class="ev-btn" href="https://www.youtube.com/watch?v=' + encodeURIComponent(video.id) + '" target="_blank" rel="noopener">Open on YouTube ↗</a>' +
     '</div>';
   box.hidden = false;
+  /* Drop the broken iframe so nothing focusable sits under the failure
+     panel; the panel carries the direct link, the poster stays inert. */
+  var holder = document.getElementById(cfg.el);
+  holder.innerHTML = '';
+  if (st) st.iframe = null;
+  vjsPoster(ch, false);
   box.querySelector('[data-retry]').addEventListener('click', function () { vjsLoad(ch); });
 }
 
@@ -767,6 +788,7 @@ function vjsLoad(ch) {
   iframe.setAttribute('allowfullscreen', '');
   iframe.src = vjsYtUrl(cfg);
   holder.appendChild(iframe);
+  vjsPoster(ch, false);   // poster link is covered by the player: take it out of focus order
   st.iframe = iframe; st.ready = false; st.current = cfg.videos[0];
   vjsShowNow(ch, cfg.videos[0]);
   iframe.addEventListener('load', function () {

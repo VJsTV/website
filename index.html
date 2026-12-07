@@ -37,10 +37,12 @@ meta_description: "VJs TV is a directory and video channel for VJ culture. Watch
 .vjs-schedule-panel:not(.open) { visibility: hidden; transition: transform 0.25s, visibility 0s 0.25s; }
 .vjs-schedule-panel.open { visibility: visible; }
 .vw-sched-panel .vjs-schedule-panel-close { min-width: 44px; min-height: 44px; font-size: 1.4rem; color: #c9c9e6; }
-/* 44px strip so every strip control (schedule button, links, stats) is a 44x44 target */
+/* 44px strip: the schedule button is 44x44 and the strip links are 44px tall.
+   The stat links are 44px tall and at least 28px wide with a 4px gap, so each
+   target is >= 24x24 CSS px (WCAG 2.5.8) and centres stay >= 24px apart. */
 .vjs-live-strip.vw-strip { height: 44px !important; }
-.vw-strip .vjs-strip-stat { line-height: 44px; min-height: 44px; }
-.vw-strip .vjs-live-strip-right { padding: 0 6px 0 0; gap: 2px; }
+.vw-strip .vjs-strip-stat { line-height: 44px; min-height: 44px; min-width: 28px; justify-content: center; }
+.vw-strip .vjs-live-strip-right { padding: 0 6px 0 0; gap: 4px; }
 .vw-strip button.vw-sched-btn {
   width: 44px !important; height: 44px !important; min-width: 44px; padding: 0 !important;
   color: #c9c9e6; flex-shrink: 0;
@@ -162,7 +164,7 @@ meta_description: "VJs TV is a directory and video channel for VJ culture. Watch
   } else if (g.running.length) {
     var r = g.running[0];
     var extra = g.running.length > 1 ? ' +' + (g.running.length - 1) + ' more' : '';
-    var day = r.status.dayCount > 1 ? 'Day ' + r.status.dayIndex + ' of ' + r.status.dayCount : 'Today';
+    var day = S.chipText(r.status);
     setSlot('running', 'Running now', r.event.title + extra, day + ' · ' + city(r.event),
       g.running.length > 1 ? '/events/?when=running' : r.event.url);
   } else if (g.scheduled.length) {
@@ -178,7 +180,7 @@ meta_description: "VJs TV is a directory and video channel for VJ culture. Watch
     var ev = item.event, st = item.status, p = ev.date.split('-');
     var months = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
     var badge = st.state === 'running'
-      ? (st.dayCount > 1 ? 'Day ' + st.dayIndex + '/' + st.dayCount : 'Today')
+      ? S.chipText(st)
       : (st.state === 'live' ? 'Live now' : (ev.event_type || ''));
     return '<a href="' + esc(ev.url) + '" class="vjs-sched-row">' +
       '<span class="vjs-sched-date" aria-hidden="true"><span class="vjs-sched-month">' + months[+p[1] - 1] + '</span>' +
@@ -368,7 +370,7 @@ meta_description: "VJs TV is a directory and video channel for VJ culture. Watch
 }
 .vjs-hero-chyron-project:hover { color:#fff; }
 .vjs-hero-chyron-vimeo:focus-visible, .vjs-hero-chyron-project:focus-visible, .vjs-hero-card:focus-visible { outline:2px solid #00f9ff; outline-offset:3px; }
-.vjs-hero-chyron-vimeo[hidden] { display:none; }
+.vjs-hero-chyron-vimeo[hidden], #hero-iframe[hidden] { display:none; }
 @media(max-width:600px){
   .vjs-hero-chyron { padding:8px 14px; gap:6px; }
   .vjs-hero-chyron-left { flex:1 1 100%; }
@@ -430,10 +432,9 @@ meta_description: "VJs TV is a directory and video channel for VJ culture. Watch
 
   <!-- MAIN PLAYER — only projects with a documented Vimeo ID are embedded -->
   <div class="vjs-hero-player" id="hero-player">
-    <div class="vw-hero-poster" id="hero-poster">
+    <div class="vw-hero-poster" id="hero-poster" aria-hidden="true">
       <span>Featured project</span>
       <strong id="hero-poster-title">Loading video…</strong>
-      <a class="ev-btn" id="hero-poster-link" href="/projects/">Browse projects</a>
     </div>
     <iframe id="hero-iframe" title="Featured project video (Vimeo)"
       allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>
@@ -562,10 +563,7 @@ function heroLoad(p, autoplay) {
   var iframe = document.getElementById('hero-iframe');
   if (vjsReducedMotion()) autoplay = false;
   document.getElementById('hero-poster-title').textContent = p.title;
-  var pl = document.getElementById('hero-poster-link');
-  pl.href = vjsVimeoHref(p) || p.href;
-  pl.textContent = vjsVimeoHref(p) ? 'Open on Vimeo ↗' : 'View project';
-  if (vjsVimeoHref(p)) { pl.target = '_blank'; pl.rel = 'noopener'; }
+  iframe.hidden = false;
   iframe.onload = function () {
     /* player.js handshake: the embed answers "ping" with {"event":"ready"} */
     try { iframe.contentWindow.postMessage(JSON.stringify({ method: 'ping' }), 'https://player.vimeo.com'); } catch (e) {}
@@ -585,6 +583,10 @@ function heroFail(p) {
   open.hidden = !href;
   if (href) open.href = href;
   document.getElementById('hero-fail').hidden = false;
+  /* nothing focusable may sit under the failure panel */
+  var iframe = document.getElementById('hero-iframe');
+  iframe.hidden = true;
+  iframe.removeAttribute('src');
 }
 
 window.addEventListener('message', function (e) {

@@ -2,11 +2,14 @@
   Event detail header: dates (build time) + status (set on load by
   assets/js/vjs-event-state.js, in the event's own timezone).
   Without JS the dates still render and no stale status word is shown.
+  Dates are local to the event; the note names the event's own place, not
+  the IANA zone's representative city (Montréal is not "Toronto time").
 {%- endcomment -%}
 <link rel="stylesheet" href="{{ '/assets/css/events-watch.css' | relative_url }}">
+{%- assign _ev_place = page.location | split: ", " | first | strip -%}
 <div class="vjs-detail-meta-item">
-  <span class="vjs-detail-meta-label">{% if page.end_date %}Dates{% else %}Date{% endif %}</span>
-  <span class="vjs-detail-meta-value">{% include event-date-range.html event=page long=true %}{% if page.timezone %} <span style="color:#b8b8d8; font-size:0.85em;">({{ page.timezone | split: "/" | last | replace: "_", " " }} time)</span>{% endif %}</span>
+  <span class="vjs-detail-meta-label">{% if page.end_date or page.sessions %}Dates{% else %}Date{% endif %}</span>
+  <span class="vjs-detail-meta-value">{% include event-date-range.html event=page long=true %}{% if page.timezone %} <span style="color:#b8b8d8; font-size:0.85em;">(local time{% if _ev_place != "" %}, {{ _ev_place }}{% endif %})</span>{% endif %}</span>
 </div>
 <div class="vjs-detail-meta-item" id="event-status-item" hidden>
   <span class="vjs-detail-meta-label">Status</span>
@@ -19,6 +22,9 @@
     date: {{ page.date | date: "%Y-%m-%d" | jsonify }},
     end_date: {% if page.end_date %}{{ page.end_date | date: "%Y-%m-%d" | jsonify }}{% else %}null{% endif %},
     timezone: {{ page.timezone | default: "" | jsonify }},
+    start_time: {{ page.start_time | default: "" | jsonify }},
+    end_time: {{ page.end_time | default: "" | jsonify }},
+    sessions: {% if page.sessions %}[{% for s in page.sessions %}{ date: {{ s.date | date: "%Y-%m-%d" | jsonify }}, end_date: {{ s.end_date | default: s.date | date: "%Y-%m-%d" | jsonify }} }{% unless forloop.last %},{% endunless %}{% endfor %}]{% else %}null{% endif %},
     time: {{ page.time | default: "" | jsonify }},
     event_type: {{ page.event_type | default: "" | jsonify }},
     stream_status: {{ page.stream_status | default: "" | jsonify }},
@@ -29,7 +35,7 @@
   var s = window.VJSEventState.classify(ev, new Date());
   var el = document.getElementById('event-status');
   el.className = 'ev-status ev-status--' + s.state;
-  el.textContent = s.state === 'scheduled' && s.daysUntil > 1
+  el.textContent = s.state === 'scheduled' && s.daysUntil > 1 && !/^Between/.test(s.label)
     ? 'Upcoming · in ' + s.daysUntil + ' days'
     : s.label;
   document.getElementById('event-status-item').hidden = false;

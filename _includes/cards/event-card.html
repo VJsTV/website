@@ -24,16 +24,13 @@ document.addEventListener('DOMContentLoaded', function () {
   var MAP = { live: 'running', running: 'running', scheduled: 'upcoming', ended: 'past', unknown: 'upcoming' };
   var grids = [];
   Array.prototype.forEach.call(document.querySelectorAll('.ev-item[data-build-state]'), function (item) {
-    var st = S.classify({
-      date: item.dataset.start, end_date: item.dataset.end, timezone: item.dataset.tz,
-      stream_status: item.dataset.streamStatus
-    }, now);
+    var st = S.classify(S.fromDataset(item.dataset), now);
     item.dataset.state = st.state;
     item.dataset.group = MAP[st.state] || 'upcoming';
     var chip = item.querySelector('[data-ev-status]');
     if (chip) {
       chip.className = 'ev-status ev-status--' + st.state;
-      chip.textContent = st.state === 'running' ? (st.dayCount > 1 ? 'Day ' + st.dayIndex + ' of ' + st.dayCount : 'Today') : st.short;
+      chip.textContent = S.chipText(st);
       chip.hidden = false;
     }
     var card = item.querySelector('.ev-card');
