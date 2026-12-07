@@ -308,7 +308,11 @@ test("partner handler round-trips the selected tier into the enquiry (stubbed Gi
   assert.equal(calls.length, 1, "expected exactly one (stubbed) GitHub call");
   assert.match(calls[0].url, /^https:\/\/api\.github\.com\/repos\/.+\/issues$/);
   assert.match(calls[0].body.body, /\*\*Partnership Tier:\*\* Technology Partners/);
-  assert.deepEqual(calls[0].body.labels, ["partnership"]);
+  // "needs-contact" is added by the shared email-masking helper (marketplace
+  // branch) when no email binding is present, as in this stubbed env.
+  const labels = calls[0].body.labels;
+  assert.equal(labels[0], "partnership");
+  assert.ok(labels.every((l) => l === "partnership" || l === "needs-contact"), `unexpected labels: ${labels}`);
 });
 
 test("partner handler: no tier chosen is recorded as 'Not sure yet'; missing fields rejected", async () => {
