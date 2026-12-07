@@ -156,7 +156,7 @@ meta_description: "Explore the VJs TV global network. See where artists, project
         <div class="geo-map-frame">
           <div id="vjs-map" class="geo-map{% if site.map_tiles.dark %} geo-map--dark{% endif %}" aria-label="Map of countries. Every country on the map is also in the country list."></div>
           <div class="geo-map-status" id="geo-map-status" role="status" aria-live="polite" hidden>
-            <p class="geo-map-status__msg" id="geo-map-status-msg"></p>
+            <p class="geo-map-status__msg" id="geo-map-status-msg" tabindex="-1"></p>
             <div class="geo-map-status__actions" id="geo-map-status-actions" hidden>
               <button type="button" class="geo-btn" id="geo-map-retry">Retry map</button>
               <a class="geo-btn geo-btn--ghost" href="#geo-index">Go to country list</a>
@@ -241,14 +241,24 @@ meta_description: "Explore the VJs TV global network. See where artists, project
   if (!mapEl || !window.VJSGeo) return;
 
   var map = null, tiles = null, monitor = null;
+  // True between a Retry press and the next settled state: focus must follow
+  // the outcome instead of falling to <body> when the actions are hidden.
+  var retrying = false;
 
   function setStatus(state) {
     mapEl.setAttribute('data-map-state', state);
-    if (state === 'ok') { statusEl.hidden = true; mapEl.inert = false; mapEl.removeAttribute('inert'); return; }
+    if (state === 'ok') {
+      mapEl.inert = false; mapEl.removeAttribute('inert');
+      statusEl.hidden = true;
+      if (retrying) { retrying = false; mapEl.focus(); } // Leaflet's map container is focusable
+      return;
+    }
     statusEl.hidden = false;
     statusEl.setAttribute('data-state', state);
     if (state === 'loading') {
       msgEl.textContent = 'Loading map…';
+      // Park focus on the message before hiding the button that holds it.
+      if (retrying) msgEl.focus();
       actionsEl.hidden = true;
     } else {
       msgEl.textContent = state === 'no-leaflet'
@@ -257,6 +267,7 @@ meta_description: "Explore the VJs TV global network. See where artists, project
       actionsEl.hidden = false;
       // Hide the bare markers (CSS) and take them out of the tab order: a failed basemap must not look or act like a working map.
       mapEl.inert = true; mapEl.setAttribute('inert', '');
+      if (retrying) { retrying = false; retryBtn.focus(); }
     }
   }
 
@@ -281,15 +292,19 @@ meta_description: "Explore the VJs TV global network. See where artists, project
       var size = Math.round(Math.min(44, 24 + Math.sqrt(c.total) * 4));
       var icon = L.divIcon({
         className: 'geo-pin-wrap',
-        html: '<span class="geo-pin" style="width:' + size + 'px;height:' + size + 'px;">' + c.total + '</span>',
+        html: '<span class="geo-pin" aria-hidden="true" style="width:' + size + 'px;height:' + size + 'px;">' + c.total + '</span>',
         iconSize: [size, size],
         iconAnchor: [size / 2, size / 2]
       });
       var label = c.name + ': ' + c.total + (c.total === 1 ? ' record' : ' records');
-      L.marker([c.lat, c.lng], { icon: icon, title: label, alt: label, keyboard: true, riseOnHover: true })
+      var marker = L.marker([c.lat, c.lng], { icon: icon, title: label, keyboard: true, riseOnHover: true })
         .bindPopup('<p class="geo-pop__h">' + esc(c.name) + '</p><p class="geo-pop__bd">' + esc(c.breakdown) + '</p>' +
           '<a href="#' + esc(c.anchor) + '">See ' + c.total + (c.total === 1 ? ' record' : ' records') + '</a>')
         .addTo(map);
+      // Leaflet copies `alt` only onto <img> icons; a divIcon button would be
+      // named by its count alone ("21"). Name it after the country instead.
+      var el = marker.getElement();
+      if (el) el.setAttribute('aria-label', label);
     });
   }
 
@@ -344,6 +359,7 @@ meta_description: "Explore the VJs TV global network. See where artists, project
   }
 
   retryBtn.addEventListener('click', function () {
+    retrying = true;
     if (window.L && map) { setStatus('loading'); startTiles(); }
     else loadLeaflet();
   });
