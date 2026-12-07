@@ -141,24 +141,20 @@
 
 <nav class="vjs-mobile-nav" id="vjs-mobile-nav" aria-label="Mobile navigation">
   <div class="vjs-mobile-nav-items">
-    <a href="/" class="vjs-mobile-nav-item">
-      <svg class="vjs-mobile-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 10h2v10H3z"/><path d="M19 10h2v10h-2z"/><path d="M6 10L12 3l6 7v10H6z"/><rect x="10" y="13" width="4" height="4"/></svg>
-      <span class="vjs-mobile-nav-label">Home</span>
+    <a href="/live/" class="vjs-mobile-nav-item" data-match="/live">
+      <svg class="vjs-mobile-nav-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polygon points="6,4 6,20 20,12"/></svg>
+      <span class="vjs-mobile-nav-label">Watch</span>
     </a>
-    <a href="/live" class="vjs-mobile-nav-item live-item">
-      <svg class="vjs-mobile-nav-icon" viewBox="0 0 24 24" fill="currentColor"><polygon points="5,3 5,21 21,12"/></svg>
-      <span class="vjs-mobile-nav-label">Live</span>
-    </a>
-    <a href="/artists" class="vjs-mobile-nav-item">
-      <svg class="vjs-mobile-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8" r="3"/><path d="M12 14c-4 0-6 2-6 4v3h12v-3c0-2-2-4-6-4Z"/></svg>
-      <span class="vjs-mobile-nav-label">Artists</span>
-    </a>
-    <a href="/events" class="vjs-mobile-nav-item">
-      <svg class="vjs-mobile-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M7 7h10M7 11h10M7 15h10"/><path d="M8 3v3M16 3v3"/></svg>
+    <a href="/events/" class="vjs-mobile-nav-item" data-match="/events">
+      <svg class="vjs-mobile-nav-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M7 7h10M7 11h10M7 15h10"/><path d="M8 3v3M16 3v3"/></svg>
       <span class="vjs-mobile-nav-label">Events</span>
     </a>
-    <a href="/submit" class="vjs-mobile-nav-item">
-      <svg class="vjs-mobile-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 5v14M5 12h14"/></svg>
+    <a href="/search/" class="vjs-mobile-nav-item" data-match="/search">
+      <svg class="vjs-mobile-nav-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="6"/><path d="M16 16l4.5 4.5"/></svg>
+      <span class="vjs-mobile-nav-label">Search</span>
+    </a>
+    <a href="/submit/" class="vjs-mobile-nav-item" data-match="/submit">
+      <svg class="vjs-mobile-nav-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 5v14M5 12h14"/></svg>
       <span class="vjs-mobile-nav-label">Submit</span>
     </a>
   </div>
@@ -219,9 +215,10 @@ function vjsToggleGlitch() {
 (function() {
   var path = window.location.pathname;
   document.querySelectorAll('.vjs-mobile-nav-item').forEach(function(a) {
-    var href = a.getAttribute('href');
-    if(href && (path === href || (href !== '/' && path.startsWith(href)))) {
+    var m = a.getAttribute('data-match');
+    if (m && (path === m || path.indexOf(m + '/') === 0 || path === m + '.html')) {
       a.classList.add('active');
+      a.setAttribute('aria-current', 'page');
     }
   });
 })();
@@ -321,11 +318,13 @@ document.addEventListener('keydown', function(e) {
   if (m.style.display !== 'flex') return;
   if (e.key === 'Escape') { closeReportModal(); return; }
   if (e.key === 'Tab') {
+    // Move focus ourselves so it can never leave the dialog.
     var f = vjsReportFocusables();
     if (!f.length) return;
-    var first = f[0], last = f[f.length - 1];
-    if (e.shiftKey && (document.activeElement === first || !m.contains(document.activeElement))) { e.preventDefault(); last.focus(); }
-    else if (!e.shiftKey && (document.activeElement === last || !m.contains(document.activeElement))) { e.preventDefault(); first.focus(); }
+    e.preventDefault();
+    var i = f.indexOf(document.activeElement);
+    var next = i === -1 ? (e.shiftKey ? f.length - 1 : 0) : (i + (e.shiftKey ? -1 : 1) + f.length) % f.length;
+    f[next].focus();
   }
 });
 

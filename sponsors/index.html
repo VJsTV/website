@@ -214,11 +214,13 @@ meta_description: "Sponsor VJs TV: reach the VJs, studios and live-visual techno
     if (!overlay.classList.contains('is-open')) return;
     if (e.key === 'Escape') { e.preventDefault(); closeTier(); return; }
     if (e.key === 'Tab') {
+      // Move focus ourselves so it can never leave the dialog.
       var f = focusables();
       if (!f.length) return;
-      var first = f[0], last = f[f.length - 1];
-      if (e.shiftKey && (document.activeElement === first || !overlay.contains(document.activeElement))) { e.preventDefault(); last.focus(); }
-      else if (!e.shiftKey && (document.activeElement === last || !overlay.contains(document.activeElement))) { e.preventDefault(); first.focus(); }
+      e.preventDefault();
+      var i = f.indexOf(document.activeElement);
+      var next = i === -1 ? (e.shiftKey ? f.length - 1 : 0) : (i + (e.shiftKey ? -1 : 1) + f.length) % f.length;
+      f[next].focus();
     }
   });
 })();

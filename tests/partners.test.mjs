@@ -279,3 +279,31 @@ test("partner handler: no tier chosen is recorded as 'Not sure yet'; missing fie
   assert.equal(bad.json.success, false);
   assert.equal(bad.calls.length, 0, "no GitHub call on invalid input");
 });
+
+// ---------- mobile bottom nav + newsletter (live in the footer include) ----------
+test("mobile bottom nav: Watch / Events / Search / Submit with labels, aria-current, no red live item", () => {
+  const f = read("_includes/vjstv-footer.html");
+  const nav = f.match(/<nav class="vjs-mobile-nav"[^>]*aria-label="Mobile navigation">([\s\S]*?)<\/nav>/);
+  assert.ok(nav, "mobile nav missing");
+  const items = [...nav[1].matchAll(/<a href="([^"]+)"[^>]*>[\s\S]*?<span class="vjs-mobile-nav-label">([^<]+)<\/span>/g)].map((m) => [m[1], m[2]]);
+  assert.deepEqual(items, [["/live/", "Watch"], ["/events/", "Events"], ["/search/", "Search"], ["/submit/", "Submit"]]);
+  assert.doesNotMatch(nav[1], /live-item/, "red live indicator is back");
+  assert.match(f, /setAttribute\('aria-current', 'page'\)/);
+  const item = read("assets/css/vjstv.css").match(/\.vjs-mobile-nav-item \{[^}]*\}/)[0];
+  assert.match(item, /min-height: 44px/);
+});
+
+test("footer newsletter input keeps a visible focus ring and a real label", () => {
+  const css = read("assets/css/vjstv.css");
+  const rule = css.match(/\.vjstv-footer-newsletter-form input \{[^}]*\}/)[0];
+  assert.doesNotMatch(rule, /outline:\s*none/);
+  assert.match(css, /\.vjstv-footer-newsletter-form \{[^}]*border: 1px solid #6b6b8a/);
+  const f = read("_includes/vjstv-footer.html");
+  assert.match(f, /<label for="vjstv-footer-email"[^>]*>[^<]+<\/label>\s*<input type="email" id="vjstv-footer-email"/);
+  assert.match(f, /\.vjstv-footer input:focus-visible[^{]*\{ outline:2px solid #00f9ff !important; outline-offset:3px; \}/);
+});
+
+test("footer bar wraps at every width (fixes 840px overflow at 768px)", () => {
+  const bar = read("assets/css/vjstv.css").match(/\n\.vjstv-footer-bar \{[^}]*\}/)[0];
+  assert.match(bar, /flex-wrap: wrap/);
+});
