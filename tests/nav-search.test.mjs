@@ -86,6 +86,9 @@ test("desktop nav has exactly five groups: Watch, Discover, Events, Marketplace,
 
 test("every previous main-menu route stays reachable from the shell", () => {
   const routes = ["/live", "/artists", "/projects", "/events", "/studios", "/technology", "/sponsors", "/partners", "/marketplace", "/submit", "/countries"];
+  // Connect offers both submission deep links
+  assert.match(NAV, /Submit a project\|\/submit\/\?type=project/);
+  assert.match(NAV, /Submit a loop pack\|\/submit\/\?type=pack/);
   for (const r of routes) assert.ok(NAV.includes(`|${r}`) || NAV.includes(`href="${r}"`), `missing ${r}`);
   // anything else in navigation.yml (e.g. Magazine) is appended to Connect
   assert.match(NAV, /site\.data\.navigation\.main_menu[\s\S]*?unless vjs_placed_urls contains menu\.url/);
@@ -95,10 +98,6 @@ test("every previous main-menu route stays reachable from the shell", () => {
 test("drawer shows the same five groups", () => {
   const drawer = NAV.match(/vjs-drawer-groups[\s\S]*?\n      <\/div>/)[0];
   for (const g of ["Watch", "Discover", "Events", "Marketplace", "Connect"]) assert.ok(drawer.includes(g), g);
-});
-
-test("home strip counts carry a visible label (a number says what it counts)", () => {
-  assert.match(CSS, /\.vjs-strip-stat::after \{\s*content: attr\(title\);/);
 });
 
 // ---------- search page ----------

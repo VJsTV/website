@@ -18,14 +18,14 @@
 {%- endcomment -%}
 {%- capture vjs_discover -%}Artists|/artists,Projects|/projects,Studios|/studios,Technology|/technology,Learn|/learn,Free VJ loops|/free-loops{%- endcapture -%}
 {%- assign vjs_discover = vjs_discover | split: "," -%}
-{%- capture vjs_connect -%}Submit a project|/submit,Partner with us|/partners,Sponsors|/sponsors,Countries (world map)|/countries,Sitemap|/sitemap{%- endcapture -%}
+{%- capture vjs_connect -%}Submit a project|/submit/?type=project,Submit a loop pack|/submit/?type=pack,Partner with us|/partners,Sponsors|/sponsors,Countries (world map)|/countries,Sitemap|/sitemap{%- endcapture -%}
 {%- assign vjs_connect = vjs_connect | split: "," -%}
 {%- assign vjs_placed_urls = "/,/live,/events,/marketplace,/search,/artists,/projects,/studios,/technology,/learn,/free-loops,/submit,/partners,/sponsors,/countries,/sitemap" | split: "," -%}
 {%- assign vjs_path = page.url | default: "/" -%}
 {%- assign vjs_in_discover = false -%}
 {%- for pair in vjs_discover -%}{%- assign kv = pair | split: "|" -%}{%- if vjs_path contains kv[1] -%}{%- assign vjs_in_discover = true -%}{%- endif -%}{%- endfor -%}
 {%- assign vjs_in_connect = false -%}
-{%- for pair in vjs_connect -%}{%- assign kv = pair | split: "|" -%}{%- if vjs_path contains kv[1] -%}{%- assign vjs_in_connect = true -%}{%- endif -%}{%- endfor -%}
+{%- for pair in vjs_connect -%}{%- assign kv = pair | split: "|" -%}{%- assign kv_path = kv[1] | split: "?" | first -%}{%- if vjs_path contains kv_path -%}{%- assign vjs_in_connect = true -%}{%- endif -%}{%- endfor -%}
 <nav
   class="navbar {% if include.extra_class %} {{include.extra_class}} {% endif %} dark-wrapper inverse-text navbar-hover-opacity navbar-expand-lg nav-uppercase vjs-shell-nav"
   aria-label="Primary">
@@ -136,7 +136,7 @@
         <h2 class="vjs-drawer-heading" id="vjs-drawer-connect">Connect</h2>
         <ul class="vjs-drawer-list" aria-labelledby="vjs-drawer-connect">
           {%- for pair in vjs_connect -%}{%- assign kv = pair | split: "|" %}
-          <li><a class="vjs-drawer-link{% if kv[1] == '/submit' %} vjs-mobile-submit-link{% endif %}" href="{{ kv[1] }}">{{ kv[0] }}</a></li>
+          <li><a class="vjs-drawer-link{% if kv[1] == '/submit/?type=project' %} vjs-mobile-submit-link{% endif %}" href="{{ kv[1] }}">{{ kv[0] }}</a></li>
           {%- endfor -%}
           {%- for menu in site.data.navigation.main_menu -%}
           {%- unless vjs_placed_urls contains menu.url %}

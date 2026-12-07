@@ -3544,16 +3544,6 @@ body.cinema-mode .col-lg-8 { flex: 0 0 100% !important; max-width: 100% !importa
   align-items: center;
 }
 .vjs-strip-stat:hover { opacity: 0.7; }
-/* A number must say what it counts: show the link's title as a label. */
-.vjs-strip-stat::after {
-  content: attr(title);
-  margin-left: 3px;
-  font-size: 0.6rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: #c9c9e6;
-}
 .vjs-strip-stat--uv { color: var(--vjs-ultraviolet) !important; }
 .vjs-strip-stat--cyan { color: var(--vjs-cyan) !important; }
 .vjs-strip-stat--magenta { color: var(--vjs-magenta) !important; }
@@ -3562,12 +3552,6 @@ body.cinema-mode .col-lg-8 { flex: 0 0 100% !important; max-width: 100% !importa
   .vjs-live-strip-ch:nth-child(3) { display: none; }
   .vjs-live-strip-loc { display: none; }
   .vjs-strip-stat { font-size: 0.72rem; padding: 0 3px; }
-  .vjs-strip-stat::after { font-size: 0.5rem; margin-left: 2px; }
-}
-@media (max-width: 575.98px) {
-  /* No room for labelled counts beside the ticker on phones; the same
-     totals are on each directory page. */
-  .vjs-strip-stat { display: none !important; }
 }
 
 /* ================================================================
