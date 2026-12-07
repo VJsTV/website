@@ -80,25 +80,228 @@ $(document).ready(function() {
 
     // Initialize Headhesive
     var banner = new Headhesive(".navbar", options);
+    // The sticky clone is a deep copy of the header (hidden by vjstv.css).
+    // Keep it out of the accessibility tree and drop its duplicate ids so
+    // aria-controls / getElementById resolve to the real header.
+    $(".banner--clone").attr({ "aria-hidden": "true", "inert": "" })
+        .find("[id]").addBack("[id]").removeAttr("id");
 }
         /*-----------------------------------------------------------------------------------*/
-        /*      HEADER BUTTONS
+        /*      HEADER BUTTONS — accessible offcanvas drawer + desktop disclosures
         /*-----------------------------------------------------------------------------------*/
-        var $header_hamburger = $('.hamburger.animate');
         var $header_search = $('.search-dropdown .dropdown-menu');
         var $header_cart = $('.cart-dropdown .dropdown-menu');
-        var $navbar_offcanvas = $('.offcanvas-nav');
-        var $navbar_offcanvas_toggle = $('[data-bs-toggle="offcanvas-nav"]');
-        var $navbar_offcanvas_close = $('.offcanvas-nav-close');
         var $navbar_search_toggle = $('.search-dropdown .collapse-toggle');
         var $navbar_search_close = $(".search-dropdown .dropdown-menu .dropdown-close");
         var $info_offcanvas = $('.offcanvas-info');
         var $info_offcanvas_close = $('.offcanvas-info-close');
         var $info_offcanvas_toggle = $('[data-bs-toggle="offcanvas-info"]');
-        $header_hamburger.on("click", function() {
-                $header_hamburger.toggleClass("active");
+
+        var FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+        var vjsDrawer = { toggle: null, panel: null };
+
+        function vjsVisibleFocusables(panel) {
+                return $(panel).find(FOCUSABLE).filter(function() {
+                        return this.offsetWidth > 0 || this.offsetHeight > 0 || this.getClientRects().length > 0;
+                }).get();
+        }
+        function vjsDrawerOpen(toggle, panel) {
+                if (vjsDrawer.panel) vjsDrawerClose(false);
+                vjsDrawer = { toggle: toggle, panel: panel };
+                panel.classList.add('open');
+                panel.setAttribute('role', 'dialog');
+                panel.setAttribute('aria-modal', 'true');
+                panel.setAttribute('aria-label', panel.getAttribute('data-drawer-label') || 'Site menu');
+                toggle.classList.add('active');
+                toggle.setAttribute('aria-expanded', 'true');
+                document.documentElement.classList.add('vjs-drawer-open');
                 $header_search.collapse('hide');
+                var close = panel.querySelector('.offcanvas-nav-close');
+                var target = close || vjsVisibleFocusables(panel)[0];
+                if (target) target.focus();
+        }
+        function vjsDrawerClose(returnFocus) {
+                var d = vjsDrawer;
+                if (!d.panel) return;
+                d.panel.classList.remove('open');
+                d.panel.removeAttribute('role');
+                d.panel.removeAttribute('aria-modal');
+                d.panel.removeAttribute('aria-label');
+                d.toggle.classList.remove('active');
+                d.toggle.setAttribute('aria-expanded', 'false');
+                document.documentElement.classList.remove('vjs-drawer-open');
+                vjsDrawer = { toggle: null, panel: null };
+                if (returnFocus) d.toggle.focus();
+        }
+
+        // Wire every real (non-clone) header: name the toggle, link it to its
+        // panel and give icon-only close buttons a text alternative.
+        $('.navbar').not('.banner--clone').each(function(i) {
+                var nav = this;
+                var toggle = nav.querySelector('[data-bs-toggle="offcanvas-nav"]');
+                var panel = nav.querySelector('.offcanvas-nav');
+                if (!toggle || !panel) return;
+                if (!panel.id) panel.id = 'vjs-offcanvas-nav-' + i;
+                toggle.setAttribute('aria-controls', panel.id);
+                if (!toggle.hasAttribute('aria-expanded')) toggle.setAttribute('aria-expanded', 'false');
+                if (!toggle.getAttribute('aria-label') && !$.trim(toggle.textContent)) toggle.setAttribute('aria-label', 'Menu');
+                if (!toggle.getAttribute('type')) toggle.setAttribute('type', 'button');
+                $(panel).find('.offcanvas-nav-close').each(function() {
+                        if (!$.trim(this.textContent) && !this.getAttribute('aria-label')) this.setAttribute('aria-label', 'Close menu');
+                        if (!this.getAttribute('type')) this.setAttribute('type', 'button');
+                        $(this).on('click', function() { vjsDrawerClose(true); });
+                });
+                $(toggle).on('click', function(e) {
+                        e.stopPropagation();
+                        if (vjsDrawer.panel === panel) vjsDrawerClose(true);
+                        else vjsDrawerOpen(toggle, panel);
+                });
+                $(panel).on('click', function(e) {
+                        e.stopPropagation();
+                });
         });
+
+        $(document).on('keydown', function(e) {
+                var d = vjsDrawer;
+                if (!d.panel) return;
+                if (e.key === 'Escape' || e.key === 'Esc') {
+                        e.preventDefault();
+                        vjsDrawerClose(true);
+                        return;
+                }
+                if (e.key !== 'Tab') return;
+                var items = vjsVisibleFocusables(d.panel);
+                if (!items.length) return;
+                var first = items[0], last = items[items.length - 1];
+                var active = document.activeElement;
+                if (!d.panel.contains(active)) {
+                        e.preventDefault();
+                        (e.shiftKey ? last : first).focus();
+                } else if (e.shiftKey && active === first) {
+                        e.preventDefault();
+                        last.focus();
+                } else if (!e.shiftKey && active === last) {
+                        e.preventDefault();
+                        first.focus();
+                }
+        });
+        // WCAG 2.4.11 Focus Not Obscured: measure the sticky header and the
+        // fixed bottom nav, expose them as CSS custom properties (used by
+        // scroll-padding in a11y.css) and keep keyboard focus clear of them.
+        function vjsBars() {
+                var top = 0, bottom = 0;
+                var nav = document.querySelector('nav.navbar:not(.banner--clone)');
+                if (nav) {
+                        var ns = getComputedStyle(nav);
+                        if (ns.position === 'sticky' || ns.position === 'fixed') top = Math.max(0, nav.getBoundingClientRect().bottom);
+                }
+                var bn = document.getElementById('vjs-mobile-nav');
+                if (bn && getComputedStyle(bn).display !== 'none' && getComputedStyle(bn).position === 'fixed') {
+                        bottom = Math.max(0, window.innerHeight - bn.getBoundingClientRect().top);
+                }
+                return { top: top, bottom: bottom };
+        }
+        // Reserve room after the last focusable element so the page can scroll
+        // it clear of the fixed bottom nav (body padding is forced to 0 by
+        // vjstv.css). Only the shortfall is reserved, so footers that already
+        // pad themselves (e.g. <= 600px) get no extra space.
+        function vjsEndSpacer(b) {
+                var root = document.documentElement;
+                if (!b.bottom) { root.style.setProperty('--vjs-end-spacer', '0px'); return; }
+                var cur = parseFloat(root.style.getPropertyValue('--vjs-end-spacer')) || 0;
+                var maxBottom = 0;
+                var els = document.querySelectorAll('a[href], button, input:not([type="hidden"]), select, textarea, [tabindex]:not([tabindex="-1"])');
+                for (var i = 0; i < els.length; i++) {
+                        var el = els[i];
+                        if (el.closest('#vjs-mobile-nav, nav.navbar, .offcanvas-nav, .offcanvas-info, #vjs-preloader, [hidden], [aria-hidden="true"]')) continue;
+                        var rc = el.getBoundingClientRect();
+                        if (!rc.width && !rc.height) continue;
+                        if (rc.bottom > maxBottom) maxBottom = rc.bottom;
+                }
+                if (!maxBottom) return;
+                var docEnd = root.scrollHeight - cur;             // document end without our spacer
+                var slack = docEnd - (maxBottom + window.scrollY); // space already below the last control
+                var need = Math.max(0, Math.ceil(b.bottom + 16 - slack));
+                if (need !== cur) root.style.setProperty('--vjs-end-spacer', need + 'px');
+        }
+        function vjsSetBarVars() {
+                var b = vjsBars(), root = document.documentElement.style;
+                root.setProperty('--vjs-top-bar', Math.round(b.top) + 'px');
+                root.setProperty('--vjs-bottom-bar', Math.round(b.bottom) + 'px');
+                vjsEndSpacer(b);
+        }
+        vjsSetBarVars();
+        $(window).on('resize orientationchange load', vjsSetBarVars);
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(vjsSetBarVars);
+        document.addEventListener('focusin', function(e) {
+                var el = e.target;
+                if (!el || el === document.body || !el.getBoundingClientRect) return;
+                try { if (!el.matches(':focus-visible')) return; } catch (err) {}
+                // Elements inside a fixed/sticky layer (header, bottom nav,
+                // drawer, dialogs) move with it; only scroll page content.
+                for (var n = el; n && n !== document.body; n = n.parentElement) {
+                        var pos = getComputedStyle(n).position;
+                        if (pos === 'fixed' || pos === 'sticky') return;
+                }
+                var r = el.getBoundingClientRect();
+                if (!r.width && !r.height) return;
+                var b = vjsBars(), gap = 12, dy = 0;
+                var barTop = window.innerHeight - b.bottom;
+                if (r.top < b.top) {
+                        // under the header: bring it down (scroll up). If it fits
+                        // between the bars leave a gap above it; if it's taller,
+                        // align its top edge just below the header. Never scroll
+                        // the other way (that would push the top/focus ring under).
+                        dy = (r.height + gap <= barTop - b.top) ? r.top - b.top - gap : r.top - b.top;
+                        dy = Math.min(dy, 0);
+                } else if (r.bottom > barTop) {
+                        // under the bottom bar: move up (gap if it fits), never
+                        // pushing the top edge under the header
+                        dy = Math.min(r.bottom - barTop + gap, r.top - b.top);
+                }
+                if (!dy) return;
+                // Jump, don't animate: focus must be visible immediately and this
+                // respects reduced motion (html may have scroll-behavior:smooth).
+                try { window.scrollBy({ top: dy, left: 0, behavior: 'instant' }); }
+                catch (err) { window.scrollBy(0, dy); }
+        });
+
+        // Leaving the mobile breakpoint with the drawer open: close it.
+        $(window).on('resize', function() {
+                if (vjsDrawer.panel && window.innerWidth >= 992) vjsDrawerClose(false);
+        });
+
+        // Desktop "Discover" / "More" disclosures (button + aria-expanded).
+        var $disclosures = $('.navbar').not('.banner--clone').find('[data-vjs-disclosure]');
+        function vjsDisclosureSet(btn, open) {
+                var panel = document.getElementById(btn.getAttribute('aria-controls'));
+                btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+                if (panel) panel.hidden = !open;
+        }
+        function vjsDisclosuresClose(except) {
+                $disclosures.each(function() { if (this !== except) vjsDisclosureSet(this, false); });
+        }
+        $disclosures.each(function() {
+                var btn = this;
+                var wrap = btn.parentNode;
+                $(btn).on('click', function(e) {
+                        e.stopPropagation();
+                        var open = btn.getAttribute('aria-expanded') !== 'true';
+                        vjsDisclosuresClose(btn);
+                        vjsDisclosureSet(btn, open);
+                });
+                $(wrap).on('keydown', function(e) {
+                        if ((e.key === 'Escape' || e.key === 'Esc') && btn.getAttribute('aria-expanded') === 'true') {
+                                e.stopPropagation();
+                                vjsDisclosureSet(btn, false);
+                                btn.focus();
+                        }
+                });
+                $(wrap).on('focusout', function(e) {
+                        if (e.relatedTarget && !wrap.contains(e.relatedTarget)) vjsDisclosureSet(btn, false);
+                });
+        });
+
         $header_search.on('click', function(e) {
                 e.stopPropagation();
         });
@@ -106,22 +309,10 @@ $(document).ready(function() {
                 $header_search.collapse('hide');
         });
         $navbar_search_toggle.on('click', function(e) {
-                $navbar_offcanvas.removeClass('open');
-                $header_hamburger.removeClass('active');
-        });
-        $navbar_offcanvas_toggle.on("click", function(e) {
-                e.stopPropagation();
-                $navbar_offcanvas.toggleClass('open');
-        });
-        $navbar_offcanvas.on("click", function(e) {
-                e.stopPropagation();
+                vjsDrawerClose(false);
         });
         $header_cart.on('click', function(e) {
                 e.stopPropagation();
-        });
-        $navbar_offcanvas_close.on("click", function(e) {
-                $navbar_offcanvas.removeClass('open');
-                $header_hamburger.removeClass('active');
         });
         $info_offcanvas_toggle.on("click", function(e) {
                 e.stopPropagation();
@@ -133,16 +324,15 @@ $(document).ready(function() {
         });
         $(document).on('click', function() {
                 $header_search.collapse('hide');
-                $navbar_offcanvas.removeClass('open');
+                vjsDrawerClose(false);
+                vjsDisclosuresClose(null);
                 $info_offcanvas.removeClass('open');
-                $header_hamburger.removeClass('active');
         });
         $info_offcanvas_close.on("click", function(e) {
                 $info_offcanvas.removeClass('open');
         });
         $('.onepage .navbar li a').on('click', function() {
-                $navbar_offcanvas.removeClass('open');
-                $header_hamburger.removeClass('active');
+                vjsDrawerClose(false);
         });
         /*-----------------------------------------------------------------------------------*/
         /*      ONEPAGE NAV LINKS

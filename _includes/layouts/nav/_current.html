@@ -1,0 +1,22 @@
+{%- comment -%}
+  Prints the aria-current attribute for a nav link (or nothing).
+  Usage: <a href="/artists"{% include layouts/nav/_current.html path="/artists" %}>
+    aria-current="page"  when page.url is exactly that destination
+                         (/artists, /artists/, /artists/index.html, /artists.html)
+    aria-current="true"  when page.url is inside that top-level section
+                         (first path segment equals it, e.g. /artists/beeple)
+  Matching is by whole path segment, never by substring, so
+  /projects/live-with-miracalix does not mark /live. Links with a query
+  string (e.g. /submit/?type=pack) are never marked, so two links to the
+  same page can't both claim to be current.
+{%- endcomment -%}
+{%- assign _c_raw = include.path | default: "" -%}
+{%- unless _c_raw contains "?" or _c_raw contains "://" or _c_raw == "" -%}
+{%- assign _c_url = page.url | default: "/" -%}
+{%- assign _c_segs = _c_url | split: "/" -%}
+{%- assign _c_sec = "/" | append: _c_segs[1] | remove: ".html" -%}
+{%- assign _c_slash = _c_raw | append: "/" -%}
+{%- assign _c_idx = _c_raw | append: "/index.html" -%}
+{%- assign _c_html = _c_raw | append: ".html" -%}
+{%- if _c_url == _c_raw or _c_url == _c_slash or _c_url == _c_idx or _c_url == _c_html %} aria-current="page"{%- elsif _c_sec == _c_raw %} aria-current="true"{%- endif -%}
+{%- endunless -%}
