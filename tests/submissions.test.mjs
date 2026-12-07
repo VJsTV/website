@@ -517,6 +517,8 @@ describe("/thank-you/submit", function () {
     assert.match(ty, /params\.get\('contact'\) !== '0'/);
     assert.match(ty, /but couldn\\u2019t store your contact address\. Please email /);
     assert.match(ty, /a\.textContent = 'submit@vjstv\.com';/);
+    // WCAG 1.4.1: the link is not distinguished by colour alone.
+    assert.match(ty, /a\.style\.textDecoration = 'underline';/);
     assert.match(ty, /' and quote ' \+ n \+ ' so we can reply\.'/);
     const submit = read("submit/index.html");
     assert.match(submit, /if \(result\.contact_saved === false\) qs\.push\('contact=0'\);/);
