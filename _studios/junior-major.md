@@ -19,4 +19,4 @@ video_url: "https://player.vimeo.com/video/1121753915"
 
 At Sydney’s White Bay Power Station in 2025, Worlds Only performed the music for *Stable Confusion* while Junior Major rewrote the visual system’s code onstage. A custom pedal split the vocals so Whisper could transcribe them live. Two computers running TouchDesigner processed video through Stable Diffusion and layered effects the team could control by MIDI.
 
-[Junior Major’s technical notes and credits for Stable Confusion](https://juniormajor.com/stable-confusion) · [Watch the 16-second performance excerpt](https://vimeo.com/1121753915)
+[Junior Major’s technical notes and credits for Stable Confusion](https://juniormajor.com/stable-confusion) · [Watch the 16-second performance excerpt](https://player.vimeo.com/video/1121753915)
