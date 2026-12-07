@@ -13,8 +13,9 @@ equipment:
   - "Spatial Audio Systems"
   - "Architectural Projection"
 featured: true
-image: "/assets/images/studios/united-visual-artists.jpg"
+image: "/assets/images/studios/uva.png"
 website: "https://www.uva.co.uk"
+vimeo_channel: "https://vimeo.com/unitedvisualartists"
 social:
   instagram: "https://www.instagram.com/unitedvisualartists/"
   linkedin: "https://uk.linkedin.com/company/united-visual-artists"
@@ -27,6 +28,8 @@ projects:
 **United Visual Artists (UVA)** was founded in London in 2003 and has since become one of the most significant art and technology practices operating at the intersection of live performance and permanent installation. Their work is defined by the relationship between light, time, perception, and presence — an unusually philosophical starting point for a studio whose output also includes spectacular concert stage designs and public commissions.
 
 Their *Momentum* series — kinetic light sculptures that manipulate the perception of time and motion — and *Synchronicity*, an installation exploring the emergent behaviour of synchronised oscillators, demonstrate the range of UVA's practice: from the intimate to the architectural, from gallery to arena.
+
+Their permanent installation *Volume* transforms the V&A's John Madejski Garden into a responsive field of sound and light.
 
 UVA's live performance portfolio includes visuals and stage design for **Massive Attack**, **Chemical Brothers**, and **U2**. Their technical infrastructure — custom C++ and OpenGL software, bespoke LED systems, spatial audio integration — is entirely in-house, giving them creative control over every aspect of the work.
 
