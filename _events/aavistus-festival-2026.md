@@ -3,6 +3,8 @@ layout: vjs-detail
 title: "Aavistus Festival 2026"
 name: "aavistus-festival-2026"
 date: 2026-10-01
+end_date: 2026-10-04
+timezone: "Europe/Helsinki"
 time: "All Day"
 location: "Helsinki, Finland"
 event_type: "Festival"

@@ -3,6 +3,8 @@ layout: vjs-detail
 title: "Burning Man 2026"
 name: "burning-man-2026"
 date: 2026-08-30
+end_date: 2026-09-07
+timezone: "America/Los_Angeles"
 time: "All Day"
 location: "Black Rock Desert, Nevada, USA"
 event_type: "Festival"

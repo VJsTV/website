@@ -3,6 +3,7 @@ layout: vjs-detail
 title: "Glitch Cathedral World Premiere"
 name: "glitch-cathedral-premiere"
 date: 2024-10-31
+timezone: "Europe/London"
 time: "21:00 GMT"
 location: "London, UK"
 event_type: "Installation"

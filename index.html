@@ -2,94 +2,241 @@
 layout: default
 title: "VJs TV - Global Broadcast Network for VJ Culture"
 meta_title: "VJs TV - Live Visual Performances, VJ Artists & Audiovisual Projects"
-meta_description: "VJs TV is the global broadcast network for VJ culture. Watch live visual performances, discover artists, explore audiovisual projects, and connect with the visual art community."
+meta_description: "VJs TV is a directory and video channel for VJ culture. Watch VJ sets and loops, discover artists, explore audiovisual projects and events, and connect with the visual art community."
 ---
 
 {% include layouts/nav/nav-3.html default_logo="white" %}
 
-<!-- NTS-STYLE LIVE STRIP -->
-{% assign sorted_events = site.events | sort: "date" %}
-{% assign live_sessions = sorted_events | where: "event_type", "Live Stream" %}
-{% assign ch1_event = live_sessions[0] %}
-{% assign ch2_event = live_sessions[1] %}
-<div class="vjs-live-strip">
-  <div class="vjs-live-strip-label"><span class="dot"></span> LIVE NOW</div>
+<!-- ON-AIR STRIP — state comes from assets/js/vjs-event-state.js (nothing is "live" without a verified stream_status) -->
+<link rel="stylesheet" href="{{ '/assets/css/events-watch.css' | relative_url }}">
+<style>
+.vw-strip-label { color: #e8e8f8; background: #050505; box-shadow: inset 0 0 0 1px #6b6b8a; }
+.vw-strip-label .dot { display: none; }
+.vw-strip-label--live { background: #ff00aa; color: #050505; box-shadow: none; }
+.vw-strip-label--live .dot { display: inline-block; background: #050505; }
+.vw-strip-label--running { color: #7ff9ff; box-shadow: inset 0 0 0 1px #00f9ff; }
+.vw-strip-label--scheduled { color: #e8e8f8; box-shadow: inset 0 0 0 1px #6b6b8a; }
+.vw-strip-label--loop { color: #d2bcff; box-shadow: inset 0 0 0 1px #b38cff; }
+@media (prefers-reduced-motion: reduce) { .vw-strip-label .dot { animation: none !important; } }
+.vw-strip-link {
+  display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; height: 100%;
+  padding: 0 12px; color: rgba(255,255,255,0.92); text-decoration: none !important;
+  font-size: 0.68rem; white-space: nowrap; overflow: hidden;
+}
+.vw-strip-link:hover, .vw-strip-link:focus-visible { background: #111120; color: #fff; }
+.vw-strip-link:focus-visible, .vw-sched-btn:focus-visible, .vw-sched-panel a:focus-visible,
+.vw-sched-panel button:focus-visible { outline: 2px solid #00f9ff; outline-offset: -2px; }
+.vw-strip-link .title { font-weight: 600; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; }
+.vw-strip-link .vw-meta { color: #c9c9e6; text-transform: uppercase; letter-spacing: 0.06em; flex-shrink: 0; }
+.vw-strip-tag {
+  flex-shrink: 0; font-size: 0.58rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+  padding: 1px 6px; border: 1px solid #2a2a44; color: #c9c9e6;
+}
+@media (max-width: 768px) { .vw-strip-link .vw-meta { display: none; } }
+/* schedule popover: not focusable while closed */
+.vjs-schedule-panel:not(.open) { visibility: hidden; transition: transform 0.25s, visibility 0s 0.25s; }
+.vjs-schedule-panel.open { visibility: visible; }
+.vw-sched-panel .vjs-schedule-panel-close { min-width: 44px; min-height: 44px; font-size: 1.4rem; color: #c9c9e6; }
+/* 44px strip: the schedule button is 44x44 and the strip links are 44px tall.
+   The stat links are 44px tall and at least 28px wide with a 4px gap, so each
+   target is >= 24x24 CSS px (WCAG 2.5.8) and centres stay >= 24px apart. */
+.vjs-live-strip.vw-strip { height: 44px !important; }
+.vw-strip .vjs-strip-stat { line-height: 44px; min-height: 44px; min-width: 28px; justify-content: center; }
+.vw-strip .vjs-live-strip-right { padding: 0 6px 0 0; gap: 4px; }
+.vw-strip button.vw-sched-btn {
+  width: 44px !important; height: 44px !important; min-width: 44px; padding: 0 !important;
+  color: #c9c9e6; flex-shrink: 0;
+}
+.vw-strip button.vw-sched-btn svg { width: 18px !important; height: 18px !important; color: #c9c9e6; }
+.vw-strip button.vw-sched-btn:hover svg, .vw-strip button.vw-sched-btn.active svg { color: #00f9ff; }
+@media (max-width: 768px) {
+  .vw-strip .vjs-live-strip-label { font-size: 0.62rem !important; }
+  .vw-strip .vw-strip-link { font-size: 0.66rem; padding: 0 8px; }
+}
+.vw-sched-group {
+  font-family: 'Barlow Condensed', sans-serif; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.14em;
+  text-transform: uppercase; color: #c9c9e6; padding: 12px 18px 6px; margin: 0;
+}
+.vw-sched-group--running { color: #00f9ff; }
+.vw-sched-panel .vjs-sched-type { color: #e8e8f8; border-color: #6b6b8a; background: transparent; font-size: 0.62rem; }
+.vw-sched-type--running { color: #7ff9ff !important; border-color: #00f9ff !important; background: transparent !important; }
+.vw-sched-type--live { color: #050505 !important; background: #ff00aa !important; border-color: #ff00aa !important; }
+.vw-sched-panel .vjs-sched-meta { color: #b8b8d8; }
+.vw-sched-panel .vjs-sched-row { min-height: 44px; }
+.vw-sched-empty { padding: 14px 18px; color: #c9c9e6; font-size: 0.9rem; }
+.vw-sched-empty strong { display: block; color: #fff; font-family: 'Barlow Condensed', sans-serif; font-size: 1rem; margin-bottom: 4px; }
+.vw-sched-actions { display: grid; grid-template-columns: 1fr; gap: 1px; border-top: 1px solid #222; background: #222; flex-shrink: 0; }
+.vw-sched-actions a {
+  display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 18px;
+  background: #000; color: #fff; text-decoration: none; font-family: 'Barlow Condensed', sans-serif;
+  font-size: 0.82rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+}
+.vw-sched-actions a:hover { color: #00f9ff; background: #0b0b16; }
+.vw-sched-actions small { color: #b8b8d8; font-weight: 600; letter-spacing: 0.04em; text-transform: none; font-size: 0.8rem; }
+@media (prefers-reduced-motion: reduce) { .vjs-schedule-panel { transition: none !important; } }
+.vw-stat-word { display: none; margin-left: 4px; font-size: 0.62rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #c9c9e6; }
+@media (min-width: 1280px) { .vw-stat-word { display: inline; } }
+.vjs-strip-stat:focus-visible { outline: 2px solid #00f9ff; outline-offset: -2px; }
+</style>
+<div class="vjs-live-strip vw-strip" id="vw-strip" data-live-verified="state-model">
+  <div class="vjs-live-strip-label vw-strip-label" id="vw-strip-label"><span class="dot"></span> <span id="vw-strip-label-text">VJs TV</span></div>
   <div class="vjs-live-strip-ch">
-    <div class="vjs-live-strip-ch-num">1</div>
-    <a href="/live" class="vjs-live-strip-ch-play"><svg viewBox="0 0 10 12"><polygon points="0,0 10,6 0,12"/></svg></a>
-    <div class="vjs-live-strip-ch-info">
-      {% if ch1_event %}
-        {% assign ch1_artists = ch1_event.artists | join: " · " %}
-        <span class="title" id="live-strip-ch1-title">{{ ch1_event.title }}{% if ch1_artists != "" %} — {{ ch1_artists }}{% endif %}</span>
-      {% else %}
-        <span class="title" id="live-strip-ch1-title">VJs TV Live Stream</span>
-      {% endif %}
-    </div>
-    <div class="vjs-live-strip-loc" id="live-strip-ch1-loc">{% if ch1_event %}{{ ch1_event.location | upcase }}{% else %}WORLDWIDE{% endif %}</div>
+    <a class="vw-strip-link" id="vw-slot-a" href="/events/">
+      <span class="title" id="vw-slot-a-title">Events calendar</span>
+      <span class="vw-meta" id="vw-slot-a-meta">{{ site.events | size }} events</span>
+    </a>
   </div>
   <div class="vjs-live-strip-ch">
-    <div class="vjs-live-strip-ch-num">2</div>
-    <a href="/live" class="vjs-live-strip-ch-play"><svg viewBox="0 0 10 12"><polygon points="0,0 10,6 0,12"/></svg></a>
-    <div class="vjs-live-strip-ch-info">
-      {% if ch2_event %}
-        {% assign ch2_artists = ch2_event.artists | join: " · " %}
-        <span class="title" id="live-strip-ch2-title">{{ ch2_event.title }}{% if ch2_artists != "" %} — {{ ch2_artists }}{% endif %}</span>
-      {% else %}
-        <span class="title" id="live-strip-ch2-title">Loop Gallery — 24/7 On Air</span>
-      {% endif %}
-    </div>
-    <div class="vjs-live-strip-loc" id="live-strip-ch2-loc">{% if ch2_event %}{{ ch2_event.location | upcase }}{% else %}24/7{% endif %}</div>
+    <a class="vw-strip-link" href="/live/#ch2">
+      <span class="vw-strip-tag">CH.2</span>
+      <span class="title">Loop Gallery</span>
+      <span class="vw-meta">Playlist on loop</span>
+    </a>
   </div>
   <div class="vjs-live-strip-right">
-    <button type="button" id="vjs-schedule-btn" class="vjs-live-strip-icon" title="Broadcast Schedule" aria-label="View broadcast schedule" onclick="vjsToggleSchedule()">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:1em; height:1em;"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+    <button type="button" id="vjs-schedule-btn" class="vjs-live-strip-icon vw-sched-btn" aria-label="Running and upcoming events" aria-expanded="false" aria-controls="vjs-schedule-panel">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:1em; height:1em;" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
     </button>
-    <button type="button" id="vjs-mute-btn" class="vjs-live-strip-icon" title="Toggle Audio" aria-label="Toggle audio" onclick="vjsToggleMute()">
-      <svg id="vjs-vol-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:1em; height:1em;">
-        <path d="M3 9v6h4l5 5V4L7 9H3Z"/>
-        <path d="M16 5c2 2 2 6 0 8M19 2c3 3 3 9 0 12"/>
-      </svg>
-    </button>
-    {% assign _sc = "" %}{% for a in site.vjs %}{% if a.location %}{% assign _c = a.location | split: ", " | last | strip %}{% unless _sc contains _c %}{% assign _sc = _sc | append: _c | append: "|" %}{% endunless %}{% endif %}{% endfor %}{% for p in site.projects %}{% if p.location %}{% assign _c = p.location | split: ", " | last | strip %}{% unless _sc contains _c %}{% assign _sc = _sc | append: _c | append: "|" %}{% endunless %}{% endif %}{% endfor %}{% for e in site.events %}{% if e.location %}{% assign _c = e.location | split: ", " | last | strip %}{% unless _sc contains _c %}{% assign _sc = _sc | append: _c | append: "|" %}{% endunless %}{% endif %}{% endfor %}{% for s in site.studios %}{% if s.location %}{% assign _c = s.location | split: ", " | last | strip %}{% unless _sc contains _c %}{% assign _sc = _sc | append: _c | append: "|" %}{% endunless %}{% endif %}{% endfor %}{% assign _sc_arr = _sc | split: "|" %}
-    <a href="/projects" class="vjs-strip-stat vjs-strip-stat--uv" title="Projects">{{ site.projects | size }}</a>
-    <a href="/events" class="vjs-strip-stat vjs-strip-stat--cyan" title="Events">{{ site.events | size }}</a>
-    <a href="/studios" class="vjs-strip-stat vjs-strip-stat--magenta" title="Studios">{{ site.studios | size }}</a>
-    <a href="/countries" class="vjs-strip-stat vjs-strip-stat--grad" title="Countries">{{ _sc_arr | size }}</a>
+    {%- comment -%} Artist countries: structured `country` of site.vjs; UK merged into United Kingdom; International/Online excluded. {%- endcomment -%}
+    {%- assign _ac = "|" -%}
+    {%- for a in site.vjs -%}
+      {%- assign _c = a.country | default: "" | strip -%}
+      {%- if _c == "UK" or _c == "U.K." or _c == "Great Britain" -%}{%- assign _c = "United Kingdom" -%}{%- endif -%}
+      {%- if _c != "" and _c != "International" and _c != "Online" -%}
+        {%- assign _needle = "|" | append: _c | append: "|" -%}
+        {%- unless _ac contains _needle -%}{%- assign _ac = _ac | append: _c | append: "|" -%}{%- endunless -%}
+      {%- endif -%}
+    {%- endfor -%}
+    {%- assign _artist_countries = _ac | split: "|" | compact | where_exp: "x", "x != ''" -%}
+    {%- assign vjs_artist_country_count = _artist_countries | size -%}
+    <a href="/projects" class="vjs-strip-stat vjs-strip-stat--uv" title="{{ site.projects | size }} projects listed" aria-label="{{ site.projects | size }} projects listed">{{ site.projects | size }}<span class="vw-stat-word" aria-hidden="true">projects</span></a>
+    <a href="/events" class="vjs-strip-stat vjs-strip-stat--cyan" title="{{ site.events | size }} events listed" aria-label="{{ site.events | size }} events listed">{{ site.events | size }}<span class="vw-stat-word" aria-hidden="true">events</span></a>
+    <a href="/studios" class="vjs-strip-stat vjs-strip-stat--magenta" title="{{ site.studios | size }} studios listed" aria-label="{{ site.studios | size }} studios listed">{{ site.studios | size }}<span class="vw-stat-word" aria-hidden="true">studios</span></a>
+    <a href="/countries/" class="vjs-strip-stat vjs-strip-stat--grad" title="{{ vjs_artist_country_count }} countries with a profiled artist" aria-label="{{ vjs_artist_country_count }} countries with a profiled artist">{{ vjs_artist_country_count }}<span class="vw-stat-word" aria-hidden="true">artist countries</span></a>
   </div>
 </div>
 
-<!-- SCHEDULE PANEL -->
-<div id="vjs-schedule-panel" class="vjs-schedule-panel" aria-hidden="true">
+<!-- SCHEDULE POPOVER — running + upcoming events from the shared model -->
+<div id="vjs-schedule-panel" data-live-verified="state-model" class="vjs-schedule-panel vw-sched-panel" role="dialog" aria-modal="false" aria-labelledby="vw-sched-title">
   <div class="vjs-schedule-panel-inner">
     <div class="vjs-schedule-panel-header">
-      <span class="vjs-schedule-panel-title">Broadcast Schedule</span>
-      <button type="button" class="vjs-schedule-panel-close" onclick="vjsToggleSchedule()" aria-label="Close schedule">&times;</button>
+      <h2 class="vjs-schedule-panel-title" id="vw-sched-title" style="margin:0;">Events &amp; channels</h2>
+      <button type="button" class="vjs-schedule-panel-close" id="vw-sched-close" aria-label="Close">&times;</button>
     </div>
-    <div class="vjs-schedule-panel-body">
-      {% assign upcoming = site.events | sort: "date" %}
-      {% assign now_ts = site.time | date: "%s" | plus: 0 %}
-      {% for ev in upcoming limit:8 %}
-      {% assign ev_ts = ev.date | date: "%s" | plus: 0 %}
-      {% if ev_ts >= now_ts %}
-      <a href="{{ ev.url }}" class="vjs-sched-row" onclick="vjsToggleSchedule()">
-        <div class="vjs-sched-date">
-          <span class="vjs-sched-month">{{ ev.date | date: "%b" | upcase }}</span>
-          <span class="vjs-sched-day">{{ ev.date | date: "%-d" }}</span>
-        </div>
-        <div class="vjs-sched-info">
-          <div class="vjs-sched-name">{{ ev.title }}</div>
-          <div class="vjs-sched-meta">{% if ev.time %}{{ ev.time }} · {% endif %}{{ ev.location }}</div>
-        </div>
-        {% if ev.event_type %}
-        <span class="vjs-sched-type">{{ ev.event_type }}</span>
-        {% endif %}
-      </a>
-      {% endif %}
-      {% endfor %}
+    <div class="vjs-schedule-panel-body" id="vw-sched-body">
+      <div class="vw-sched-empty" id="vw-sched-empty" hidden>
+        <strong>No upcoming events published</strong>
+        Nothing is running and nothing new is on the calendar yet.
+      </div>
     </div>
-    <a href="/events" class="vjs-schedule-panel-footer">View All Events →</a>
+    <nav class="vw-sched-actions" aria-label="More to watch">
+      <a href="/events/?when=running" id="vw-sched-running-link" hidden>Running now <small id="vw-sched-running-n"></small></a>
+      <a href="/live/#ch2">Loop Gallery · CH.2 <small>Playlist on loop</small></a>
+      <a href="/events/">All events <small>{{ site.events | size }} listed</small></a>
+    </nav>
   </div>
 </div>
+
+{% include event-data.html %}
+<script data-live-verified="state-model">
+/* data-live-verified: this script prints "Live now" only for events with a verified stream_status: live (classify() in assets/js/vjs-event-state.js). */
+(function () {
+  var S = window.VJSEventState;
+  if (!S || !window.VJS_EVENTS) return;
+  var now = new Date();
+  var g = S.group(window.VJS_EVENTS, now);
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function city(ev) { return String(ev.location || '').split(',')[0]; }
+
+  /* ── Strip ─────────────────────────────────────────── */
+  var label = $('vw-strip-label'), slot = $('vw-slot-a');
+  function setSlot(kind, text, title, meta, href) {
+    label.className = 'vjs-live-strip-label vw-strip-label vw-strip-label--' + kind;
+    $('vw-strip-label-text').textContent = text;
+    $('vw-slot-a-title').textContent = title;
+    $('vw-slot-a-meta').textContent = meta;
+    slot.href = href;
+  }
+  if (g.live.length) {
+    var l = g.live[0];
+    setSlot('live', 'Live now', l.event.title, city(l.event), l.event.url);
+  } else if (g.running.length) {
+    var r = g.running[0];
+    var extra = g.running.length > 1 ? ' +' + (g.running.length - 1) + ' more' : '';
+    var day = S.chipText(r.status);
+    setSlot('running', 'Running now', r.event.title + extra, day + ' · ' + city(r.event),
+      g.running.length > 1 ? '/events/?when=running' : r.event.url);
+  } else if (g.scheduled.length) {
+    var n = g.scheduled[0];
+    setSlot('scheduled', 'Next', n.event.title, S.formatRange(n.event) + ' · ' + city(n.event), n.event.url);
+  } else {
+    setSlot('loop', 'On loop', 'No upcoming events published', 'Browse all events', '/events/');
+  }
+
+  /* ── Popover ───────────────────────────────────────── */
+  var body = $('vw-sched-body');
+  function row(item) {
+    var ev = item.event, st = item.status, p = ev.date.split('-');
+    var months = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+    var badge = st.state === 'running'
+      ? S.chipText(st)
+      : (st.state === 'live' ? 'Live now' : (ev.event_type || ''));
+    return '<a href="' + esc(ev.url) + '" class="vjs-sched-row">' +
+      '<span class="vjs-sched-date" aria-hidden="true"><span class="vjs-sched-month">' + months[+p[1] - 1] + '</span>' +
+      '<span class="vjs-sched-day">' + (+p[2]) + '</span></span>' +
+      '<span class="vjs-sched-info"><span class="vjs-sched-name" style="display:block;">' + esc(ev.title) + '</span>' +
+      '<span class="vjs-sched-meta" style="display:block;">' + esc(S.formatRange(ev)) + ' · ' + esc(ev.location) + '</span></span>' +
+      (badge ? '<span class="vjs-sched-type' + (st.state === 'running' ? ' vw-sched-type--running' : st.state === 'live' ? ' vw-sched-type--live' : '') + '">' + esc(badge) + '</span>' : '') + '</a>';
+  }
+  var html = '';
+  var current = g.live.concat(g.running);
+  if (current.length) html += '<h3 class="vw-sched-group vw-sched-group--running">Running now</h3>' + current.map(row).join('');
+  if (g.scheduled.length) html += '<h3 class="vw-sched-group">Coming up</h3>' + g.scheduled.slice(0, 6).map(row).join('');
+  body.insertAdjacentHTML('afterbegin', html);
+  $('vw-sched-empty').hidden = !!(current.length || g.scheduled.length);
+  if (current.length) {
+    $('vw-sched-running-link').hidden = false;
+    $('vw-sched-running-n').textContent = current.length + (current.length === 1 ? ' event' : ' events');
+  }
+})();
+
+(function () {
+  var panel = document.getElementById('vjs-schedule-panel');
+  var btn = document.getElementById('vjs-schedule-btn');
+  var closeBtn = document.getElementById('vw-sched-close');
+  var strip = document.getElementById('vw-strip');
+  function place() {
+    /* sit directly under the strip (44px now) or under the fixed nav once scrolled */
+    var top = strip.getBoundingClientRect().bottom;
+    var nav = document.querySelector('.navbar');
+    if (nav && /fixed|sticky/.test(getComputedStyle(nav).position)) top = Math.max(top, nav.getBoundingClientRect().bottom);
+    top = Math.max(0, Math.round(top));
+    panel.style.top = top + 'px';
+    panel.style.maxHeight = 'calc(100vh - ' + top + 'px)';
+  }
+  function setOpen(open, restoreFocus) {
+    if (open) place();
+    panel.classList.toggle('open', open);
+    btn.classList.toggle('active', open);
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) {
+      document.addEventListener('click', outside, true);
+      document.addEventListener('keydown', onKey);
+      setTimeout(function () { closeBtn.focus(); }, 30);
+    } else {
+      document.removeEventListener('click', outside, true);
+      document.removeEventListener('keydown', onKey);
+      if (restoreFocus) btn.focus();
+    }
+  }
+  function outside(e) { if (!panel.contains(e.target) && !btn.contains(e.target)) setOpen(false, false); }
+  function onKey(e) { if (e.key === 'Escape') { e.preventDefault(); setOpen(false, true); } }
+  btn.addEventListener('click', function () { setOpen(!panel.classList.contains('open'), true); });
+  closeBtn.addEventListener('click', function () { setOpen(false, true); });
+  window.vjsToggleSchedule = function () { setOpen(!panel.classList.contains('open'), true); };
+})();
+</script>
 
 <div class="vjs-progress-bar" id="vjs-progress-bar"></div>
 
@@ -171,8 +318,14 @@ meta_description: "VJs TV is the global broadcast network for VJ culture. Watch 
 }
 
 .vjs-hero-player iframe {
-  position:absolute; inset:0; width:100%; height:100%; border:none; display:block; background:#000;
+  position:absolute; inset:0; width:100%; height:100%; border:none; display:block; background:transparent; z-index:1;
 }
+.vw-hero-poster {
+  position:absolute; inset:0; z-index:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:10px; padding:16px; text-align:center; background:radial-gradient(ellipse at 50% 40%, #1b1035 0%, #050505 70%);
+}
+.vw-hero-poster span { font-family:'Barlow Condensed',sans-serif; font-size:0.8rem; font-weight:700; letter-spacing:0.16em; text-transform:uppercase; color:#c9c9e6; }
+.vw-hero-poster strong { font-family:'Barlow Condensed',sans-serif; font-size:1.3rem; color:#fff; max-width:32ch; }
 
 /* ── CHYRON BAR — below the video, never overlapping ── */
 .vjs-hero-chyron {
@@ -189,7 +342,7 @@ meta_description: "VJs TV is the global broadcast network for VJ culture. Watch 
 }
 .vjs-hero-chyron-type {
   font-family:'Barlow Condensed',sans-serif; font-size:0.54rem; font-weight:700;
-  letter-spacing:0.13em; text-transform:uppercase; color:#333; flex-shrink:0; white-space:nowrap;
+  letter-spacing:0.13em; text-transform:uppercase; color:#b8b8d8; flex-shrink:0; white-space:nowrap;
 }
 .vjs-hero-chyron-title {
   font-family:'Barlow Condensed',sans-serif; font-size:1rem; font-weight:800;
@@ -202,24 +355,28 @@ meta_description: "VJs TV is the global broadcast network for VJ culture. Watch 
 .vjs-hero-chyron-right { display:flex; align-items:center; gap:14px; flex-shrink:0; }
 .vjs-hero-chyron-artist {
   font-family:'Barlow Condensed',sans-serif; font-size:0.68rem;
-  color:#444; letter-spacing:0.04em; white-space:nowrap;
+  color:#c9c9e6; letter-spacing:0.04em; white-space:nowrap;
 }
 .vjs-hero-chyron-vimeo {
   font-family:'Barlow Condensed',sans-serif; font-size:0.58rem; font-weight:700;
-  letter-spacing:0.12em; text-transform:uppercase; color:#555; text-decoration:none;
-  border:1px solid #222; padding:4px 12px; transition:color .15s,border-color .15s;
+  letter-spacing:0.12em; text-transform:uppercase; color:#c9c9e6; text-decoration:none;
+  border:1px solid #2a2a44; padding:0 12px; min-height:44px; display:inline-flex; align-items:center; transition:color .15s,border-color .15s;
 }
 .vjs-hero-chyron-vimeo:hover { color:var(--vjs-cyan); border-color:var(--vjs-cyan); }
 .vjs-hero-chyron-project {
   font-family:'Barlow Condensed',sans-serif; font-size:0.58rem; font-weight:700;
-  letter-spacing:0.1em; text-transform:uppercase; color:#2a2a2a; text-decoration:none;
-  transition:color .15s;
+  letter-spacing:0.1em; text-transform:uppercase; color:#c9c9e6; text-decoration:none;
+  min-height:44px; display:inline-flex; align-items:center; padding:0 4px; transition:color .15s;
 }
 .vjs-hero-chyron-project:hover { color:#fff; }
+.vjs-hero-chyron-vimeo:focus-visible, .vjs-hero-chyron-project:focus-visible, .vjs-hero-card:focus-visible { outline:2px solid #00f9ff; outline-offset:3px; }
+.vjs-hero-chyron-vimeo[hidden], #hero-iframe[hidden] { display:none; }
 @media(max-width:600px){
-  .vjs-hero-chyron { padding:10px 14px; }
-  .vjs-hero-chyron-type, .vjs-hero-chyron-artist { display:none; }
-  .vjs-hero-chyron-project { display:none; }
+  .vjs-hero-chyron { padding:8px 14px; gap:6px; }
+  .vjs-hero-chyron-left { flex:1 1 100%; }
+  .vjs-hero-chyron-type { display:none; }
+  .vjs-hero-chyron-right { flex:1 1 100%; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+  .vjs-hero-chyron-artist { flex:1 1 100%; white-space:normal; }
 }
 
 /* Sidebar */
@@ -229,7 +386,7 @@ meta_description: "VJs TV is the global broadcast network for VJ culture. Watch 
 }
 .vjs-hero-sidebar-hdr {
   font-family:'Barlow Condensed',sans-serif; font-size:0.58rem; font-weight:700;
-  letter-spacing:0.18em; text-transform:uppercase; color:#333;
+  letter-spacing:0.18em; text-transform:uppercase; color:#b8b8d8;
   padding:12px 14px 10px; border-bottom:1px solid #111;
   flex-shrink:0;
 }
@@ -254,7 +411,7 @@ meta_description: "VJs TV is the global broadcast network for VJ culture. Watch 
 .vjs-hero-card-info { padding:8px 10px; min-width:0; }
 .vjs-hero-card-cat {
   font-family:'Barlow Condensed',sans-serif; font-size:0.52rem; font-weight:700;
-  letter-spacing:0.13em; text-transform:uppercase; color:#444; margin-bottom:3px;
+  letter-spacing:0.13em; text-transform:uppercase; color:#b8b8d8; margin-bottom:3px;
 }
 .vjs-hero-card.active .vjs-hero-card-cat { color:var(--vjs-cyan); }
 .vjs-hero-card-title {
@@ -266,19 +423,30 @@ meta_description: "VJs TV is the global broadcast network for VJ culture. Watch 
 .vjs-hero-card.active .vjs-hero-card-title { color:#fff; }
 .vjs-hero-card-artist {
   font-family:'Barlow Condensed',sans-serif; font-size:0.65rem;
-  color:#333; margin-top:2px;
+  color:#b8b8d8; margin-top:2px;
 }
 </style>
 
 <section class="vjs-hero-wrap">
   <h2 style="position:absolute; left:-9999px; width:1px; height:1px; overflow:hidden;">Global broadcast network for VJ culture</h2>
 
-  <!-- MAIN PLAYER — clean, no overlay -->
+  <!-- MAIN PLAYER — only projects with a documented Vimeo ID are embedded -->
   <div class="vjs-hero-player" id="hero-player">
-    <iframe id="hero-iframe"
-      src="https://player.vimeo.com/video/49960413?autoplay=0&title=0&byline=0&portrait=0&color=9d00ff"
-      allow="autoplay; fullscreen; picture-in-picture" allowfullscreen>
-    </iframe>
+    <div class="vw-hero-poster" id="hero-poster" aria-hidden="true">
+      <span>Featured project</span>
+      <strong id="hero-poster-title">Loading video…</strong>
+    </div>
+    <iframe id="hero-iframe" title="Featured project video (Vimeo)"
+      allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>
+    <noscript><iframe title="Featured project video (Vimeo)" src="https://player.vimeo.com/video/49960413?autoplay=0&title=0&byline=0&portrait=0&color=9d00ff" allow="fullscreen; picture-in-picture" allowfullscreen></iframe></noscript>
+    <div class="vw-fail" id="hero-fail" role="status" hidden>
+      <strong>The Vimeo player did not load</strong>
+      <span id="hero-fail-msg">Vimeo may be blocked on this network, or the video is unavailable.</span>
+      <div class="vw-fail-actions">
+        <button type="button" class="ev-btn ev-btn--primary" id="hero-retry">Retry</button>
+        <a class="ev-btn" id="hero-fail-open" href="https://vimeo.com/" target="_blank" rel="noopener">Open on Vimeo ↗</a>
+      </div>
+    </div>
   </div>
 
   <!-- SIDEBAR QUEUE — built dynamically from full project pool -->
@@ -288,21 +456,38 @@ meta_description: "VJs TV is the global broadcast network for VJ culture. Watch 
 </section>
 
 <script>
-/* ── Full project pool (all projects with a Vimeo ID, baked in at build time) ── */
+/* ── Project pool: only projects with a non-empty vimeo_id (documented video).
+      `where_exp: p.vimeo_id` let vimeo_id: "" through (Catmac), which produced
+      an empty embed and a vimeo.com link with no video ID. ── */
 var VJS_PROJECT_POOL = [
-  {% assign pool = site.projects | where_exp: "p", "p.vimeo_id" %}
-  {% for p in pool %}
-  {
-    id:     "{{ p.vimeo_id }}",
-    title:  {{ p.title | jsonify }},
-    short:  {{ p.title | truncate: 22 | jsonify }},
-    artist: {{ p.artist | default: "" | jsonify }},
-    loc:    {{ p.location | default: "" | jsonify }},
-    type:   {{ p.project_type | default: "Visual Art" | jsonify }},
-    href:   {{ p.url | jsonify }}
-  }{% unless forloop.last %},{% endunless %}
-  {% endfor %}
+  {%- assign _pool_first = true -%}
+  {%- for p in site.projects -%}
+  {%- assign _vid = p.vimeo_id | append: "" | strip -%}
+  {%- if _vid != "" -%}
+  {%- assign _artist = site.vjs | where: "title", p.artist | first -%}
+  {% unless _pool_first %},{% endunless %}{
+    id:      {{ _vid | jsonify }},
+    title:   {{ p.title | jsonify }},
+    short:   {{ p.title | truncate: 22 | jsonify }},
+    artist:  {{ p.artist | default: "" | jsonify }},
+    loc:     {{ p.location | default: "" | jsonify }},
+    type:    {{ p.project_type | default: "Visual Art" | jsonify }},
+    href:    {{ p.url | jsonify }},
+    channel: {% if _artist and _artist.social and _artist.social.vimeo %}{{ _artist.social.vimeo | jsonify }}{% else %}""{% endif %}
+  }
+  {%- assign _pool_first = false -%}
+  {%- endif -%}
+  {%- endfor %}
 ];
+
+function vjsEsc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+/* Vimeo link: a specific video only when its ID is documented; otherwise the
+   artist's Vimeo channel from _vjs/<artist>.md social.vimeo; otherwise none. */
+function vjsVimeoHref(p) {
+  if (p.id && /^\d+$/.test(p.id)) return 'https://vimeo.com/' + p.id;
+  return p.channel || '';
+}
 
 /* ── Fisher-Yates shuffle → pick 8 → build cards ── */
 (function(){
@@ -316,16 +501,10 @@ var VJS_PROJECT_POOL = [
 
   picks.forEach(function(p, idx) {
     var btn = document.createElement('button');
+    btn.type = 'button';
     btn.className = 'vjs-hero-card' + (idx === 0 ? ' active' : '');
-    btn.dataset.id     = p.id;
-    btn.dataset.title  = p.title;
-    btn.dataset.artist = p.artist;
-    btn.dataset.loc    = p.loc;
-    btn.dataset.type   = p.type;
-    btn.dataset.href   = p.href;
-    btn.setAttribute('onclick', 'heroPlay(this)');
-
-    /* Shorten type label for the category badge */
+    btn.setAttribute('aria-pressed', idx === 0 ? 'true' : 'false');
+    btn.dataset.idx = idx;
     var cat = p.type.replace(/Projection Mapping/i,'Proj. Mapping')
                     .replace(/Interactive /i,'')
                     .replace(/Installation/i,'Install.')
@@ -333,24 +512,18 @@ var VJS_PROJECT_POOL = [
                     .replace(/ Art$/i,'')
                     .trim();
     if (cat.length > 18) cat = cat.substring(0, 18) + '…';
-
     btn.innerHTML =
       '<div class="vjs-hero-card-thumb" style="background:#111;"></div>' +
       '<div class="vjs-hero-card-info">' +
-        '<div class="vjs-hero-card-cat">' + cat + '</div>' +
-        '<div class="vjs-hero-card-title">' + p.short + '</div>' +
-        '<div class="vjs-hero-card-artist">' + p.artist + '</div>' +
+        '<div class="vjs-hero-card-cat">' + vjsEsc(cat) + '</div>' +
+        '<div class="vjs-hero-card-title">' + vjsEsc(p.short) + '</div>' +
+        '<div class="vjs-hero-card-artist">' + vjsEsc(p.artist) + '</div>' +
       '</div>';
-
+    btn.addEventListener('click', function () { heroPlay(p, btn, true); });
     sidebar.appendChild(btn);
-  });
 
-  /* Load Vimeo thumbnails for the 8 picked cards */
-  sidebar.querySelectorAll('.vjs-hero-card[data-id]').forEach(function(card) {
-    var id = card.dataset.id;
-    var thumb = card.querySelector('.vjs-hero-card-thumb');
-    if (!thumb) return;
-    fetch('https://vimeo.com/api/oembed.json?url=https://vimeo.com/' + id + '&width=200')
+    var thumb = btn.querySelector('.vjs-hero-card-thumb');
+    fetch('https://vimeo.com/api/oembed.json?url=https://vimeo.com/' + p.id + '&width=200')
       .then(function(r){ return r.json(); })
       .then(function(d){
         if (d.thumbnail_url) {
@@ -368,49 +541,107 @@ var VJS_PROJECT_POOL = [
 <!-- CHYRON BAR — title lives here, below the full video frame -->
 <div class="vjs-hero-chyron" id="hero-chyron">
   <div class="vjs-hero-chyron-left">
-    <span class="vjs-hero-chyron-tag">&#9679; Featured</span>
+    <span class="vjs-hero-chyron-tag">Featured</span>
     <span class="vjs-hero-chyron-type" id="hero-tag-type">Architectural Projection</span>
     <span class="vjs-hero-chyron-title" id="hero-title">Sagrada Familia: Ode à la Vie</span>
   </div>
   <div class="vjs-hero-chyron-right">
     <span class="vjs-hero-chyron-artist" id="hero-artist">Moment Factory · Barcelona</span>
-    <a class="vjs-hero-chyron-vimeo" id="hero-vimeo-link" href="https://vimeo.com/49960413" target="_blank" rel="noopener">Vimeo</a>
-    <a class="vjs-hero-chyron-project" id="hero-project-link" href="/projects">Project →</a>
+    <a class="vjs-hero-chyron-vimeo" id="hero-vimeo-link" href="https://vimeo.com/49960413" target="_blank" rel="noopener">Watch on Vimeo ↗</a>
+    <a class="vjs-hero-chyron-project" id="hero-project-link" href="/projects/sagrada-familia-ode.html">Project →</a>
   </div>
 </div>
 
 <script>
+var vjsHeroCurrent = null, vjsHeroTimer = null, vjsHeroReady = false;
+
+function vjsReducedMotion() {
+  return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
+
+function heroLoad(p, autoplay) {
+  var iframe = document.getElementById('hero-iframe');
+  if (vjsReducedMotion()) autoplay = false;
+  document.getElementById('hero-poster-title').textContent = p.title;
+  iframe.hidden = false;
+  heroIframeFocusable(true);
+  iframe.onload = function () {
+    /* player.js handshake: the embed answers "ping" with {"event":"ready"} */
+    try { iframe.contentWindow.postMessage(JSON.stringify({ method: 'ping' }), 'https://player.vimeo.com'); } catch (e) {}
+  };
+  document.getElementById('hero-fail').hidden = true;
+  vjsHeroReady = false;
+  clearTimeout(vjsHeroTimer);
+  iframe.src = 'https://player.vimeo.com/video/' + p.id + '?autoplay=' + (autoplay ? 1 : 0) +
+               '&title=0&byline=0&portrait=0&color=9d00ff&muted=' + (autoplay ? 1 : 0);
+  /* Vimeo posts {"event":"ready"} to the parent when the player boots. */
+  vjsHeroTimer = setTimeout(function () { if (!vjsHeroReady) heroFail(p, 'timeout'); }, 15000);
+}
+
+function heroIframeFocusable(on) {
+  var iframe = document.getElementById('hero-iframe');
+  iframe.inert = !on;
+  if (on) { iframe.removeAttribute('inert'); iframe.removeAttribute('tabindex'); iframe.removeAttribute('aria-hidden'); }
+  else { iframe.setAttribute('inert', ''); iframe.setAttribute('tabindex', '-1'); iframe.setAttribute('aria-hidden', 'true'); }
+}
+
+function heroFail(p, reason) {
+  var open = document.getElementById('hero-fail-open');
+  var href = vjsVimeoHref(p);
+  open.hidden = !href;
+  if (href) open.href = href;
+  document.getElementById('hero-fail').hidden = false;
+  /* Nothing focusable may sit under the failure panel (WCAG 2.4.11).
+     Explicit error: stop the player. Timeout: keep it loading (it may just
+     be slow) but out of the focus order; a late 'ready' restores it. */
+  var iframe = document.getElementById('hero-iframe');
+  if (reason === 'error') {
+    iframe.hidden = true;
+    iframe.removeAttribute('src');
+  } else {
+    heroIframeFocusable(false);
+  }
+}
+
+window.addEventListener('message', function (e) {
+  if (!/^https:\/\/player\.vimeo\.com$/.test(e.origin)) return;
+  var d = e.data;
+  if (typeof d === 'string') { try { d = JSON.parse(d); } catch (err) { return; } }
+  if (!d || !d.event) return;
+  if (d.event === 'ready') {
+    vjsHeroReady = true; clearTimeout(vjsHeroTimer);
+    document.getElementById('hero-fail').hidden = true;
+    heroIframeFocusable(true);   // late 'ready' after the timeout recovers the player
+  }
+  if (d.event === 'error') { heroFail(vjsHeroCurrent || {}, 'error'); }
+});
+
+function heroPlay(p, card, autoplay) {
+  vjsHeroCurrent = p;
+  heroLoad(p, autoplay);
+  document.getElementById('hero-title').textContent    = p.title;
+  document.getElementById('hero-artist').textContent   = p.artist + (p.loc ? ' · ' + p.loc.split(',')[0] : '');
+  document.getElementById('hero-tag-type').textContent = p.type;
+  var vl = document.getElementById('hero-vimeo-link'), href = vjsVimeoHref(p);
+  vl.hidden = !href;
+  if (href) {
+    vl.href = href;
+    vl.textContent = /^https:\/\/vimeo\.com\/\d+$/.test(href) ? 'Watch on Vimeo ↗' : 'Artist on Vimeo ↗';
+  }
+  document.getElementById('hero-project-link').href = p.href;
+  document.querySelectorAll('.vjs-hero-card').forEach(function(c){ c.classList.remove('active'); c.setAttribute('aria-pressed', 'false'); });
+  if (card) { card.classList.add('active'); card.setAttribute('aria-pressed', 'true'); }
+}
+
+document.getElementById('hero-retry').addEventListener('click', function () {
+  if (vjsHeroCurrent) heroLoad(vjsHeroCurrent, true);
+});
+
 (function(){
   var first = window._vjsFirstPick;
   if (!first) return;
-  document.getElementById('hero-iframe').src =
-    'https://player.vimeo.com/video/' + first.id + '?autoplay=0&title=0&byline=0&portrait=0&color=9d00ff';
-  document.getElementById('hero-title').textContent    = first.title;
-  document.getElementById('hero-artist').textContent   = first.artist + (first.loc ? ' · ' + first.loc.split(',')[0] : '');
-  document.getElementById('hero-tag-type').textContent = first.type;
-  document.getElementById('hero-vimeo-link').href      = 'https://vimeo.com/' + first.id;
-  document.getElementById('hero-project-link').href    = first.href;
+  heroPlay(first, document.querySelector('.vjs-hero-card'), false);
 })();
-
-function heroPlay(card) {
-  var id    = card.dataset.id;
-  var title = card.dataset.title;
-  var artist= card.dataset.artist;
-  var loc   = card.dataset.loc;
-  var type  = card.dataset.type;
-  var href  = card.dataset.href;
-
-  document.getElementById('hero-iframe').src =
-    'https://player.vimeo.com/video/' + id + '?autoplay=1&title=0&byline=0&portrait=0&color=9d00ff';
-  document.getElementById('hero-title').textContent    = title;
-  document.getElementById('hero-artist').textContent   = artist + (loc ? ' · ' + loc.split(',')[0] : '');
-  document.getElementById('hero-tag-type').textContent = type;
-  document.getElementById('hero-vimeo-link').href      = 'https://vimeo.com/' + id;
-  document.getElementById('hero-project-link').href    = href;
-
-  document.querySelectorAll('.vjs-hero-card').forEach(function(c){ c.classList.remove('active'); });
-  card.classList.add('active');
-}
 </script>
 
 <!-- SPONSOR TICKER — informational only; partner CTAs live on /partners/ -->
@@ -449,13 +680,16 @@ function heroPlay(card) {
 </section>
 
 <!-- STATS -->
-<div class="vjs-stats-bar vjs-reveal">
-  <a href="/artists" class="vjs-stat-item vjs-stat-link"><div class="vjs-stat-number" id="stat-artists">0</div><div class="vjs-stat-label">Artists</div></a>
-  <a href="/projects" class="vjs-stat-item vjs-stat-link"><div class="vjs-stat-number" id="stat-projects">0</div><div class="vjs-stat-label">Projects</div></a>
-  <a href="/events" class="vjs-stat-item vjs-stat-link"><div class="vjs-stat-number" id="stat-events">0</div><div class="vjs-stat-label">Events</div></a>
-  <a href="/studios" class="vjs-stat-item vjs-stat-link"><div class="vjs-stat-number" id="stat-studios">0</div><div class="vjs-stat-label">Studios</div></a>
-  <a href="/sponsors" class="vjs-stat-item vjs-stat-link"><div class="vjs-stat-number" id="stat-sponsors">0</div><div class="vjs-stat-label">Partners</div></a>
-  <a href="/countries" class="vjs-stat-item vjs-stat-link"><div class="vjs-stat-number" id="stat-countries">24</div><div class="vjs-stat-label">Countries</div></a>
+<div class="vjs-stats-bar vjs-reveal" aria-label="What is listed on VJs TV">
+  <a href="/artists" class="vjs-stat-item vjs-stat-link"><div class="vjs-stat-number" id="stat-artists">{{ site.vjs | size }}</div><div class="vjs-stat-label">Artist profiles</div></a>
+  <a href="/projects" class="vjs-stat-item vjs-stat-link"><div class="vjs-stat-number" id="stat-projects">{{ site.projects | size }}</div><div class="vjs-stat-label">Projects</div></a>
+  <a href="/events" class="vjs-stat-item vjs-stat-link"><div class="vjs-stat-number" id="stat-events">{{ site.events | size }}</div><div class="vjs-stat-label">Events listed</div></a>
+  <a href="/studios" class="vjs-stat-item vjs-stat-link"><div class="vjs-stat-number" id="stat-studios">{{ site.studios | size }}</div><div class="vjs-stat-label">Studios</div></a>
+  {%- assign _sponsor_count = site.sponsors | size -%}
+  {%- if _sponsor_count > 0 %}
+  <a href="/sponsors" class="vjs-stat-item vjs-stat-link"><div class="vjs-stat-number" id="stat-sponsors">{{ _sponsor_count }}</div><div class="vjs-stat-label">Partner listings</div></a>
+  {%- endif %}
+  <a href="/countries/" class="vjs-stat-item vjs-stat-link"><div class="vjs-stat-number" id="stat-countries">{{ vjs_artist_country_count }}</div><div class="vjs-stat-label">Countries with a profiled artist</div></a>
 </div>
 
 <!-- ARTISTS — NTS GRID -->
@@ -631,60 +865,8 @@ function heroPlay(card) {
 {% include vjstv-footer.html %}
 
 <script>
-var vjsMuted = false;
-
-function vjsToggleMute() {
-  vjsMuted = !vjsMuted;
-  var btn = document.getElementById('vjs-mute-btn');
-  var icon = document.getElementById('vjs-vol-icon');
-  if (vjsMuted) {
-    icon.innerHTML = '<path d="M3 9v6h4l5 5V4L7 9H3Z"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/>';
-    btn.style.color = 'rgba(255,0,170,0.7)';
-    btn.title = 'Unmute';
-  } else {
-    icon.innerHTML = '<path d="M3 9v6h4l5 5V4L7 9H3Z"/><path d="M16 5c2 2 2 6 0 8M19 2c3 3 3 9 0 12"/>';
-    btn.style.color = '';
-    btn.title = 'Mute';
-  }
-}
-
-function vjsToggleSchedule() {
-  var panel = document.getElementById('vjs-schedule-panel');
-  var btn = document.getElementById('vjs-schedule-btn');
-  var open = panel.classList.toggle('open');
-  panel.setAttribute('aria-hidden', open ? 'false' : 'true');
-  btn.classList.toggle('active', open);
-  if (open) {
-    document.addEventListener('click', vjsScheduleOutside, true);
-  } else {
-    document.removeEventListener('click', vjsScheduleOutside, true);
-  }
-}
-
-function vjsScheduleOutside(e) {
-  var panel = document.getElementById('vjs-schedule-panel');
-  var btn = document.getElementById('vjs-schedule-btn');
-  if (!panel.contains(e.target) && e.target !== btn && !btn.contains(e.target)) {
-    panel.classList.remove('open');
-    panel.setAttribute('aria-hidden', 'true');
-    btn.classList.remove('active');
-    document.removeEventListener('click', vjsScheduleOutside, true);
-  }
-}
-
 (function() {
-  {% assign _countries = "" %}{% for a in site.vjs %}{% if a.location %}{% assign _c = a.location | split: ", " | last | strip %}{% unless _countries contains _c %}{% assign _countries = _countries | append: _c | append: "|" %}{% endunless %}{% endif %}{% endfor %}{% for p in site.projects %}{% if p.location %}{% assign _c = p.location | split: ", " | last | strip %}{% unless _countries contains _c %}{% assign _countries = _countries | append: _c | append: "|" %}{% endunless %}{% endif %}{% endfor %}{% for e in site.events %}{% if e.location %}{% assign _c = e.location | split: ", " | last | strip %}{% unless _countries contains _c %}{% assign _countries = _countries | append: _c | append: "|" %}{% endunless %}{% endif %}{% endfor %}{% for s in site.studios %}{% if s.location %}{% assign _c = s.location | split: ", " | last | strip %}{% unless _countries contains _c %}{% assign _countries = _countries | append: _c | append: "|" %}{% endunless %}{% endif %}{% endfor %}{% assign _country_arr = _countries | split: "|" %}
-  var statsTargets = { 'stat-artists': {{ site.vjs | size }}, 'stat-projects': {{ site.projects | size }}, 'stat-events': {{ site.events | size }}, 'stat-studios': {{ site.studios | size | default: 0 }}, 'stat-sponsors': {{ site.sponsors | size | default: 0 }}, 'stat-countries': {{ _country_arr | size }} };
-  var started = false;
-  function startCounters() {
-    if(started) return; started=true;
-    Object.keys(statsTargets).forEach(function(id) {
-      var el=document.getElementById(id), t=statsTargets[id], n=0, s=Math.max(1,Math.ceil(t/40));
-      var tmr=setInterval(function(){n=Math.min(n+s,t); el.textContent=n; if(n>=t)clearInterval(tmr);},35);
-    });
-  }
-  var so = new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting)startCounters();});},{threshold:.3});
-  var sb = document.querySelector('.vjs-stats-bar'); if(sb) so.observe(sb);
+
 
   var ro = new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('is-visible');ro.unobserve(e.target);}});},{threshold:.1});
   document.querySelectorAll('.vjs-reveal').forEach(function(el){ro.observe(el);});

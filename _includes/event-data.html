@@ -1,0 +1,12 @@
+{%- comment -%}
+  Emits every event as plain data for assets/js/vjs-event-state.js.
+  Include once per page, before scripts that read window.VJS_EVENTS.
+{%- endcomment -%}
+<script>
+window.VJS_EVENTS = [
+{%- for e in site.events -%}
+{"title":{{ e.title | jsonify }},"url":{{ e.url | jsonify }},"date":{{ e.date | date: "%Y-%m-%d" | jsonify }},"end_date":{% if e.end_date %}{{ e.end_date | date: "%Y-%m-%d" | jsonify }}{% else %}null{% endif %},"timezone":{{ e.timezone | default: "" | jsonify }},"start_time":{{ e.start_time | default: "" | jsonify }},"end_time":{{ e.end_time | default: "" | jsonify }},"sessions":{% if e.sessions %}[{% for s in e.sessions %}{"date":{{ s.date | date: "%Y-%m-%d" | jsonify }},"end_date":{{ s.end_date | default: s.date | date: "%Y-%m-%d" | jsonify }}}{% unless forloop.last %},{% endunless %}{% endfor %}]{% else %}null{% endif %},"time":{{ e.time | default: "" | jsonify }},"event_type":{{ e.event_type | default: "" | jsonify }},"location":{{ e.location | default: "" | jsonify }},"artists":{{ e.artists | default: "" | jsonify }},"website":{{ e.website | default: "" | jsonify }},"stream_status":{{ e.stream_status | default: "" | jsonify }},"replay_url":{{ e.replay_url | default: "" | jsonify }}}{% unless forloop.last %},{% endunless %}
+{%- endfor -%}
+];
+</script>
+<script src="{{ '/assets/js/vjs-event-state.js' | relative_url }}"></script>

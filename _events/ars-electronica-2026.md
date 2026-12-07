@@ -3,6 +3,8 @@ layout: vjs-detail
 title: "Ars Electronica 2026"
 name: "ars-electronica-2026"
 date: 2026-09-09
+end_date: 2026-09-13
+timezone: "Europe/Vienna"
 time: "All Day"
 location: "Linz, Austria"
 event_type: "Festival"

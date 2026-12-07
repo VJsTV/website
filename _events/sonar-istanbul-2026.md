@@ -3,6 +3,8 @@ layout: vjs-detail
 title: "Sónar Istanbul 2026"
 name: "sonar-istanbul-2026"
 date: 2026-04-10
+end_date: 2026-04-11
+timezone: "Europe/Istanbul"
 time: "All Day"
 location: "Istanbul, Turkey"
 event_type: "Festival"

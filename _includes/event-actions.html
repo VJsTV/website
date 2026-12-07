@@ -1,0 +1,37 @@
+{%- comment -%}
+  Event detail sidebar actions. Replaces the generic "Visit Website" button
+  for events so a stream event whose "website" is our own /live page does
+  not loop back to /live. Replay state comes from replay_url only.
+{%- endcomment -%}
+{%- assign _web = page.website | default: "" | strip -%}
+{%- assign _web_norm = _web | remove: "https://" | remove: "http://" | remove: "www." -%}
+{%- assign _self_live = false -%}
+{%- if _web_norm == "vjstv.com/live" or _web_norm == "vjstv.com/live/" or _web == "/live" or _web == "/live/" -%}{%- assign _self_live = true -%}{%- endif -%}
+{%- assign _is_stream = false -%}
+{%- if page.event_type == "Live Stream" -%}{%- assign _is_stream = true -%}{%- endif -%}
+
+{% if _is_stream %}
+<div class="vjs-sidebar-card" id="event-watch-card">
+  <h2 class="vjs-sidebar-card-heading">Broadcast</h2>
+  {% if page.replay_url %}
+  <p class="ev-replay ev-replay--available" style="margin:0 0 10px;"><a href="{{ page.replay_url }}" target="_blank" rel="noopener">Replay available ↗</a></p>
+  {% else %}
+  <p class="ev-replay" style="margin:0 0 10px;">No replay published</p>
+  {% endif %}
+  <a href="/live/" class="vjs-sidebar-btn ev-focus" id="event-live-link" hidden>Watch on VJs TV Live</a>
+</div>
+<script>
+(function () {
+  var S = window.VJSEventState, ev = window.VJS_PAGE_EVENT;
+  if (!S || !ev) return;
+  var st = S.classify(ev, new Date()).state;
+  if (st === 'scheduled' || st === 'running' || st === 'live') {
+    document.getElementById('event-live-link').hidden = false;
+  }
+})();
+</script>
+{% endif %}
+
+{% if _web != "" and _self_live == false %}
+<a href="{{ _web }}" target="_blank" rel="noopener" class="vjs-sidebar-btn">Official Website &#8599;</a>
+{% endif %}

@@ -3,6 +3,7 @@ layout: vjs-detail
 title: "VJs TV Live Session 003"
 name: "vjstv-live-003"
 date: 2026-04-20
+timezone: "Europe/Amsterdam"
 time: "21:00 CET"
 location: "Online / Amsterdam"
 event_type: "Live Stream"

@@ -4,6 +4,7 @@ title: "Sapporo International Art Festival 2027"
 name: "sapporo-international-art-festival-2027"
 date: 2027-01-16
 end_date: 2027-02-21
+timezone: "Asia/Tokyo"
 location: "Sapporo, Japan"
 event_type: "Festival"
 artists:

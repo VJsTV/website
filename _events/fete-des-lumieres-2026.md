@@ -3,6 +3,8 @@ layout: vjs-detail
 title: "Fête des Lumières Lyon 2026"
 name: "fete-des-lumieres-2026"
 date: 2026-12-05
+end_date: 2026-12-08
+timezone: "Europe/Paris"
 time: "Evening"
 location: "Lyon, France"
 event_type: "Festival"

@@ -2,392 +2,339 @@
 layout: default
 title: "Events - VJs TV"
 meta_title: "Events & Performances - VJs TV"
-meta_description: "VJs TV live sessions, festival visuals, and brand activations. See upcoming and past events."
+meta_description: "VJs TV live sessions, festival visuals, and brand activations. See running, upcoming and past events."
 ---
 
 {% include layouts/nav/nav-3.html default_logo="white" %}
+<link rel="stylesheet" href="{{ '/assets/css/events-watch.css' | relative_url }}">
 
 <style>
-.vjs-events-count {
-  font-family:'Barlow Condensed',sans-serif; font-size:0.65rem; font-weight:700;
-  letter-spacing:0.18em; text-transform:uppercase; color:#333;
-  margin-bottom:20px; display:flex; align-items:center; gap:1rem;
+.ev-page-header { padding: 96px 0 20px; background: #000; border-bottom: 1px solid #222238; }
+.ev-page-header h1 { font-size: clamp(2rem, 5vw, 3.5rem); margin: 0 0 6px; }
+.ev-page-header p {
+  font-family: 'Barlow Condensed', sans-serif; font-size: 1.05rem; color: #c9c9e6;
+  max-width: 700px; margin: 0;
 }
-.vjs-events-count strong { color:var(--vjs-ultraviolet); }
-.vjs-event-search-wrap {
-  position:relative; flex:1; min-width:160px; max-width:260px;
-}
-.vjs-event-search-wrap svg {
-  position:absolute; left:10px; top:50%; transform:translateY(-50%);
-  color:var(--vjs-text-muted); pointer-events:none;
-}
-.vjs-event-search {
-  width:100%; padding:7px 10px 7px 32px;
-  background:var(--vjs-card-bg); border:1px solid var(--vjs-border);
-  color:var(--vjs-text-primary); font-family:'Barlow Condensed',sans-serif;
-  font-size:0.8rem; letter-spacing:0.05em; outline:none; border-radius:0;
-  box-sizing:border-box;
-}
-.vjs-event-search:focus { border-color:var(--vjs-ultraviolet); }
-.vjs-event-search::placeholder { color:var(--vjs-text-muted); }
-.vjs-section-divider {
-  display:flex; align-items:center; gap:1rem; margin-bottom:2rem;
-}
-.vjs-section-divider-label {
-  font-family:'Orbitron',sans-serif; font-size:0.75rem;
-  letter-spacing:0.15em; text-transform:uppercase;
-}
-.vjs-section-divider-line {
-  flex:1; height:1px; background:var(--vjs-border);
-}
-.vjs-section-divider-count {
-  font-family:'Orbitron',sans-serif; font-size:0.65rem;
-  color:var(--vjs-text-muted);
+.ev-section { padding: 20px 0 60px; background: #050505; }
+@media (max-width: 600px) {
+  .ev-page-header { padding: 76px 0 12px; }
+  .ev-page-header p { font-size: 0.95rem; }
+  .ev-section { padding-top: 12px; }
 }
 </style>
 
-<div class="vjs-page-header">
+<div class="ev-page-header">
   <div class="container">
-    <h1 class="vjs-section-title" style="font-size:clamp(2rem,5vw,3.5rem);">Events</h1>
-    <div class="vjs-accent-line"></div>
-    <h2 style="font-family:'Barlow Condensed',sans-serif; font-size:1.05rem; font-weight:400; color:var(--vjs-text-muted); max-width:700px; margin:0;">Live sessions, festival visuals, and global performances — real-time VJ sets, projection-mapped spectacles, and groundbreaking AV performances worldwide.</h2>
+    <h1 class="vjs-section-title">Events</h1>
+    <p>Festivals, live sessions and AV performances — what is running now, what is coming up, and the archive.</p>
   </div>
 </div>
 
-<section class="vjs-section">
+{%- comment -%} Build-time grouping uses the build date; JS regroups on load in each event's timezone. {%- endcomment -%}
+{% assign today_n = site.time | date: "%Y%m%d" | plus: 0 %}
+{% assign sorted_events = site.events | sort: "date" %}
+
+{%- comment -%} Filter option lists (only values that occur, so no option has zero matches) {%- endcomment -%}
+{% assign type_list = "" %}{% assign country_list = "" %}{% assign city_list = "" %}{% assign artist_list = "" %}{% assign studio_list = "" %}
+{% for event in site.events %}
+  {% assign t = event.event_type | default: "" %}
+  {% if t != "" %}{% unless type_list contains t %}{% assign type_list = type_list | append: t | append: "||" %}{% endunless %}{% endif %}
+  {% assign loc_parts = event.location | split: ", " %}
+  {% assign ctry = loc_parts | last | default: "" | strip %}
+  {% if ctry != "" %}{% unless country_list contains ctry %}{% assign country_list = country_list | append: ctry | append: "||" %}{% endunless %}{% endif %}
+  {% assign city = loc_parts | first | default: "" | strip %}
+  {% if city != "" and loc_parts.size > 1 %}{% unless city_list contains city %}{% assign city_list = city_list | append: city | append: "||" %}{% endunless %}{% endif %}
+  {% for a in event.artists %}{% if a != "" %}{% unless artist_list contains a %}{% assign artist_list = artist_list | append: a | append: "||" %}{% endunless %}{% endif %}{% endfor %}
+  {% for s in event.studios %}{% if s != "" %}{% unless studio_list contains s %}{% assign studio_list = studio_list | append: s | append: "||" %}{% endunless %}{% endif %}{% endfor %}
+{% endfor %}
+{% assign type_arr = type_list | split: "||" | sort %}
+{% assign country_arr = country_list | split: "||" | sort %}
+{% assign city_arr = city_list | split: "||" | sort %}
+{% assign artist_arr = artist_list | split: "||" | sort %}
+{% assign studio_arr = studio_list | split: "||" | sort %}
+
+<section class="ev-section">
   <div class="container">
 
-    <!-- FILTER BAR -->
-    <div class="vjs-filter-dropdowns vjs-filter-dropdowns--wrap">
-
-      <button class="vjs-filter-reset" onclick="resetEventFilters()">Reset</button>
-
-      <!-- Search -->
-      <div class="vjs-filter-group">
-        <span class="vjs-filter-drop-label">Search</span>
-        <div class="vjs-event-search-wrap">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-          <input type="text" class="vjs-event-search" id="event-search" placeholder="Event name…" oninput="applyEventFilters()">
-        </div>
+    <form class="ev-filters" role="search" aria-label="Filter events" onsubmit="return false;">
+      <div class="ev-field ev-field--search">
+        <label for="event-search">Search</label>
+        <input type="search" class="ev-input" id="event-search" placeholder="Event, city or country" autocomplete="off">
       </div>
-
-      <!-- Type -->
-      <div class="vjs-filter-group">
-        <span class="vjs-filter-drop-label">Type</span>
-        <select class="vjs-filter-select" id="type-select" onchange="applyEventFilters()">
-          <option value="all">All Types</option>
-          {% assign type_list = "" %}
-          {% for event in site.events %}
-            {% assign t = event.event_type | default: "" %}
-            {% if t != "" %}
-              {% unless type_list contains t %}
-                {% assign type_list = type_list | append: t | append: "||" %}
-              {% endunless %}
-            {% endif %}
-          {% endfor %}
-          {% assign type_arr = type_list | split: "||" | sort %}
-          {% for t in type_arr %}{% if t != "" %}
-          <option value="{{ t | downcase }}">{{ t }}</option>
-          {% endif %}{% endfor %}
-        </select>
-      </div>
-
-      <!-- Country -->
-      <div class="vjs-filter-group">
-        <span class="vjs-filter-drop-label">Country</span>
-        <select class="vjs-filter-select" id="country-select" onchange="applyEventFilters()">
-          <option value="all">All Countries</option>
-          {% assign country_list = "" %}
-          {% for event in site.events %}
-            {% assign loc_parts = event.location | split: ", " %}
-            {% assign ctry = loc_parts | last | default: "" %}
-            {% if ctry != "" %}
-              {% unless country_list contains ctry %}
-                {% assign country_list = country_list | append: ctry | append: "||" %}
-              {% endunless %}
-            {% endif %}
-          {% endfor %}
-          {% assign country_arr = country_list | split: "||" | sort %}
-          {% for c in country_arr %}{% if c != "" %}
-          <option value="{{ c | downcase }}">{{ c }}</option>
-          {% endif %}{% endfor %}
-        </select>
-      </div>
-
-      <!-- City -->
-      <div class="vjs-filter-group">
-        <span class="vjs-filter-drop-label">City</span>
-        <select class="vjs-filter-select" id="city-select" onchange="applyEventFilters()">
-          <option value="all">All Cities</option>
-          {% assign city_list = "" %}
-          {% for event in site.events %}
-            {% assign loc_parts = event.location | split: ", " %}
-            {% assign city = loc_parts | first | default: "" %}
-            {% if city != "" and loc_parts.size > 1 %}
-              {% unless city_list contains city %}
-                {% assign city_list = city_list | append: city | append: "||" %}
-              {% endunless %}
-            {% endif %}
-          {% endfor %}
-          {% assign city_arr = city_list | split: "||" | sort %}
-          {% for c in city_arr %}{% if c != "" %}
-          <option value="{{ c | downcase }}">{{ c }}</option>
-          {% endif %}{% endfor %}
-        </select>
-      </div>
-
-      <!-- Artists -->
-      <div class="vjs-filter-group">
-        <span class="vjs-filter-drop-label">Artist</span>
-        <select class="vjs-filter-select" id="artist-select" onchange="applyEventFilters()">
-          <option value="all">All Artists</option>
-          {% assign artist_list = "" %}
-          {% for event in site.events %}
-            {% for a in event.artists %}
-              {% if a != "" %}
-                {% unless artist_list contains a %}
-                  {% assign artist_list = artist_list | append: a | append: "||" %}
-                {% endunless %}
-              {% endif %}
-            {% endfor %}
-          {% endfor %}
-          {% assign artist_arr = artist_list | split: "||" | sort %}
-          {% for a in artist_arr %}{% if a != "" %}
-          <option value="{{ a | downcase }}">{{ a }}</option>
-          {% endif %}{% endfor %}
-        </select>
-      </div>
-
-      <!-- Studios -->
-      <div class="vjs-filter-group">
-        <span class="vjs-filter-drop-label">Studio</span>
-        <select class="vjs-filter-select" id="studio-select" onchange="applyEventFilters()">
-          <option value="all">All Studios</option>
-          {% assign studio_list = "" %}
-          {% for event in site.events %}
-            {% for s in event.studios %}
-              {% if s != "" %}
-                {% unless studio_list contains s %}
-                  {% assign studio_list = studio_list | append: s | append: "||" %}
-                {% endunless %}
-              {% endif %}
-            {% endfor %}
-          {% endfor %}
-          {% assign studio_arr = studio_list | split: "||" | sort %}
-          {% for s in studio_arr %}{% if s != "" %}
-          <option value="{{ s | downcase }}">{{ s }}</option>
-          {% endif %}{% endfor %}
-        </select>
-      </div>
-
-      <!-- Time -->
-      <div class="vjs-filter-group">
-        <span class="vjs-filter-drop-label">When</span>
-        <select class="vjs-filter-select" id="time-select" onchange="applyEventFilters()">
-          <option value="all">All Events</option>
+      <div class="ev-field ev-field--when">
+        <label for="time-select">When</label>
+        <select class="ev-select" id="time-select">
+          <option value="all">All events</option>
+          <option value="running">Running now</option>
           <option value="upcoming">Upcoming</option>
-          <option value="past">Past / Archive</option>
+          <option value="past">Past</option>
         </select>
       </div>
+      <button type="button" class="ev-btn" id="more-filters-btn" aria-expanded="false" aria-controls="more-filters">More filters</button>
+      <button type="button" class="ev-btn" id="reset-filters-btn" hidden>Reset</button>
+    </form>
 
-      <!-- Sort + Layout -->
-      <div class="vjs-filter-right">
-        <select class="vjs-filter-select" id="sort-select" onchange="applyEventFilters()" style="min-width:130px;">
-          <option value="date-desc">Newest First</option>
-          <option value="date-asc">Oldest First</option>
+    <div class="ev-more" id="more-filters" hidden>
+      {% if type_arr.size > 1 %}
+      <div class="ev-field">
+        <label for="type-select">Type</label>
+        <select class="ev-select" id="type-select" data-filter="type">
+          <option value="all">All types</option>
+          {% for t in type_arr %}{% if t != "" %}<option value="{{ t | downcase }}">{{ t }}</option>{% endif %}{% endfor %}
+        </select>
+      </div>
+      {% endif %}
+      {% if country_arr.size > 1 %}
+      <div class="ev-field">
+        <label for="country-select">Country</label>
+        <select class="ev-select" id="country-select" data-filter="country">
+          <option value="all">All countries</option>
+          {% for c in country_arr %}{% if c != "" %}<option value="{{ c | downcase }}">{{ c }}</option>{% endif %}{% endfor %}
+        </select>
+      </div>
+      {% endif %}
+      {% if city_arr.size > 1 %}
+      <div class="ev-field">
+        <label for="city-select">City</label>
+        <select class="ev-select" id="city-select" data-filter="city">
+          <option value="all">All cities</option>
+          {% for c in city_arr %}{% if c != "" %}<option value="{{ c | downcase }}">{{ c }}</option>{% endif %}{% endfor %}
+        </select>
+      </div>
+      {% endif %}
+      {% if artist_arr.size > 0 %}
+      <div class="ev-field">
+        <label for="artist-select">Artist</label>
+        <select class="ev-select" id="artist-select" data-filter="artists">
+          <option value="all">All artists</option>
+          {% for a in artist_arr %}{% if a != "" %}<option value="{{ a | downcase }}">{{ a }}</option>{% endif %}{% endfor %}
+        </select>
+      </div>
+      {% endif %}
+      {% if studio_arr.size > 0 %}
+      <div class="ev-field">
+        <label for="studio-select">Studio</label>
+        <select class="ev-select" id="studio-select" data-filter="studios">
+          <option value="all">All studios</option>
+          {% for s in studio_arr %}{% if s != "" %}<option value="{{ s | downcase }}">{{ s }}</option>{% endif %}{% endfor %}
+        </select>
+      </div>
+      {% endif %}
+      <div class="ev-field">
+        <label for="sort-select">Sort</label>
+        <select class="ev-select" id="sort-select">
+          <option value="date">By date</option>
           <option value="az">A → Z</option>
         </select>
-        <button class="vjs-layout-btn active" id="btn-grid-e" onclick="setEventLayout('grid')" title="Grid">
-          <svg width="13" height="13" viewBox="0 0 14 14" fill="currentColor"><rect x="0" y="0" width="6" height="6"/><rect x="8" y="0" width="6" height="6"/><rect x="0" y="8" width="6" height="6"/><rect x="8" y="8" width="6" height="6"/></svg> Grid
-        </button>
-        <button class="vjs-layout-btn" id="btn-list-e" onclick="setEventLayout('list')" title="List">
-          <svg width="13" height="13" viewBox="0 0 14 14" fill="currentColor"><rect x="0" y="0" width="4" height="4"/><rect x="6" y="1" width="8" height="2"/><rect x="0" y="5" width="4" height="4"/><rect x="6" y="6" width="8" height="2"/><rect x="0" y="10" width="4" height="4"/><rect x="6" y="11" width="8" height="2"/></svg> List
-        </button>
       </div>
-
+      <div class="ev-field">
+        <span class="ev-field-label" style="font-family:'Barlow Condensed',sans-serif; font-size:0.75rem; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:#c9c9e6;">Layout</span>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="ev-btn" id="btn-grid-e" aria-pressed="true">Grid</button>
+          <button type="button" class="ev-btn" id="btn-list-e" aria-pressed="false">List</button>
+        </div>
+      </div>
     </div>
 
-    <!-- RESULT COUNT -->
-    <div class="vjs-events-count" id="events-count">
-      <span><strong id="events-count-num">{{ site.events | size }}</strong> Events</span>
+    <p class="ev-count" id="events-count" aria-live="polite" aria-atomic="true">
+      <strong id="events-count-num">{{ site.events | size }}</strong> events
+    </p>
+
+    <div class="ev-empty" id="events-no-results" hidden>
+      <strong>No events match your filters</strong>
+      Try a different search, or clear the filters to see all {{ site.events | size }} events.
+      <div class="ev-empty-actions">
+        <button type="button" class="ev-btn ev-btn--primary" id="no-results-reset">Reset filters</button>
+      </div>
     </div>
 
-    <!-- UPCOMING SECTION -->
-    {% assign today_s = "now" | date: "%s" | plus: 0 %}
-    <div id="upcoming-section" style="margin-bottom:3.5rem;">
-      <div class="vjs-section-divider" id="upcoming-divider">
-        <span style="display:inline-flex; align-items:center; gap:0.5rem;">
-          <span style="width:8px; height:8px; background:var(--vjs-cyan); border-radius:50%; display:inline-block; animation:vjsPulse 1.5s infinite;"></span>
-          <span class="vjs-section-divider-label" style="color:var(--vjs-cyan);">Upcoming</span>
-        </span>
-        <span class="vjs-section-divider-line"></span>
-        <span class="vjs-section-divider-count" id="upcoming-count-label"></span>
+    <section class="ev-group" id="running-section" aria-labelledby="running-title">
+      <div class="ev-group-head">
+        <h2 class="ev-group-title ev-group-title--running" id="running-title">Running now</h2>
+        <span class="ev-group-line"></span>
+        <span class="ev-group-count" id="running-count"></span>
       </div>
-      <div class="vjs-grid vjs-grid-3" id="upcoming-grid">
-        {% assign upcoming_events = site.events | sort: "date" %}
-        {% for event in upcoming_events %}
-          {% assign event_ts = event.date | date: "%s" | plus: 0 %}
-          {% if event_ts >= today_s %}
-            {% assign loc_parts = event.location | split: ", " %}
-            {% assign ev_country = loc_parts | last | downcase %}
-            {% assign ev_city = loc_parts | first | downcase %}
-            <div class="vjs-event-item"
-                 data-upcoming="true"
-                 data-type="{{ event.event_type | downcase }}"
-                 data-country="{{ ev_country }}"
-                 data-city="{{ ev_city }}"
-                 data-location="{{ event.location | downcase }}"
-                 data-artists="{{ event.artists | join: '|' | downcase }}"
-                 data-studios="{{ event.studios | join: '|' | downcase }}"
-                 data-title="{{ event.title | downcase }}"
-                 data-date="{{ event.date | date: '%s' }}">
-              {% include cards/event-card.html event=event %}
-            </div>
-          {% endif %}
+      <div class="ev-grid" id="running-grid">
+        {% for event in sorted_events %}
+          {% assign s_n = event.date | date: "%Y%m%d" | plus: 0 %}
+          {% assign e_src = event.end_date | default: event.date %}
+          {% assign e_n = e_src | date: "%Y%m%d" | plus: 0 %}
+          {% if s_n <= today_n and e_n >= today_n %}{% include event-card-state.html event=event %}{% endif %}
         {% endfor %}
       </div>
-    </div>
+    </section>
 
-    <!-- PAST / ARCHIVE SECTION -->
-    <div id="past-section">
-      <div class="vjs-section-divider" id="past-divider">
-        <span class="vjs-section-divider-label" style="color:var(--vjs-text-muted);">Archive</span>
-        <span class="vjs-section-divider-line"></span>
-        <span class="vjs-section-divider-count" id="past-count-label"></span>
+    <section class="ev-group" id="upcoming-section" aria-labelledby="upcoming-title">
+      <div class="ev-group-head">
+        <h2 class="ev-group-title" id="upcoming-title">Upcoming</h2>
+        <span class="ev-group-line"></span>
+        <span class="ev-group-count" id="upcoming-count"></span>
       </div>
-      <div class="vjs-grid vjs-grid-3" id="past-grid">
-        {% assign past_events = site.events | sort: "date" | reverse %}
-        {% for event in past_events %}
-          {% assign event_ts = event.date | date: "%s" | plus: 0 %}
-          {% if event_ts < today_s %}
-            {% assign loc_parts = event.location | split: ", " %}
-            {% assign ev_country = loc_parts | last | downcase %}
-            {% assign ev_city = loc_parts | first | downcase %}
-            <div class="vjs-event-item"
-                 data-upcoming="false"
-                 data-type="{{ event.event_type | downcase }}"
-                 data-country="{{ ev_country }}"
-                 data-city="{{ ev_city }}"
-                 data-location="{{ event.location | downcase }}"
-                 data-artists="{{ event.artists | join: '|' | downcase }}"
-                 data-studios="{{ event.studios | join: '|' | downcase }}"
-                 data-title="{{ event.title | downcase }}"
-                 data-date="{{ event.date | date: '%s' }}">
-              {% include cards/event-card.html event=event %}
-            </div>
-          {% endif %}
+      <div class="ev-grid" id="upcoming-grid">
+        {% for event in sorted_events %}
+          {% assign s_n = event.date | date: "%Y%m%d" | plus: 0 %}
+          {% if s_n > today_n %}{% include event-card-state.html event=event %}{% endif %}
         {% endfor %}
       </div>
-    </div>
+      <div class="ev-empty" id="upcoming-empty" hidden>
+        <strong>No upcoming events published</strong>
+        Nothing new is on the calendar yet. Browse past events, or watch the 24/7 channels on VJs TV Live.
+        <div class="ev-empty-actions">
+          <a class="ev-btn" href="#past-section">Past events</a>
+          <a class="ev-btn" href="/live/#ch2">Loop Gallery</a>
+          <a class="ev-btn" href="/submit">Submit an event</a>
+        </div>
+      </div>
+    </section>
 
-    <!-- NO RESULTS -->
-    <div id="events-no-results" style="display:none; text-align:center; padding:4rem; color:var(--vjs-text-muted); font-family:'Barlow Condensed',sans-serif; font-size:1rem; letter-spacing:0.1em;">
-      No events match this filter. <a href="#" onclick="resetEventFilters(); return false;" style="color:var(--vjs-ultraviolet);">Reset filters</a>
-    </div>
+    <section class="ev-group" id="past-section" aria-labelledby="past-title">
+      <div class="ev-group-head">
+        <h2 class="ev-group-title" id="past-title" style="color:#c9c9e6;">Past</h2>
+        <span class="ev-group-line"></span>
+        <span class="ev-group-count" id="past-count"></span>
+      </div>
+      <div class="ev-grid" id="past-grid">
+        {% assign past_sorted = sorted_events | reverse %}
+        {% for event in past_sorted %}
+          {% assign e_src = event.end_date | default: event.date %}
+          {% assign e_n = e_src | date: "%Y%m%d" | plus: 0 %}
+          {% if e_n < today_n %}{% include event-card-state.html event=event %}{% endif %}
+        {% endfor %}
+      </div>
+    </section>
 
   </div>
 </section>
 
 {% include vjstv-footer.html %}
 
+<script src="{{ '/assets/js/vjs-event-state.js' | relative_url }}"></script>
 <script>
-function applyEventFilters() {
-  var search  = (document.getElementById('event-search').value || '').toLowerCase().trim();
-  var type    = document.getElementById('type-select').value;
-  var country = document.getElementById('country-select').value;
-  var city    = document.getElementById('city-select').value;
-  var artist  = document.getElementById('artist-select').value;
-  var studio  = document.getElementById('studio-select').value;
-  var time    = document.getElementById('time-select').value;
-  var sort    = document.getElementById('sort-select').value;
+(function () {
+  var S = window.VJSEventState;
+  var GROUPS = { running: 'running', live: 'running', scheduled: 'upcoming', ended: 'past', unknown: 'upcoming' };
+  var items = Array.prototype.slice.call(document.querySelectorAll('.ev-item'));
+  var $ = function (id) { return document.getElementById(id); };
+  var selects = Array.prototype.slice.call(document.querySelectorAll('#more-filters select[data-filter]'));
 
-  // Active state on selects
-  ['type-select','country-select','city-select','artist-select','studio-select','time-select'].forEach(function(id){
-    var el = document.getElementById(id);
-    el.classList.toggle('active', el.value !== 'all');
-  });
-  var searchEl = document.getElementById('event-search');
-  searchEl.style.borderColor = search ? 'var(--vjs-ultraviolet)' : '';
-
-  var allItems = Array.from(document.querySelectorAll('.vjs-event-item'));
-  var visible = 0, upcomingVisible = 0, pastVisible = 0;
-
-  allItems.forEach(function(item) {
-    var isUpcoming = item.dataset.upcoming === 'true';
-    var matchTime   = time === 'all'
-                   || (time === 'upcoming' && isUpcoming)
-                   || (time === 'past' && !isUpcoming);
-    var matchType    = type    === 'all' || (item.dataset.type    || '').indexOf(type)    !== -1;
-    var matchCountry = country === 'all' || (item.dataset.country || '').indexOf(country) !== -1;
-    var matchCity    = city    === 'all' || (item.dataset.city    || '').indexOf(city)    !== -1;
-    var matchArtist  = artist  === 'all' || (item.dataset.artists || '').indexOf(artist)  !== -1;
-    var matchStudio  = studio  === 'all' || (item.dataset.studios || '').indexOf(studio)  !== -1;
-    var matchSearch  = !search
-                   || (item.dataset.title    || '').indexOf(search) !== -1
-                   || (item.dataset.location || '').indexOf(search) !== -1;
-
-    var show = matchTime && matchType && matchCountry && matchCity && matchArtist && matchStudio && matchSearch;
-    item.style.display = show ? '' : 'none';
-    if (show) {
-      visible++;
-      if (isUpcoming) upcomingVisible++; else pastVisible++;
+  /* 1. Classify every card with the shared model (event timezone aware). */
+  var now = new Date();
+  items.forEach(function (item) {
+    var st = S ? S.classify(S.fromDataset(item.dataset), now) : { state: 'unknown' };
+    item.dataset.state = st.state;
+    item.dataset.group = GROUPS[st.state] || 'upcoming';
+    var chip = item.querySelector('[data-ev-status]');
+    if (chip && S) {
+      chip.className = 'ev-status ev-status--' + st.state;
+      chip.textContent = S.chipText(st);
+      chip.hidden = false;
     }
+    var card = item.querySelector('.ev-card');
+    if (card) card.classList.toggle('ev-card--ended', st.state === 'ended');
   });
 
-  // Sort visible items in each grid
-  ['upcoming-grid','past-grid'].forEach(function(gridId) {
-    var grid = document.getElementById(gridId);
-    var items = Array.from(grid.querySelectorAll('.vjs-event-item')).filter(function(i){ return i.style.display !== 'none'; });
-    items.sort(function(a, b) {
-      if (sort === 'date-asc')  return parseInt(a.dataset.date) - parseInt(b.dataset.date);
-      if (sort === 'date-desc') return parseInt(b.dataset.date) - parseInt(a.dataset.date);
-      if (sort === 'az')        return (a.dataset.title||'').localeCompare(b.dataset.title||'');
-      return 0;
-    });
-    items.forEach(function(i){ grid.appendChild(i); });
-  });
-
-  // Show/hide sections
-  var upcomingSection = document.getElementById('upcoming-section');
-  var pastSection = document.getElementById('past-section');
-  upcomingSection.style.display = upcomingVisible === 0 ? 'none' : '';
-  pastSection.style.display = pastVisible === 0 ? 'none' : '';
-
-  // Update count labels
-  document.getElementById('upcoming-count-label').textContent = upcomingVisible + ' Event' + (upcomingVisible !== 1 ? 's' : '');
-  document.getElementById('past-count-label').textContent = pastVisible + ' Event' + (pastVisible !== 1 ? 's' : '');
-
-  // Update total count
-  document.getElementById('events-count-num').textContent = visible;
-
-  // No results
-  document.getElementById('events-no-results').style.display = visible === 0 ? 'block' : 'none';
-}
-
-function resetEventFilters() {
-  document.getElementById('event-search').value = '';
-  document.getElementById('event-search').style.borderColor = '';
-  ['type-select','country-select','city-select','artist-select','studio-select','time-select'].forEach(function(id){
-    document.getElementById(id).value = 'all';
-    document.getElementById(id).classList.remove('active');
-  });
-  document.getElementById('sort-select').value = 'date-desc';
-  applyEventFilters();
-}
-
-function setEventLayout(mode) {
-  var grids = document.querySelectorAll('.vjs-grid');
-  var bg = document.getElementById('btn-grid-e');
-  var bl = document.getElementById('btn-list-e');
-  if (mode === 'list') {
-    grids.forEach(function(g){ g.classList.add('vjs-layout-list'); });
-    bl.classList.add('active'); bg.classList.remove('active');
-  } else {
-    grids.forEach(function(g){ g.classList.remove('vjs-layout-list'); });
-    bg.classList.add('active'); bl.classList.remove('active');
+  function activeFilters() {
+    var f = { search: ($('event-search').value || '').toLowerCase().trim(), time: $('time-select').value, sel: {} };
+    selects.forEach(function (s) { if (s.value !== 'all') f.sel[s.dataset.filter] = s.value; });
+    return f;
   }
-}
+  function isFiltered(f) {
+    return !!f.search || f.time !== 'all' || Object.keys(f.sel).length > 0;
+  }
 
-// Init counts on load
-document.addEventListener('DOMContentLoaded', function(){ applyEventFilters(); });
+  function matches(item, f) {
+    if (f.time !== 'all' && item.dataset.group !== f.time) return false;
+    for (var k in f.sel) {
+      var v = (item.dataset[k] || '');
+      if (k === 'artists' || k === 'studios') { if (v.split('|').indexOf(f.sel[k]) === -1) return false; }
+      else if (v !== f.sel[k]) return false;
+    }
+    if (f.search) {
+      var hay = (item.dataset.title || '') + ' ' + (item.dataset.location || '') + ' ' + (item.dataset.artists || '');
+      if (hay.indexOf(f.search) === -1) return false;
+    }
+    return true;
+  }
+
+  function apply() {
+    var f = activeFilters();
+    var sort = $('sort-select').value;
+    var counts = { running: 0, upcoming: 0, past: 0 }, totals = { running: 0, upcoming: 0, past: 0 };
+    var byGroup = { running: [], upcoming: [], past: [] };
+    items.forEach(function (item) {
+      var g = item.dataset.group;
+      totals[g]++;
+      var show = matches(item, f);
+      item.hidden = !show;
+      if (show) counts[g]++;
+      byGroup[g].push(item);
+    });
+    ['running', 'upcoming', 'past'].forEach(function (g) {
+      var grid = $(g + '-grid');
+      byGroup[g].sort(function (a, b) {
+        if (sort === 'az') return a.dataset.title.localeCompare(b.dataset.title);
+        var c = a.dataset.start < b.dataset.start ? -1 : a.dataset.start > b.dataset.start ? 1 : 0;
+        return g === 'past' ? -c : c;
+      }).forEach(function (i) { grid.appendChild(i); });
+      $(g + '-count').textContent = counts[g] + (counts[g] === 1 ? ' event' : ' events');
+    });
+
+    var filtered = isFiltered(f);
+    var visible = counts.running + counts.upcoming + counts.past;
+    /* Running only shows when something runs; Upcoming always shows when
+       unfiltered so "no upcoming events published" can be said honestly. */
+    $('running-section').hidden = counts.running === 0;
+    $('upcoming-section').hidden = filtered ? counts.upcoming === 0 : false;
+    $('upcoming-empty').hidden = filtered || totals.upcoming > 0;
+    $('past-section').hidden = counts.past === 0;
+    $('events-no-results').hidden = !(filtered && visible === 0);
+    $('reset-filters-btn').hidden = !filtered;
+
+    var parts = [];
+    if (counts.running) parts.push(counts.running + ' running now');
+    if (counts.upcoming) parts.push(counts.upcoming + ' upcoming');
+    if (counts.past) parts.push(counts.past + ' past');
+    $('events-count').innerHTML = visible === 0
+      ? '<strong>0</strong> events match'
+      : '<strong id="events-count-num">' + visible + '</strong> ' + (visible === 1 ? 'event' : 'events') +
+        (filtered ? ' match' : '') + (parts.length ? ' · ' + parts.join(' · ') : '');
+  }
+
+  function reset() {
+    $('event-search').value = '';
+    $('time-select').value = 'all';
+    selects.forEach(function (s) { s.value = 'all'; });
+    $('sort-select').value = 'date';
+    apply();
+    $('event-search').focus();
+  }
+
+  function setLayout(mode) {
+    ['running-grid', 'upcoming-grid', 'past-grid'].forEach(function (id) { $(id).classList.toggle('ev-grid--list', mode === 'list'); });
+    $('btn-list-e').setAttribute('aria-pressed', mode === 'list' ? 'true' : 'false');
+    $('btn-grid-e').setAttribute('aria-pressed', mode === 'list' ? 'false' : 'true');
+  }
+
+  var t;
+  $('event-search').addEventListener('input', function () { clearTimeout(t); t = setTimeout(apply, 120); });
+  $('time-select').addEventListener('change', apply);
+  $('sort-select').addEventListener('change', apply);
+  selects.forEach(function (s) { s.addEventListener('change', apply); });
+  $('reset-filters-btn').addEventListener('click', reset);
+  $('no-results-reset').addEventListener('click', reset);
+  $('btn-grid-e').addEventListener('click', function () { setLayout('grid'); });
+  $('btn-list-e').addEventListener('click', function () { setLayout('list'); });
+  $('more-filters-btn').addEventListener('click', function () {
+    var open = this.getAttribute('aria-expanded') !== 'true';
+    this.setAttribute('aria-expanded', open ? 'true' : 'false');
+    this.textContent = open ? 'Fewer filters' : 'More filters';
+    $('more-filters').hidden = !open;
+    if (open) { var first = $('more-filters').querySelector('select'); if (first) first.focus(); }
+  });
+
+  /* ?when=running|upcoming|past deep links (used by the home schedule popover) */
+  var m = location.search.match(/[?&]when=(running|upcoming|past)/);
+  if (m) $('time-select').value = m[1];
+  apply();
+})();
 </script>

@@ -4,6 +4,7 @@ title: "Lux Helsinki 2026–27"
 name: "lux-helsinki-2027"
 date: 2026-12-30
 end_date: 2027-01-06
+timezone: "Europe/Helsinki"
 location: "Helsinki, Finland"
 event_type: "Festival"
 technologies:

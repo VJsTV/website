@@ -4,6 +4,7 @@ title: "Elevate Festival 2027"
 name: "elevate-festival-2027"
 date: 2027-03-04
 end_date: 2027-03-07
+timezone: "Europe/Vienna"
 location: "Graz, Austria"
 event_type: "Festival"
 artists:

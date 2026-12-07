@@ -92,10 +92,7 @@ layout: default
       </div>
       {% endif %}
       {% if page.date and page.event_type %}
-      <div class="vjs-detail-meta-item">
-        <span class="vjs-detail-meta-label">Date</span>
-        <span class="vjs-detail-meta-value">{{ page.date | date: "%B %d, %Y" }}</span>
-      </div>
+      {% include event-status.html %}
       {% endif %}
       {% if page.time %}
       <div class="vjs-detail-meta-item">
@@ -103,7 +100,8 @@ layout: default
         <span class="vjs-detail-meta-value">{{ page.time }}</span>
       </div>
       {% endif %}
-      {% if page.website %}
+      {% assign _hdr_web = page.website %}{% if page.collection == "events" and page.website contains "vjstv.com/live" %}{% assign _hdr_web = nil %}{% endif %}
+      {% if _hdr_web %}
       <div class="vjs-detail-meta-item">
         <span class="vjs-detail-meta-label">Website</span>
         <span class="vjs-detail-meta-value"><a href="{{ page.website }}" target="_blank" rel="noopener" style="color:var(--vjs-cyan); text-decoration:none;">{{ page.website | remove: 'https://' | remove: 'http://' | split: '/' | first }} ↗</a></span>
@@ -162,11 +160,15 @@ layout: default
 
         <button onclick="openReportModal()" class="vjs-report-btn">Report an Issue</button>
 
+        {% if page.collection == "events" %}
+        {% include event-actions.html %}
+        {% else %}
         {% unless _dc_new %}
         {% if page.website %}
         <a href="{{ page.website }}" target="_blank" rel="noopener" class="vjs-sidebar-btn">Visit Website &#8599;</a>
         {% endif %}
         {% endunless %}
+        {% endif %}
 
         {% if page.social %}
         <div class="vjs-sidebar-social">

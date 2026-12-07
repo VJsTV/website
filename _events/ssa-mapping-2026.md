@@ -4,6 +4,7 @@ title: "Festival SSA Mapping 2026"
 name: "ssa-mapping-2026"
 date: 2026-12-12
 end_date: 2026-12-13
+timezone: "America/Bahia"
 location: "Salvador, Brazil"
 event_type: "Festival"
 artists:

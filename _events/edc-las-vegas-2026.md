@@ -3,6 +3,8 @@ layout: vjs-detail
 title: "EDC Las Vegas 2026"
 name: "edc-las-vegas-2026"
 date: 2026-05-15
+end_date: 2026-05-17
+timezone: "America/Los_Angeles"
 time: "Dusk till Dawn"
 location: "Las Vegas Motor Speedway, Nevada, USA"
 event_type: "Festival"

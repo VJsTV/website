@@ -4,6 +4,7 @@ title: "CTM Festival 2027"
 name: "ctm-festival-2027"
 date: 2027-01-22
 end_date: 2027-01-31
+timezone: "Europe/Berlin"
 location: "Berlin, Germany"
 event_type: "Festival"
 artists:

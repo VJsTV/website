@@ -3,6 +3,8 @@ layout: vjs-detail
 title: "Mo:Dem Festival 2026"
 name: "modem-festival-2026"
 date: 2026-08-03
+end_date: 2026-08-09
+timezone: "Europe/Paris"
 time: "All Day"
 location: "France (venue TBA)"
 event_type: "Festival"
