@@ -461,6 +461,19 @@ meta_description: "Submit your visual performance projects or VJ loop packs to V
       return form.querySelector('[data-group="' + name + '"]') || form.querySelector('[name="' + name + '"]');
     }
 
+    function showSuccessFallback(result) {
+      if (typeof window.vjsTrack === 'function') {
+        window.vjsTrack('submit_complete', { source: 'submit-page', type: t });
+      }
+      statusEl.textContent = '';
+      var ref = success.querySelector('[data-ref]');
+      if (ref && result.issue_number) ref.textContent = ' Reference: #' + result.issue_number + '.';
+      form.hidden = true;
+      summary.hidden = true;
+      success.hidden = false;
+      success.focus();
+    }
+
     function resetButton() {
       btn.disabled = false;
       btn.textContent = btn.getAttribute('data-label');
@@ -496,16 +509,20 @@ meta_description: "Submit your visual performance projects or VJ loop packs to V
       })
       .then(function (result) {
         if (result.success) {
-          if (typeof window.vjsTrack === 'function') {
-            window.vjsTrack('submit_complete', { has_email: data.email ? 'yes' : 'no', type: t });
+          // Conversion funnel: go to the thank-you page, which fires the one
+          // submit_complete event. The in-page success state (which fires the
+          // event itself) is only a fallback for when navigation fails.
+          var qs = [];
+          if (t === 'pack') qs.push('type=pack');
+          if (result.issue_number) qs.push('ref=' + encodeURIComponent(result.issue_number));
+          var next = '/thank-you/submit/' + (qs.length ? '?' + qs.join('&') : '');
+          statusEl.textContent = 'Submission received. Loading confirmation…';
+          try {
+            window.location.assign(next);
+            return;
+          } catch (navErr) {
+            showSuccessFallback(result);
           }
-          statusEl.textContent = '';
-          var ref = success.querySelector('[data-ref]');
-          if (ref && result.issue_number) ref.textContent = ' Reference: #' + result.issue_number + '.';
-          form.hidden = true;
-          summary.hidden = true;
-          success.hidden = false;
-          success.focus();
           return;
         }
         statusEl.textContent = '';

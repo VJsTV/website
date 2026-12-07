@@ -12,9 +12,9 @@ permalink: /thank-you/submit/
 <section class="vjs-section" style="min-height:60vh; display:flex; align-items:center;">
   <div class="container" style="max-width:680px; text-align:center;">
     <div style="font-size:3rem; color:var(--vjs-cyan); line-height:1; margin-bottom:1rem;">&#10003;</div>
-    <p style="font-family:'Barlow Condensed',sans-serif; font-size:0.75rem; font-weight:700; letter-spacing:0.18em; text-transform:uppercase; color:var(--vjs-ultraviolet); margin:0 0 1rem;">Submission received</p>
-    <h1 style="font-family:'Barlow Condensed',sans-serif; font-weight:700; font-size:clamp(1.6rem, 3.6vw, 2.4rem); margin:0 0 1.25rem; color:#fff; line-height:1.15;">Your project is in the queue.</h1>
-    <p style="font-family:'Space Grotesk',sans-serif; font-size:1rem; color:var(--vjs-text-muted); line-height:1.7; margin:0 0 2.5rem;">We review every submission by hand. You'll hear back within 5&ndash;10 business days. While you wait, dig into the network.</p>
+    <p style="font-family:'Barlow Condensed',sans-serif; font-size:0.75rem; font-weight:700; letter-spacing:0.18em; text-transform:uppercase; color:var(--vjs-ultraviolet); margin:0 0 1rem;" id="ty-eyebrow">Submission received</p>
+    <h1 style="font-family:'Barlow Condensed',sans-serif; font-weight:700; font-size:clamp(1.6rem, 3.6vw, 2.4rem); margin:0 0 1.25rem; color:#fff; line-height:1.15;" id="ty-title">Your project is in the queue.</h1>
+    <p style="font-family:'Space Grotesk',sans-serif; font-size:1rem; color:var(--vjs-text-muted); line-height:1.7; margin:0 0 2.5rem;" id="ty-body">We review every submission by hand. You'll hear back within 5&ndash;10 business days. While you wait, dig into the network.</p>
 
     <div style="display:flex; gap:1rem; justify-content:center; flex-wrap:wrap;">
       <a href="/artists" class="vjs-btn vjs-btn-primary">Browse Artists</a>
@@ -26,6 +26,17 @@ permalink: /thank-you/submit/
 
 {% include vjstv-footer.html %}
 
+<script>
+(function() {
+  // Loop-pack copy when arriving from /submit/?type=pack (?type=pack).
+  if (new URLSearchParams(location.search).get('type') === 'pack') {
+    document.getElementById('ty-eyebrow').textContent = 'Loop pack received';
+    document.getElementById('ty-title').textContent = 'Your loop pack is in the queue.';
+    document.getElementById('ty-body').textContent = 'We\u2019ll watch your preview reel and reply by email within 5\u201310 business days. Please don\u2019t send the pack files until we ask: if we\u2019d like to list it, we\u2019ll arrange delivery and confirm the specs with you first. While you wait, dig into the network.';
+    document.title = 'Loop pack received \u2014 VJs TV';
+  }
+})();
+</script>
 <script>
 (function() {
   if (typeof window.vjsTrack === 'function') {

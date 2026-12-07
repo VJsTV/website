@@ -21,6 +21,18 @@ import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import { register } from "node:module";
+
+// _lib/email.js does `await import("cloudflare:email")`, which only exists in
+// the Workers runtime. Resolve it to a tiny in-memory stand-in so the SEB
+// binding can be faked here (no mail is sent).
+const EMAIL_STUB = "export class EmailMessage { constructor(from, to, raw) { this.from = from; this.to = to; this.raw = raw; } }";
+const LOADER =
+  "export async function resolve(spec, ctx, next) {" +
+  "  if (spec === 'cloudflare:email') return { url: " + JSON.stringify("data:text/javascript," + encodeURIComponent(EMAIL_STUB)) + ", shortCircuit: true };" +
+  "  return next(spec, ctx);" +
+  "}";
+register("data:text/javascript," + encodeURIComponent(LOADER), import.meta.url);
 
 import { handle, PACK_REQUIRED } from "../functions/api/submit.js";
 import { maskEmail, parseClipCount, isAffirmative, missingFields } from "../functions/_lib/validation.js";
@@ -53,6 +65,25 @@ beforeEach(function () {
   };
 });
 afterEach(function () { globalThis.fetch = realFetch; });
+
+// Fake Cloudflare send_email binding: records messages, or throws to
+// simulate a failed send. Nothing leaves the process.
+function fakeSEB(fail) {
+  const sent = [];
+  return {
+    sent: sent,
+    send: async function (msg) {
+      if (fail) throw new Error("send failed");
+      sent.push(msg);
+    },
+  };
+}
+
+// Decodes the base64 HTML part of a MIME message built by _lib/email.js.
+function mimeHtml(raw) {
+  const m = String(raw).match(/Content-Transfer-Encoding: base64\r\n\r\n([A-Za-z0-9+/=]+)\r\n/);
+  return m ? Buffer.from(m[1], "base64").toString("utf8") : "";
+}
 
 function baseEnv(extra) {
   return Object.assign({ GITHUB_TOKEN: "test-token", ALLOW_PREVIEW_ORIGINS: "1" }, extra || {});
@@ -110,7 +141,8 @@ describe("/api/submit — project (unchanged behaviour)", function () {
   });
 
   test("valid project creates an issue with the category title prefix and type label", async function () {
-    const res = await handle(post(VALID_PROJECT), baseEnv());
+    const seb = fakeSEB();
+    const res = await handle(post(VALID_PROJECT), baseEnv({ SEB: seb }));
     assert.equal(res.status, 201);
     const body = await res.json();
     assert.equal(body.success, true);
@@ -120,6 +152,55 @@ describe("/api/submit — project (unchanged behaviour)", function () {
     assert.deepEqual(issue.labels, ["submission", "live-visuals"]);
     assert.match(issue.body, /## Submission Details/);
     assert.match(issue.body, /layout: vjs-detail/);
+  });
+
+  test("project email: masked in the public issue, full address sent to the inbox via SEB", async function () {
+    const seb = fakeSEB();
+    const res = await handle(post(VALID_PROJECT), baseEnv({ SEB: seb }));
+    assert.equal(res.status, 201);
+    const issue = issuePayload();
+    assert.equal(issue.body.indexOf("flux@example.com"), -1, "full address not in public issue");
+    assert.equal(issue.title.indexOf("flux@example.com"), -1);
+    assert.match(issue.body, /\*\*Email:\*\* f\*\*\*@e\*\*\*\.com \(full address sent to the submissions inbox/);
+    assert.equal(issue.labels.indexOf("needs-contact"), -1);
+    assert.equal(seb.sent.length, 1, "one inbox email");
+    assert.equal(seb.sent[0].to, "submit@vjstv.com");
+    assert.equal(seb.sent[0].from, "noreply@vjstv.com");
+    assert.match(mimeHtml(seb.sent[0].raw), /Contact email: flux@example\.com/);
+    assert.match(mimeHtml(seb.sent[0].raw), /Project: Neural Rave/);
+  });
+
+  test("project email: env.SUBMISSIONS_INBOX overrides the default inbox", async function () {
+    const seb = fakeSEB();
+    await handle(post(VALID_PROJECT), baseEnv({ SEB: seb, SUBMISSIONS_INBOX: "inbox@example.org" }));
+    assert.equal(seb.sent[0].to, "inbox@example.org");
+  });
+
+  test("project email: send failure still files a masked issue, labelled needs-contact", async function () {
+    const seb = fakeSEB(true);
+    const res = await handle(post(VALID_PROJECT), baseEnv({ SEB: seb }));
+    assert.equal(res.status, 201);
+    const issue = issuePayload();
+    assert.equal(issue.body.indexOf("flux@example.com"), -1);
+    assert.match(issue.body, /f\*\*\*@e\*\*\*\.com \(full address NOT delivered/);
+    assert.deepEqual(issue.labels, ["submission", "live-visuals", "needs-contact"]);
+  });
+
+  test("project email: missing SEB binding -> needs-contact, address still masked", async function () {
+    const res = await handle(post(VALID_PROJECT), baseEnv());
+    assert.equal(res.status, 201);
+    const issue = issuePayload();
+    assert.equal(issue.body.indexOf("flux@example.com"), -1);
+    assert.ok(issue.labels.indexOf("needs-contact") !== -1);
+  });
+
+  test("project email: nothing is sent when moderation rejects", async function () {
+    const seb = fakeSEB();
+    const ai = { run: async function () { return { response: '{"approved": false, "reason": "spam", "confidence": 0.9}' }; } };
+    const res = await handle(post(VALID_PROJECT), baseEnv({ SEB: seb, AI: ai }));
+    assert.equal(res.status, 422);
+    assert.equal(seb.sent.length, 0);
+    assert.equal(githubCalls().length, 0);
   });
 
   test("explicit submission_type=project behaves the same", async function () {
@@ -201,6 +282,19 @@ describe("/api/submit — loop pack", function () {
     assert.equal(issue.body.indexOf("jane.doe@example.com"), -1);
     assert.equal(issue.title.indexOf("jane.doe@example.com"), -1);
     assert.match(issue.body, /j\*\*\*@e\*\*\*\.com/);
+  });
+
+  test("pack email delivered via SEB -> no needs-contact, full address only in the inbox email", async function () {
+    const seb = fakeSEB();
+    const res = await handle(post(VALID_PACK), baseEnv({ SEB: seb }));
+    assert.equal(res.status, 201);
+    const issue = issuePayload();
+    assert.deepEqual(issue.labels, ["submission", "loop-pack"]);
+    assert.equal(issue.body.indexOf("jane.doe@example.com"), -1);
+    assert.equal(seb.sent.length, 1);
+    assert.equal(seb.sent[0].to, "submit@vjstv.com");
+    assert.match(mimeHtml(seb.sent[0].raw), /Contact email: jane\.doe@example\.com/);
+    assert.match(mimeHtml(seb.sent[0].raw), /Pack: Neon Geometry Vol\. 1/);
   });
 
   test("FormData-style checkbox value 'on' is accepted", async function () {
@@ -370,6 +464,33 @@ describe("/submit page", function () {
     assert.match(html, /setAttribute\('aria-invalid', 'true'\)/);
     assert.match(html, /success\.focus\(\)/);
     assert.doesNotMatch(html, /#404040/);
+  });
+
+  test("success keeps the conversion funnel: redirect to /thank-you/submit/ (type=pack + ref)", function () {
+    assert.match(html, /if \(t === 'pack'\) qs\.push\('type=pack'\);/);
+    assert.match(html, /qs\.push\('ref=' \+ encodeURIComponent\(result\.issue_number\)\)/);
+    assert.match(html, /var next = '\/thank-you\/submit\/' \+ \(qs\.length \? '\?' \+ qs\.join\('&'\) : ''\);/);
+    assert.match(html, /window\.location\.assign\(next\);\s*return;\s*\} catch \(navErr\) \{\s*showSuccessFallback\(result\);/);
+  });
+
+  test("submit_complete fires once: on the thank-you page, or in the in-page fallback only", function () {
+    const calls = html.match(/vjsTrack\('submit_complete'/g) || [];
+    assert.equal(calls.length, 1, "one call site on /submit");
+    const fallback = html.slice(html.indexOf("function showSuccessFallback("), html.indexOf("function resetButton("));
+    assert.match(fallback, /vjsTrack\('submit_complete'/, "only inside the no-redirect fallback");
+    const ty = read("thank-you/submit/index.html");
+    assert.equal((ty.match(/vjsTrack\('submit_complete'/g) || []).length, 1, "one call on thank-you");
+  });
+});
+
+describe("/thank-you/submit", function () {
+  const ty = read("thank-you/submit/index.html");
+  test("shows loop-pack copy for ?type=pack and keeps project copy by default", function () {
+    assert.match(ty, /^permalink: \/thank-you\/submit\/$/m);
+    assert.match(ty, /id="ty-title">Your project is in the queue\.<\/h1>/);
+    assert.match(ty, /get\('type'\) === 'pack'/);
+    assert.match(ty, /'Your loop pack is in the queue\.'/);
+    assert.match(ty, /window\.vjsTrack\('submit_complete', \{ source: 'submit-page' \}\);/);
   });
 });
 

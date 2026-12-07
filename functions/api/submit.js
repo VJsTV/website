@@ -17,7 +17,7 @@ import {
 } from "../_lib/validation.js";
 import { sendEmail, emailTemplate } from "../_lib/email.js";
 
-// The VJsTV/website repo is public, so pack issues never contain the
+// The VJsTV/website repo is public, so submission issues never contain the
 // submitter's full email address. It is sent to this inbox instead.
 const DEFAULT_SUBMISSIONS_INBOX = "submit@vjstv.com";
 
@@ -25,6 +25,23 @@ function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, function (c) {
     return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
   });
+}
+
+// Sends the submitter's full address to the private submissions inbox via
+// the SEB send_email binding and returns the line for the public issue,
+// which only ever carries the masked address.
+async function deliverContact(env, email, subject, heading, details) {
+  const inbox = (env && env.SUBMISSIONS_INBOX) || DEFAULT_SUBMISSIONS_INBOX;
+  const html = details.map(function (d) {
+    return "<p>" + escapeHtml(d[0]) + ": " + escapeHtml(d[1]) + "</p>";
+  }).join("") + "<p>Contact email: " + escapeHtml(email) + "</p>";
+  const sent = await sendEmail(env, inbox, subject, emailTemplate(heading, html));
+  return {
+    sent: !!sent,
+    line: "**Email:** " + maskEmail(email) + (sent
+      ? " (full address sent to the submissions inbox, not published here)"
+      : " (full address NOT delivered: email send failed)"),
+  };
 }
 
 const REQUIRED = ["artist", "project_title", "email", "video_url", "description", "category"];
@@ -96,6 +113,12 @@ export async function handle(request, env) {
     }, 422, request, env);
   }
 
+  // VJsTV/website is public: the issue gets a masked address only; the full
+  // address goes to the private submissions inbox.
+  const contact = await deliverContact(env, email, "Project submission: " + projectTitle,
+    "New project submission",
+    [["Project", projectTitle], ["Artist", artist], ["Video", videoUrl]]);
+
   const vimeoId = extractVimeoId(videoUrl);
   const nameSlug = slugify(projectTitle + "-" + artist);
   const typeLabel = mapTypeToLabel(category);
@@ -152,7 +175,7 @@ export async function handle(request, env) {
     "**Artist / Collective:** " + artist,
     "**Project Title:** " + projectTitle,
     "**Category:** " + category,
-    "**Email:** " + email,
+    contact.line,
     "**Location:** " + (location || "N/A"),
     "**Year:** " + year,
     "**Video Link:** " + videoUrl,
@@ -170,6 +193,7 @@ export async function handle(request, env) {
 
   const labels = ["submission", typeLabel];
   if (moderation.needsReview) labels.push("needs-review");
+  if (!contact.sent) labels.push("needs-contact");
 
   try {
     const issue = await createIssue(env, issueTitle, issueBody, labels);
@@ -249,15 +273,9 @@ async function handlePack(request, env, data) {
   const issueTitle = "[Loop Pack] " + packName + " – " + artist;
 
   // Full contact address goes to the private submissions inbox only.
-  const inbox = (env && env.SUBMISSIONS_INBOX) || DEFAULT_SUBMISSIONS_INBOX;
-  const contactSent = await sendEmail(env, inbox, "Loop pack submission: " + packName,
-    emailTemplate("New loop pack submission",
-      "<p>Pack: <strong>" + escapeHtml(packName) + "</strong> by " + escapeHtml(artist) + "</p>" +
-      "<p>Contact email: " + escapeHtml(email) + "</p>" +
-      "<p>Preview reel: " + escapeHtml(previewUrl) + "</p>"));
-  const contactLine = "**Email:** " + maskEmail(email) + (contactSent
-    ? " (full address sent to the submissions inbox, not published here)"
-    : " (full address NOT delivered: email binding unavailable)");
+  const contact = await deliverContact(env, email, "Loop pack submission: " + packName,
+    "New loop pack submission",
+    [["Pack", packName], ["Artist", artist], ["Preview reel", previewUrl]]);
 
   // Draft front matter for _loop_packs/. Specs are as declared by the
   // submitter and must be verified against the delivered files.
@@ -284,7 +302,7 @@ async function handlePack(request, env, data) {
     "## Loop Pack Submission", "",
     "**Pack Name:** " + packName,
     "**Artist / Collective:** " + artist,
-    contactLine,
+    contact.line,
     "**Preview Reel:** " + previewUrl,
     "**Clip Count:** " + clipCount,
     "**Resolution:** " + resolution,
@@ -301,7 +319,7 @@ async function handlePack(request, env, data) {
 
   const labels = ["submission", "loop-pack"];
   if (moderation.needsReview) labels.push("needs-review");
-  if (!contactSent) labels.push("needs-contact");
+  if (!contact.sent) labels.push("needs-contact");
 
   try {
     const issue = await createIssue(env, issueTitle, issueBody, labels);
