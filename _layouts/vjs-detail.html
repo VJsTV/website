@@ -502,7 +502,10 @@ layout: default
     document.body.style.overflow = 'hidden';
     if (reducedMotion()) { modal.classList.add('active'); }
     else { setTimeout(function() { modal.classList.add('active'); }, 10); }
-    var first = modal.querySelector('.vjs-book-service-btn') || bookFocusables(modal)[0];
+    // First visible target: the contact-not-stored message if it is showing, else the first field.
+    var failMsg = document.getElementById('bookContactFail');
+    var svc = modal.querySelector('.vjs-book-service-btn');
+    var first = (failMsg && !failMsg.hidden) ? failMsg : ((svc && svc.offsetParent !== null) ? svc : bookFocusables(modal)[0]);
     if (first) first.focus({ preventScroll: true });
   }
   function closeBookingModal() {

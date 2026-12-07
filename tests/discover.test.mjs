@@ -369,6 +369,10 @@ test("booking drawer: contact_saved:false shows an alert with the reference and 
   assert.match(layout, /result\.data\.contact_saved === false/, "only an explicit false triggers it (absent = saved)");
   assert.match(layout, /couldn(?:’|\\u2019)t store your contact address\. Please email submit@vjstv\.com and quote ' \+ n \+ ' so we can reply\./);
   assert.match(layout, /fail\.focus\(\)/);
+  assert.match(layout, /\(failMsg && !failMsg\.hidden\) \? failMsg/, "reopening focuses the visible message, not the hidden form");
+  const rule = read("assets/css/discover.css").match(/\.vjs-book-contact-fail \{[^}]*\}/)[0];
+  assert.doesNotMatch(rule, /#ff4dc4|#ff00aa|255, 0, 170/i, "magenta is reserved for verified live");
+  assert.match(rule, /#6b6b8a/);
 });
 
 test("technology pages separate computed Confirmed users from Typical audience", () => {

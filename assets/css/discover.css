@@ -324,7 +324,7 @@ h2.vjs-book-panel-title { margin: 0; }
 .vjs-book-service-btn[aria-pressed="true"] { color: #e0a8ff; }
 html.dc-scroll-locked, html.dc-scroll-locked body { overflow: hidden !important; }
 .vjs-book-contact-fail {
-  margin: 24px 28px 36px; padding: 18px 20px; border: 1px solid #ff4dc4; background: rgba(255, 0, 170, 0.08);
+  margin: 24px 28px 36px; padding: 18px 20px; border: 1px solid #6b6b8a; background: #111120;
   color: #e8e8f6; font-size: 16px; line-height: 1.55;
 }
 .vjs-book-contact-fail[hidden] { display: none; }
