@@ -48,7 +48,7 @@ meta_description: "Sponsor VJs TV: reach the VJs, studios and live-visual techno
           <p class="vjs-pt-terms"><span class="vjs-pt-terms-label">Terms</span> <span class="vjs-pt-terms-value" data-price-display>{{ t.price_display | default: _sp.default_price_display }}</span></p>
           <div class="vjs-pt-tier-actions">
             <button type="button" class="vjs-pt-btn vjs-pt-btn-ghost" data-open-tier="{{ t.id }}" aria-haspopup="dialog" aria-controls="vjs-tier-modal">What&rsquo;s included<span class="vjs-pt-sr-only"> in {{ t.name }}</span></button>
-            <button type="button" class="vjs-pt-btn vjs-pt-btn-solid" data-select-tier="{{ t.id }}" aria-pressed="false">Enquire<span class="vjs-pt-sr-only"> about {{ t.name }}</span></button>
+            <button type="button" class="vjs-pt-btn vjs-pt-btn-solid" data-select-tier="{{ t.id }}">Enquire<span class="vjs-pt-sr-only"> about {{ t.name }}</span></button>
           </div>
         </article>
       </li>
@@ -146,7 +146,7 @@ meta_description: "Sponsor VJs TV: reach the VJs, studios and live-visual techno
     <div class="vjs-modal-footer">
       <div class="vjs-pt-modal-footer-row">
         <p class="vjs-pt-muted" style="margin:0; font-size:0.9rem;">Ready to start? Send an enquiry and we&rsquo;ll tailor a package for your brand.</p>
-        <button type="button" class="vjs-btn vjs-btn-sponsor" id="modal-enquire" data-select-tier="" aria-pressed="false">Partner with us</button>
+        <button type="button" class="vjs-btn vjs-btn-sponsor" id="modal-enquire" data-select-tier="">Partner with us</button>
       </div>
     </div>
   </div>
@@ -187,9 +187,6 @@ meta_description: "Sponsor VJs TV: reach the VJs, studios and live-visual techno
     document.getElementById('modal-benefits').innerHTML = tpl.innerHTML;
     enquireBtn.setAttribute('data-select-tier', id);
     enquireBtn.textContent = 'Partner with us: enquire about ' + name;
-    var sel = document.getElementById('partner-tier');
-    var cur = sel && sel.options[sel.selectedIndex];
-    enquireBtn.setAttribute('aria-pressed', cur && cur.getAttribute('data-tier-id') === id ? 'true' : 'false');
     overlay.classList.add('is-open');
     document.body.style.overflow = 'hidden';
     closeBtn.focus();
@@ -209,6 +206,17 @@ meta_description: "Sponsor VJs TV: reach the VJs, studios and live-visual techno
     b.addEventListener('click', function () { openTier(b.getAttribute('data-open-tier'), b); });
   });
   closeBtn.addEventListener('click', function () { closeTier(); });
+
+  // Deep link: /sponsors/#tier-<id> (used by "What's included" on /partners/)
+  // opens that tier's dialog; Close returns focus to the card's own button.
+  function openFromHash() {
+    var m = /^#tier-([a-z0-9-]+)$/.exec(window.location.hash || '');
+    if (!m || !document.getElementById('tier-tpl-' + m[1])) return;
+    openTier(m[1], document.querySelector('[data-open-tier="' + m[1] + '"]'));
+  }
+  window.addEventListener('hashchange', openFromHash);
+  if (document.readyState === 'complete') { openFromHash(); }
+  else { window.addEventListener('load', openFromHash); }
   overlay.addEventListener('click', function (e) { if (e.target === overlay) closeTier(); });
   document.addEventListener('keydown', function (e) {
     if (!overlay.classList.contains('is-open')) return;

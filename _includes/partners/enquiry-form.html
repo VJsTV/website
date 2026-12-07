@@ -11,9 +11,11 @@
     the redirect when the form has data-redirect="false"). Errors go to a
     role="alert" region; the form is never hidden on error, nothing typed is
     logged, and the email never goes in the URL.
-  - Any element with [data-select-tier="<id>"] becomes a tier toggle:
-    a <button> gets aria-pressed kept in sync with the select. Clicking it
-    selects the tier, scrolls to this form and focuses the first empty field.
+  - Any <button data-select-tier="<id>"> is a plain action button ("Enquire
+    about <tier>"), not a toggle: clicking it selects the tier in the form's
+    <select>, scrolls to this form and focuses the first empty field. The
+    selection is shown by the select itself and announced in the
+    #partner-tier-status live region.
   - On load, ?tier=<id> (or a tier name) pre-selects the tier.
 {%- endcomment -%}
 {%- assign _sp = site.data.sponsorship -%}
@@ -86,12 +88,8 @@
     return null;
   }
 
-  function syncToggles() {
+  function syncStatus() {
     var cur = select.options[select.selectedIndex];
-    var id = cur ? (cur.getAttribute('data-tier-id') || '') : '';
-    document.querySelectorAll('button[data-select-tier]').forEach(function (b) {
-      b.setAttribute('aria-pressed', b.getAttribute('data-select-tier') === id ? 'true' : 'false');
-    });
     tierStatus.textContent = cur && cur.value ? 'Selected tier: ' + cur.value : '';
   }
 
@@ -113,7 +111,7 @@
     var o = optionFor(idOrName);
     showForm();
     select.value = o ? o.value : '';
-    syncToggles();
+    syncStatus();
     if (opts && opts.move === false) return;
     wrap.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
     var target = firstEmptyField();
@@ -128,7 +126,7 @@
     window.vjsSelectTier(t.getAttribute('data-select-tier'));
   });
 
-  select.addEventListener('change', syncToggles);
+  select.addEventListener('change', syncStatus);
 
   // Deep link: /sponsors/?tier=technology#enquiry (the site script in assets/js/scripts.js
   // already smooth-scrolls to the #enquiry hash; here we only pre-select the tier).
@@ -137,9 +135,9 @@
     if (q && optionFor(q)) {
       window.vjsSelectTier(q, { move: false });
     } else {
-      syncToggles();
+      syncStatus();
     }
-  } catch (e) { syncToggles(); }
+  } catch (e) { syncStatus(); }
 
   function setError(msg, field) {
     errBox.textContent = msg;

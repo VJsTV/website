@@ -160,15 +160,19 @@ test("countries-with-a-profiled-artist count matches the structured data (and th
 });
 
 // ---------- tier -> enquiry ----------
-test("tier toggles are real buttons with aria-pressed; form posts tier; states are announced", () => {
+test("tier buttons are plain <button>s (no aria-pressed toggle); form posts tier; states are announced", () => {
   const sponsors = read("sponsors/index.html");
   const partners = read("partners/index.html");
   const form = read("_includes/partners/enquiry-form.html");
   for (const src of [sponsors, partners]) {
-    assert.match(src, /<button type="button" class="vjs-pt-btn vjs-pt-btn-solid" data-select-tier="\{\{ t\.id \}\}" aria-pressed="false">/);
+    // R25: they select a tier and move focus to the form; they are not toggles.
+    assert.match(src, /<button type="button" class="vjs-pt-btn vjs-pt-btn-solid" data-select-tier="\{\{ t\.id \}\}">Enquire<span class="vjs-pt-sr-only"> about \{\{ t\.name \}\}<\/span><\/button>/);
+    assert.doesNotMatch(src, /aria-pressed/);
     assert.doesNotMatch(src, /<div class="vjs-tier-card"[^>]*onclick=/, "clickable div cards are back");
     assert.doesNotMatch(src, /vjs-bm-sponsor-card[^>]*onclick=/);
   }
+  assert.doesNotMatch(form, /setAttribute\('aria-pressed'/);
+  assert.match(form, /id="partner-tier-status" class="vjs-pt-tier-status" role="status"/);
   assert.match(form, /<select id="partner-tier" name="tier"/);
   assert.match(form, /tier: tier,/);
   assert.match(form, /id="partner-enquiry-error" class="vjs-pt-error" role="alert"/);
@@ -357,4 +361,33 @@ test("placeholders on partner/footer forms use #a3a3c8 and the enquiry form has 
 test("footer bar wraps at every width (fixes 840px overflow at 768px)", () => {
   const bar = read("assets/css/vjstv.css").match(/\n\.vjstv-footer-bar \{[^}]*\}/)[0];
   assert.match(bar, /flex-wrap: wrap/);
+});
+
+// ---------- pre-push review fixes (R24, R26, R34) ----------
+test("R24: tier and sponsor button hovers keep >= 4.5:1 and do not use magenta", () => {
+  const css = read("assets/css/partners.css");
+  const hover = css.match(/\.vjs-pt-btn-solid:hover \{[^}]*\}/)[0];
+  assert.match(hover, /background: #00f9ff/);
+  assert.match(hover, /color: #000/);
+  assert.match(css, /\.vjs-pt-modal \.vjs-btn-sponsor:hover,\s*\.vjs-pt-enquiry \.vjs-btn-sponsor:hover \{ background: #00f9ff;[^}]*color: #000/);
+  assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g, ""), /#ff00aa|#ff00ff/i, "magenta is reserved for verified live");
+  assert.doesNotMatch(read(DATA), /color: "#ff00(aa|ff)"/i);
+});
+
+test("R26: /sponsors/#tier-<id> opens that tier's 'What's included' dialog", () => {
+  const sponsors = read("sponsors/index.html");
+  assert.match(sponsors, /function openFromHash\(\)/);
+  assert.match(sponsors, /\/\^#tier-\(\[a-z0-9-\]\+\)\$\//);
+  assert.match(sponsors, /window\.addEventListener\('hashchange', openFromHash\)/);
+  assert.match(read("partners/index.html"), /href="\/sponsors\/#tier-\{\{ t\.id \}\}">What&rsquo;s included/);
+});
+
+test("R34: analytics block never shows zeroed fallback data as real traffic, and is not labelled Live", () => {
+  const inc = read("_includes/analytics-charts.html");
+  assert.doesNotMatch(inc, /Live Audience Data/i);
+  assert.match(inc, /<section id="vjs-audience-data"[^>]*\shidden[\s>]/, "block must start hidden");
+  assert.match(inc, /data\.error \|\| !Array\.isArray\(data\.dailyData\) \|\| data\.dailyData\.length === 0/);
+  assert.match(inc, /section\.hidden = false/);
+  assert.ok(inc.indexOf("data.error ||") < inc.indexOf("section.hidden = false"), "must check data.error before revealing");
+  for (const p of PAGE_SOURCES) assert.doesNotMatch(read(p), /Website traffic below/, p + " points at a block that may be hidden");
 });

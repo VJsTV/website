@@ -1,9 +1,17 @@
-<section style="background:var(--vjs-darker); border-top:1px solid var(--vjs-border); border-bottom:1px solid var(--vjs-border); padding:2.5rem 0;">
+{%- comment -%}
+  Website traffic from Cloudflare Analytics (/api/analytics/charts).
+  The block starts hidden and is shown only when the API returns real daily
+  data. When analytics is not configured or upstream fails, the API answers
+  HTTP 200 with zeroed fields plus `error`; that, an empty dailyData, a non-2xx
+  status or a network error all keep the block hidden, so zeros are never
+  presented as real traffic.
+{%- endcomment -%}
+<section id="vjs-audience-data" aria-labelledby="vjs-audience-data-title" hidden style="background:var(--vjs-darker); border-top:1px solid var(--vjs-border); border-bottom:1px solid var(--vjs-border); padding:2.5rem 0;">
   <div class="container">
     <div style="display:flex; align-items:center; gap:1rem; margin-bottom:2rem; flex-wrap:wrap; justify-content:space-between;">
       <div style="display:flex; align-items:center; gap:0.75rem;">
         <div style="width:3px; height:1.4rem; background:var(--vjs-gradient-1);"></div>
-        <h3 style="font-family:'Orbitron',sans-serif; font-size:0.85rem; text-transform:uppercase; letter-spacing:0.18em; color:#fff; margin:0;">Live Audience Data</h3>
+        <h2 id="vjs-audience-data-title" style="font-family:'Barlow Condensed',sans-serif; font-size:1.05rem; font-weight:700; text-transform:uppercase; letter-spacing:0.14em; color:#fff; margin:0;">Website audience</h2>
       </div>
       <div style="font-family:'Space Grotesk',sans-serif; font-size:0.73rem; color:var(--vjs-text-muted); letter-spacing:0.06em; text-transform:uppercase;">Previous 30 days · Cloudflare Analytics</div>
     </div>
@@ -223,6 +231,9 @@
   }
 
   function showError() {
+    // Keep the whole block hidden rather than showing placeholder figures.
+    var section = document.getElementById('vjs-audience-data');
+    if (section) { section.hidden = true; return; }
     var loadingEl = document.getElementById('vjs-chart-loading');
     if (loadingEl) { loadingEl.textContent = 'Data unavailable'; }
     var list = document.getElementById('vjs-countries-list');
@@ -236,6 +247,13 @@
         return res.json();
       })
       .then(function(data) {
+        // The API reports "not configured" / "upstream error" as HTTP 200 with
+        // zeroed fields: treat that, or no daily data, as no data at all.
+        if (!data || data.error || !Array.isArray(data.dailyData) || data.dailyData.length === 0) {
+          throw new Error((data && data.error) || 'No analytics data');
+        }
+        var section = document.getElementById('vjs-audience-data');
+        if (section) section.hidden = false;
         var totalEl = document.getElementById('vjs-stat-total-uniques');
         var maxEl = document.getElementById('vjs-stat-max-uniques');
         var pvEl = document.getElementById('vjs-stat-page-views');

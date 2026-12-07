@@ -67,7 +67,7 @@ tiers:
     name: "Creative Partners"
     short: "Creative"
     icon: "&#9670;"
-    color: "#ff00aa"
+    color: "#c9a6ff"
     price_display: "Terms on request"
     price_verified: false
     tagline: "Music platforms, digital art tools and brands that fuel creativity, alongside the artists who use them."

@@ -236,9 +236,11 @@
 .vjs-pt-btn-ghost { background: transparent; border: 1px solid #6b6b8a; color: #e6e6f5 !important; }
 .vjs-pt-btn-ghost:hover { border-color: #fff; color: #fff !important; }
 .vjs-pt-btn-solid { background: #fff; border: 1px solid #fff; color: #000 !important; }
-.vjs-pt-btn-solid:hover { background: #ff00aa; border-color: #ff00aa; color: #fff !important; }
-.vjs-pt-btn-solid[aria-pressed="true"] { background: #00f9ff; border-color: #00f9ff; color: #000 !important; }
-.vjs-pt-btn-solid[aria-pressed="true"]::before { content: '\2713\00a0'; }
+.vjs-pt-btn-solid:hover { background: #00f9ff; border-color: #00f9ff; color: #000 !important; }
+/* The site-wide .vjs-btn-sponsor hover is white on magenta (about 3.1:1). On these pages
+   use the cyan family with dark text instead (16:1); magenta is reserved for verified live. */
+.vjs-pt-modal .vjs-btn-sponsor:hover,
+.vjs-pt-enquiry .vjs-btn-sponsor:hover { background: #00f9ff; border-color: #00f9ff; color: #000 !important; }
 
 /* ---------- Why panel ---------- */
 .vjs-pt-why {
