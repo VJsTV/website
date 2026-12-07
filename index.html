@@ -76,7 +76,7 @@ meta_description: "VJs TV is a directory and video channel for VJ culture. Watch
 @media (min-width: 1280px) { .vw-stat-word { display: inline; } }
 .vjs-strip-stat:focus-visible { outline: 2px solid #00f9ff; outline-offset: -2px; }
 </style>
-<div class="vjs-live-strip vw-strip" id="vw-strip">
+<div class="vjs-live-strip vw-strip" id="vw-strip" data-live-verified="state-model">
   <div class="vjs-live-strip-label vw-strip-label" id="vw-strip-label"><span class="dot"></span> <span id="vw-strip-label-text">VJs TV</span></div>
   <div class="vjs-live-strip-ch">
     <a class="vw-strip-link" id="vw-slot-a" href="/events/">
@@ -115,7 +115,7 @@ meta_description: "VJs TV is a directory and video channel for VJ culture. Watch
 </div>
 
 <!-- SCHEDULE POPOVER — running + upcoming events from the shared model -->
-<div id="vjs-schedule-panel" class="vjs-schedule-panel vw-sched-panel" role="dialog" aria-modal="false" aria-labelledby="vw-sched-title">
+<div id="vjs-schedule-panel" data-live-verified="state-model" class="vjs-schedule-panel vw-sched-panel" role="dialog" aria-modal="false" aria-labelledby="vw-sched-title">
   <div class="vjs-schedule-panel-inner">
     <div class="vjs-schedule-panel-header">
       <h2 class="vjs-schedule-panel-title" id="vw-sched-title" style="margin:0;">Events &amp; channels</h2>
@@ -136,7 +136,8 @@ meta_description: "VJs TV is a directory and video channel for VJ culture. Watch
 </div>
 
 {% include event-data.html %}
-<script>
+<script data-live-verified="state-model">
+/* data-live-verified: this script prints "Live now" only for events with a verified stream_status: live (classify() in assets/js/vjs-event-state.js). */
 (function () {
   var S = window.VJSEventState;
   if (!S || !window.VJS_EVENTS) return;

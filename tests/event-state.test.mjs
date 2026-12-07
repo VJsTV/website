@@ -267,6 +267,29 @@ test("programmatic event lists use the shared state card (by-country/by-type wer
   assert.ok(states.every((s) => ["running", "scheduled", "ended"].includes(s)));
 });
 
+test("fragment links into /live resolve (site-integrity: broken-fragment)", () => {
+  const live = read("live/index.html");
+  const ids = new Set([...live.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
+  for (const src of ["index.html", "events/index.html"]) {
+    for (const m of read(src).matchAll(/href="\/live\/#([^"]+)"/g)) {
+      assert.ok(ids.has(m[1]), `${src} links to /live/#${m[1]} but /live has no id="${m[1]}"`);
+    }
+  }
+  for (const m of live.matchAll(/href="#([^"]+)"/g)) {
+    const inFooter = read("_includes/vjstv-footer.html").includes(`id="${m[1]}"`);
+    assert.ok(ids.has(m[1]) || inFooter, `/live links to #${m[1]} with no target`);
+  }
+  assert.match(live, /location\.hash\.match\(\/\^#ch\(\[123\]\)\$\/\)/, "#chN opens that channel on load");
+});
+
+test("home UI that can print 'Live now' is marked data-live-verified (site-integrity: unverified-live)", () => {
+  const src = read("index.html");
+  for (const m of src.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)) {
+    if (/['"]Live now['"]/.test(m[1])) assert.match(m[0], /^<script[^>]*data-live-verified/, "script printing Live now must be marked");
+  }
+  assert.match(src, /id="vw-strip" data-live-verified/);
+});
+
 test("home strip schedule button has a 44x44 target", () => {
   const src = read("index.html");
   assert.match(src, /\.vjs-live-strip\.vw-strip \{ height: 44px !important; \}/);

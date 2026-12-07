@@ -27,8 +27,8 @@ meta_description: "Watch the VJs TV channels — recorded VJ sets, the 24/7 Loop
 .ch3.active .ch-num { color:var(--vjs-neon) !important; }
 
 /* ── LOOP GALLERY ─────────────────────────────────────── */
-#ch2-content { display:none; }
-#ch3-content { display:none; }
+#ch2 { display:none; }
+#ch3 { display:none; }
 
 .lg-header {
   display:flex; align-items:center; justify-content:space-between;
@@ -336,19 +336,19 @@ meta_description: "Watch the VJs TV channels — recorded VJ sets, the 24/7 Loop
 
     <!-- CHANNEL TABS -->
     <div class="vjs-channel-tabs" role="tablist" aria-label="Channels" style="margin-bottom:1.5rem;">
-      <button type="button" class="vjs-channel-tab active" id="ch1-tab" role="tab" aria-selected="true" aria-controls="ch1-content" data-ch="1">
+      <button type="button" class="vjs-channel-tab active" id="ch1-tab" role="tab" aria-selected="true" aria-controls="ch1" data-ch="1">
         <span class="ch-num">CH.1</span>ROTATION
       </button>
-      <button type="button" class="vjs-channel-tab ch2" id="ch2-tab" role="tab" aria-selected="false" aria-controls="ch2-content" data-ch="2" tabindex="-1">
+      <button type="button" class="vjs-channel-tab ch2" id="ch2-tab" role="tab" aria-selected="false" aria-controls="ch2" data-ch="2" tabindex="-1">
         <span class="ch-num">CH.2</span>LOOP GALLERY
       </button>
-      <button type="button" class="vjs-channel-tab ch3" id="ch3-tab" role="tab" aria-selected="false" aria-controls="ch3-content" data-ch="3" tabindex="-1">
+      <button type="button" class="vjs-channel-tab ch3" id="ch3-tab" role="tab" aria-selected="false" aria-controls="ch3" data-ch="3" tabindex="-1">
         <span class="ch-num">CH.3</span>VJ EDUCATION
       </button>
     </div>
 
     <!-- ══════════════ CH.1 — ROTATION ══════════════ -->
-    <div id="ch1-content" role="tabpanel" aria-labelledby="ch1-tab">
+    <div id="ch1" role="tabpanel" aria-labelledby="ch1-tab">
       <div class="row g-4 align-items-start">
         <div class="col-lg-8" id="player-col">
           <div class="vjs-live-player" style="margin-bottom:0;" id="channel-player">
@@ -406,7 +406,7 @@ meta_description: "Watch the VJs TV channels — recorded VJ sets, the 24/7 Loop
     </div>
 
     <!-- ══════════════ CH.2 — LOOP GALLERY ══════════════ -->
-    <div id="ch2-content" role="tabpanel" aria-labelledby="ch2-tab" hidden>
+    <div id="ch2" role="tabpanel" aria-labelledby="ch2-tab" hidden>
 
       <div class="row g-4 align-items-start">
         <div class="col-lg-8">
@@ -454,10 +454,10 @@ meta_description: "Watch the VJs TV channels — recorded VJ sets, the 24/7 Loop
         </div>
       </div>
 
-    </div><!-- /ch2-content -->
+    </div><!-- /ch2 -->
 
     <!-- ══════════════ CH.3 — VJ EDUCATION ══════════════ -->
-    <div id="ch3-content" role="tabpanel" aria-labelledby="ch3-tab" hidden>
+    <div id="ch3" role="tabpanel" aria-labelledby="ch3-tab" hidden>
 
       <div class="vjs-live-player" style="margin-bottom:0;">
         <div class="vw-poster"><span class="vw-poster-ch">CH.3 · VJ Education</span><strong>Soyuz – VJ Software</strong><a class="ev-btn" href="https://www.youtube.com/watch?v=mGPk2ftagQY" target="_blank" rel="noopener">Open on YouTube ↗</a></div>
@@ -611,7 +611,7 @@ meta_description: "Watch the VJs TV channels — recorded VJ sets, the 24/7 Loop
         <div style="font-size:2rem; margin-bottom:0.75rem;">&#9993;</div>
         <h3 style="font-family:'Barlow Condensed',sans-serif; font-weight:700; font-size:1rem; letter-spacing:0.05em; color:#fff; margin-bottom:0.5rem;">Newsletter</h3>
         <p style="color:#c9c9e6; font-size:0.85rem; margin-bottom:1rem;">Get notified when a broadcast is confirmed.</p>
-        <a href="#footer" class="vjs-btn vjs-btn-outline" style="font-size:0.8rem; width:100%;">Get Notified</a>
+        <a href="#vjstv-footer-subscribe" class="vjs-btn vjs-btn-outline" style="font-size:0.8rem; width:100%;">Get Notified</a>
       </div>
       <div style="background:var(--vjs-card); border:1px solid var(--vjs-border); padding:1.75rem; text-align:center;">
         <div style="font-size:2rem; margin-bottom:0.75rem;">&#9673;</div>
@@ -814,7 +814,7 @@ function switchChannel(ch, fromHash) {
   if (ch !== vjsActiveCh) vjsCommand(vjsActiveCh, 'pauseVideo');   // pause, never reload
   [1,2,3].forEach(function(n){
     var t = document.getElementById('ch'+n+'-tab');
-    var c = document.getElementById('ch'+n+'-content');
+    var c = document.getElementById('ch'+n);
     t.classList.toggle('active', n===ch);
     t.setAttribute('aria-selected', n===ch ? 'true' : 'false');
     t.tabIndex = n===ch ? 0 : -1;
