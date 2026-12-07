@@ -751,6 +751,12 @@ function vjsPoster(ch, usable) {
   if (link) { if (usable) link.removeAttribute('tabindex'); else link.setAttribute('tabindex', '-1'); }
 }
 
+function vjsPlayerFocusable(iframe, on) {
+  iframe.inert = !on;
+  if (on) { iframe.removeAttribute('inert'); iframe.removeAttribute('tabindex'); iframe.removeAttribute('aria-hidden'); }
+  else { iframe.setAttribute('inert', ''); iframe.setAttribute('tabindex', '-1'); iframe.setAttribute('aria-hidden', 'true'); }
+}
+
 function vjsFail(ch, reason) {
   var cfg = VJS_CHANNELS[ch], st = VJS_PLAYERS[ch] || {};
   var video = st.current || cfg.videos[0];
@@ -764,11 +770,17 @@ function vjsFail(ch, reason) {
     '<a class="ev-btn" href="https://www.youtube.com/watch?v=' + encodeURIComponent(video.id) + '" target="_blank" rel="noopener">Open on YouTube ↗</a>' +
     '</div>';
   box.hidden = false;
-  /* Drop the broken iframe so nothing focusable sits under the failure
-     panel; the panel carries the direct link, the poster stays inert. */
-  var holder = document.getElementById(cfg.el);
-  holder.innerHTML = '';
-  if (st) st.iframe = null;
+  /* Nothing focusable may sit under the failure panel (WCAG 2.4.11); the
+     panel carries Retry + the direct link and the poster stays inert.
+     - explicit provider error: drop the iframe.
+     - timeout: keep the (maybe just slow) player but take it out of the
+       focus order; a late handshake restores it (see the message handler). */
+  if (reason === 'error') {
+    document.getElementById(cfg.el).innerHTML = '';
+    if (st) st.iframe = null;
+  } else if (st && st.iframe) {
+    vjsPlayerFocusable(st.iframe, false);
+  }
   vjsPoster(ch, false);
   box.querySelector('[data-retry]').addEventListener('click', function () { vjsLoad(ch); });
 }
@@ -821,7 +833,12 @@ window.addEventListener('message', function (e) {
   if (!ch) return;
   var st = VJS_PLAYERS[ch], cfg = VJS_CHANNELS[ch];
   if (d.event === 'onError') { st.ready = false; clearTimeout(st.timer); vjsFail(ch, 'error'); return; }
-  if (!st.ready) { st.ready = true; clearTimeout(st.timer); document.getElementById(cfg.fail).hidden = true; }
+  if (!st.ready) {
+    /* first sign of life (also a late one after the 15s timeout): recover */
+    st.ready = true; clearTimeout(st.timer);
+    document.getElementById(cfg.fail).hidden = true;
+    if (st.iframe) vjsPlayerFocusable(st.iframe, true);
+  }
   var info = d.info || {};
   var vd = info.videoData;
   if (vd && vd.video_id) {

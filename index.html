@@ -564,6 +564,7 @@ function heroLoad(p, autoplay) {
   if (vjsReducedMotion()) autoplay = false;
   document.getElementById('hero-poster-title').textContent = p.title;
   iframe.hidden = false;
+  heroIframeFocusable(true);
   iframe.onload = function () {
     /* player.js handshake: the embed answers "ping" with {"event":"ready"} */
     try { iframe.contentWindow.postMessage(JSON.stringify({ method: 'ping' }), 'https://player.vimeo.com'); } catch (e) {}
@@ -574,19 +575,32 @@ function heroLoad(p, autoplay) {
   iframe.src = 'https://player.vimeo.com/video/' + p.id + '?autoplay=' + (autoplay ? 1 : 0) +
                '&title=0&byline=0&portrait=0&color=9d00ff&muted=' + (autoplay ? 1 : 0);
   /* Vimeo posts {"event":"ready"} to the parent when the player boots. */
-  vjsHeroTimer = setTimeout(function () { if (!vjsHeroReady) heroFail(p); }, 15000);
+  vjsHeroTimer = setTimeout(function () { if (!vjsHeroReady) heroFail(p, 'timeout'); }, 15000);
 }
 
-function heroFail(p) {
+function heroIframeFocusable(on) {
+  var iframe = document.getElementById('hero-iframe');
+  iframe.inert = !on;
+  if (on) { iframe.removeAttribute('inert'); iframe.removeAttribute('tabindex'); iframe.removeAttribute('aria-hidden'); }
+  else { iframe.setAttribute('inert', ''); iframe.setAttribute('tabindex', '-1'); iframe.setAttribute('aria-hidden', 'true'); }
+}
+
+function heroFail(p, reason) {
   var open = document.getElementById('hero-fail-open');
   var href = vjsVimeoHref(p);
   open.hidden = !href;
   if (href) open.href = href;
   document.getElementById('hero-fail').hidden = false;
-  /* nothing focusable may sit under the failure panel */
+  /* Nothing focusable may sit under the failure panel (WCAG 2.4.11).
+     Explicit error: stop the player. Timeout: keep it loading (it may just
+     be slow) but out of the focus order; a late 'ready' restores it. */
   var iframe = document.getElementById('hero-iframe');
-  iframe.hidden = true;
-  iframe.removeAttribute('src');
+  if (reason === 'error') {
+    iframe.hidden = true;
+    iframe.removeAttribute('src');
+  } else {
+    heroIframeFocusable(false);
+  }
 }
 
 window.addEventListener('message', function (e) {
@@ -594,8 +608,12 @@ window.addEventListener('message', function (e) {
   var d = e.data;
   if (typeof d === 'string') { try { d = JSON.parse(d); } catch (err) { return; } }
   if (!d || !d.event) return;
-  if (d.event === 'ready') { vjsHeroReady = true; clearTimeout(vjsHeroTimer); document.getElementById('hero-fail').hidden = true; }
-  if (d.event === 'error') { heroFail(vjsHeroCurrent || {}); }
+  if (d.event === 'ready') {
+    vjsHeroReady = true; clearTimeout(vjsHeroTimer);
+    document.getElementById('hero-fail').hidden = true;
+    heroIframeFocusable(true);   // late 'ready' after the timeout recovers the player
+  }
+  if (d.event === 'error') { heroFail(vjsHeroCurrent || {}, 'error'); }
 });
 
 function heroPlay(p, card, autoplay) {

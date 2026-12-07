@@ -429,9 +429,15 @@ test("poster fallback links leave the focus order once a player or failure panel
   const live = read("live/index.html");
   assert.match(live, /holder\.appendChild\(iframe\);\s*\n\s*vjsPoster\(ch, false\)/);
   assert.match(live, /function vjsPoster\(ch, usable\)[\s\S]*inert/);
-  assert.match(live, /function vjsFail[\s\S]*holder\.innerHTML = '';[\s\S]*vjsPoster\(ch, false\)/, "failure removes the covered iframe");
+  // explicit error drops the iframe; a timeout only takes it out of the focus order,
+  // and a late handshake restores it (slow players must recover: review V1/V2)
+  assert.match(live, /if \(reason === 'error'\) \{\s*document\.getElementById\(cfg\.el\)\.innerHTML = '';/);
+  assert.match(live, /else if \(st && st\.iframe\) \{\s*vjsPlayerFocusable\(st\.iframe, false\);/);
+  assert.match(live, /if \(!st\.ready\) \{[\s\S]{0,200}vjsPlayerFocusable\(st\.iframe, true\)/);
   const home = read("index.html");
   assert.match(home, /id="hero-poster" aria-hidden="true"/);
   assert.doesNotMatch(home, /id="hero-poster-link"/);
-  assert.match(home, /iframe\.hidden = true;/);
+  assert.match(home, /if \(reason === 'error'\) \{\s*iframe\.hidden = true;\s*iframe\.removeAttribute\('src'\);\s*\} else \{\s*heroIframeFocusable\(false\);/);
+  assert.match(home, /heroFail\(p, 'timeout'\)/);
+  assert.match(home, /d\.event === 'ready'[\s\S]{0,200}heroIframeFocusable\(true\)/);
 });
