@@ -478,6 +478,35 @@ test("share images (og:image / twitter:image) only point at files that exist", (
   assert.doesNotMatch(beeple, /artists\/beeple\.jpg/, "the missing file is not referenced anywhere on the page");
 });
 
+test("built: no two pages share a <title> (cross-collection namesakes get a type suffix)", (t) => {
+  if (!haveBuild()) return t.skip("_site not built with this branch");
+  // Known data issue, not a template one: _studios/uva.md and _studios/united-visual-artists.md are two
+  // records for the same studio (same collection). Remove this entry once one record is retired.
+  const KNOWN_SAME_RECORD = new Set(["United Visual Artists | VJs TV"]);
+  const byTitle = new Map();
+  const walk = (dir) => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const p = path.join(dir, e.name);
+      if (e.isDirectory()) walk(p);
+      else if (e.name.endsWith(".html")) {
+        const m = fs.readFileSync(p, "utf8").match(/<title>([^<]*)<\/title>/);
+        if (!m) continue;
+        const k = m[1].trim();
+        byTitle.set(k, [...(byTitle.get(k) || []), path.relative(SITE, p)]);
+      }
+    }
+  };
+  walk(SITE);
+  const dups = [...byTitle].filter(([k, v]) => v.length > 1 && !KNOWN_SAME_RECORD.has(k));
+  assert.deepEqual(dups, [], "duplicate <title>s");
+  const q = fs.readFileSync(built("studios/quayola-studio.html"), "utf8");
+  assert.match(q, /<title>Quayola \(Studio\) \| VJs TV<\/title>/);
+  assert.match(q, /property="og:title" content="Quayola \(Studio\) \| VJs TV"/);
+  const a = fs.readFileSync(built("artists/quayola.html"), "utf8");
+  assert.match(a, /<title>Quayola \| VJs TV<\/title>/, "the artist keeps the plain title");
+  assert.match(fs.readFileSync(built("studios/seeper.html"), "utf8"), /<title>Seeper \| VJs TV<\/title>/, "non-colliding titles unchanged");
+});
+
 test("built: Liquid normalisation (canon.html) matches the JS mirror option-for-option", (t) => {
   if (!haveBuild()) return t.skip("_site not built with this branch");
   const builtLabels = (page, facet) => {

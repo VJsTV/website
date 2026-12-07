@@ -1,0 +1,25 @@
+{%- comment -%}
+  Outputs " (Studio)" / " (Project)" / " (Technology)" when this studio,
+  project or technology record shares its title (case-insensitive) with a
+  record in another collection, e.g. /studios/quayola-studio vs
+  /artists/quayola. Outputs nothing otherwise. Used for <title> and og:title.
+{%- endcomment -%}
+{%- assign _td_type = "" -%}
+{%- case page.collection -%}
+  {%- when "studios" -%}{%- assign _td_type = "Studio" -%}
+  {%- when "projects" -%}{%- assign _td_type = "Project" -%}
+  {%- when "technology" -%}{%- assign _td_type = "Technology" -%}
+{%- endcase -%}
+{%- if _td_type != "" and page.title -%}
+  {%- assign _td_key = page.title | strip | downcase -%}
+  {%- assign _td_hit = false -%}
+  {%- assign _td_colls = "vjs,studios,projects,technology,events" | split: "," -%}
+  {%- for _td_c in _td_colls -%}
+    {%- if _td_c == page.collection or _td_hit -%}{%- continue -%}{%- endif -%}
+    {%- for _td_d in site[_td_c] -%}
+      {%- assign _td_t = _td_d.title | strip | downcase -%}
+      {%- if _td_t == _td_key -%}{%- assign _td_hit = true -%}{%- break -%}{%- endif -%}
+    {%- endfor -%}
+  {%- endfor -%}
+  {%- if _td_hit %} ({{ _td_type }}){% endif -%}
+{%- endif -%}
