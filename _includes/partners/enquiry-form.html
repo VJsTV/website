@@ -1,0 +1,204 @@
+{%- comment -%}
+  Partnership enquiry form shared by /sponsors/ and /partners/.
+  Usage: {% include partners/enquiry-form.html source="sponsors" %}
+
+  - Tier options come from _data/sponsorship.yml (same data as the tier cards
+    and the tier dialog), so names always match.
+  - Posts JSON to /api/partner (functions/api/partner.js), including `tier`.
+  - Success is announced in a role="status" region and repeats the chosen
+    tier; errors go to a role="alert" region. The form is never hidden on
+    error, and nothing typed is logged.
+  - Any element with [data-select-tier="<id>"] becomes a tier toggle:
+    a <button> gets aria-pressed kept in sync with the select. Clicking it
+    selects the tier, scrolls to this form and focuses the first empty field.
+  - On load, ?tier=<id> (or a tier name) pre-selects the tier.
+{%- endcomment -%}
+{%- assign _sp = site.data.sponsorship -%}
+<div class="vjs-pt-enquiry" id="enquiry" tabindex="-1" aria-labelledby="partner-enquiry-title">
+  <h3 id="partner-enquiry-title" class="vjs-pt-enquiry-title">Start a conversation</h3>
+  <p class="vjs-pt-enquiry-intro">Tell us about your brand and goals. Partnership terms are agreed case by case; we reply within 48 hours.</p>
+  <form id="partner-enquiry-form" class="vjs-pt-form" novalidate data-source="{{ include.source | default: 'sponsors' }}">
+    <div class="vjs-pt-hp" aria-hidden="true"><label for="partner-website-url">Leave this field empty</label><input type="text" id="partner-website-url" name="website_url" tabindex="-1" autocomplete="off" /></div>
+    <div class="vjs-pt-form-row">
+      <div class="vjs-pt-field">
+        <label for="partner-full-name" class="vjs-form-label">Full name <span aria-hidden="true">*</span></label>
+        <input type="text" id="partner-full-name" name="full_name" class="vjs-form-input" autocomplete="name" required aria-required="true" maxlength="100" />
+      </div>
+      <div class="vjs-pt-field">
+        <label for="partner-company" class="vjs-form-label">Company <span class="vjs-pt-optional">(optional)</span></label>
+        <input type="text" id="partner-company" name="company" class="vjs-form-input" autocomplete="organization" maxlength="200" />
+      </div>
+    </div>
+    <div class="vjs-pt-form-row">
+      <div class="vjs-pt-field">
+        <label for="partner-email" class="vjs-form-label">Email <span aria-hidden="true">*</span></label>
+        <input type="email" id="partner-email" name="email" class="vjs-form-input" autocomplete="email" required aria-required="true" maxlength="254" />
+      </div>
+      <div class="vjs-pt-field">
+        <label for="partner-tier" class="vjs-form-label">Partnership tier</label>
+        <select id="partner-tier" name="tier" class="vjs-form-input" aria-describedby="partner-tier-status">
+          <option value="">Not sure yet</option>
+          {%- for t in _sp.tiers %}
+          <option value="{{ t.name | escape }}" data-tier-id="{{ t.id }}">{{ t.name }}</option>
+          {%- endfor %}
+        </select>
+        <p id="partner-tier-status" class="vjs-pt-tier-status" role="status" aria-live="polite"></p>
+      </div>
+    </div>
+    <div class="vjs-pt-field">
+      <label for="partner-message" class="vjs-form-label">Your brand and goals <span aria-hidden="true">*</span></label>
+      <textarea id="partner-message" name="message" class="vjs-form-textarea" rows="5" required aria-required="true" maxlength="3000" aria-describedby="partner-message-hint"></textarea>
+      <p id="partner-message-hint" class="vjs-pt-hint">What do you hope to achieve? Any events, artists or campaigns in mind?</p>
+    </div>
+    <p class="vjs-pt-hint">Fields marked * are required. See our <a href="/privacy">Privacy Policy</a> and <a href="/terms#partnerships">partnership terms</a>.</p>
+    {% include security/turnstile.html %}
+    <button type="submit" id="partner-enquiry-submit" class="vjs-btn vjs-btn-sponsor vjs-pt-submit">Send partnership enquiry</button>
+  </form>
+  <div id="partner-enquiry-error" class="vjs-pt-error" role="alert"></div>
+  <div id="partner-enquiry-success" class="vjs-pt-success" role="status" aria-live="polite"></div>
+</div>
+
+<script>
+(function () {
+  var form = document.getElementById('partner-enquiry-form');
+  if (!form) return;
+  var API = ('{{ site.api_url }}' || '');
+  var select = document.getElementById('partner-tier');
+  var tierStatus = document.getElementById('partner-tier-status');
+  var errBox = document.getElementById('partner-enquiry-error');
+  var okBox = document.getElementById('partner-enquiry-success');
+  var btn = document.getElementById('partner-enquiry-submit');
+  var wrap = document.getElementById('enquiry');
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function optionFor(idOrName) {
+    if (!idOrName) return null;
+    var key = String(idOrName).toLowerCase().trim();
+    if (key === 'tech') key = 'technology';
+    for (var i = 0; i < select.options.length; i++) {
+      var o = select.options[i];
+      if (!o.value) continue;
+      if ((o.getAttribute('data-tier-id') || '') === key || o.value.toLowerCase() === key) return o;
+    }
+    return null;
+  }
+
+  function syncToggles() {
+    var cur = select.options[select.selectedIndex];
+    var id = cur ? (cur.getAttribute('data-tier-id') || '') : '';
+    document.querySelectorAll('button[data-select-tier]').forEach(function (b) {
+      b.setAttribute('aria-pressed', b.getAttribute('data-select-tier') === id ? 'true' : 'false');
+    });
+    tierStatus.textContent = cur && cur.value ? 'Selected tier: ' + cur.value : '';
+  }
+
+  function firstEmptyField() {
+    var fields = ['partner-full-name', 'partner-email', 'partner-message'];
+    for (var i = 0; i < fields.length; i++) {
+      var el = document.getElementById(fields[i]);
+      if (el && !el.value.trim()) return el;
+    }
+    return document.getElementById('partner-full-name');
+  }
+
+  function showForm() {
+    if (form.hidden) { form.hidden = false; okBox.textContent = ''; }
+  }
+
+  // Public: select a tier and move the user to the form.
+  window.vjsSelectTier = function (idOrName, opts) {
+    var o = optionFor(idOrName);
+    showForm();
+    select.value = o ? o.value : '';
+    syncToggles();
+    if (opts && opts.move === false) return;
+    wrap.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+    var target = firstEmptyField();
+    try { target.focus({ preventScroll: true }); } catch (e) { target.focus(); }
+  };
+
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest && e.target.closest('button[data-select-tier]');
+    if (!t) return;
+    e.preventDefault();
+    if (typeof window.vjsCloseTierDialog === 'function') window.vjsCloseTierDialog({ restoreFocus: false });
+    window.vjsSelectTier(t.getAttribute('data-select-tier'));
+  });
+
+  select.addEventListener('change', syncToggles);
+
+  // Deep link: /sponsors/?tier=technology#enquiry (the site script in assets/js/scripts.js
+  // already smooth-scrolls to the #enquiry hash; here we only pre-select the tier).
+  try {
+    var q = new URLSearchParams(window.location.search).get('tier');
+    if (q && optionFor(q)) {
+      window.vjsSelectTier(q, { move: false });
+    } else {
+      syncToggles();
+    }
+  } catch (e) { syncToggles(); }
+
+  function setError(msg, field) {
+    errBox.textContent = msg;
+    if (field) { field.setAttribute('aria-invalid', 'true'); field.focus(); }
+  }
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    errBox.textContent = '';
+    form.querySelectorAll('[aria-invalid]').forEach(function (el) { el.removeAttribute('aria-invalid'); });
+
+    var hp = form.querySelector('[name="website_url"]');
+    if (hp && hp.value) return;
+
+    var name = form.full_name.value.trim();
+    var email = form.email.value.trim();
+    var message = form.message.value.trim();
+    var tier = select.value;
+
+    if (!name) return setError('Please enter your name.', form.full_name);
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setError('Please enter a valid email address.', form.email);
+    if (!message) return setError('Please tell us about your brand and goals.', form.message);
+
+    var payload = {
+      full_name: name,
+      company: form.company.value.trim(),
+      email: email,
+      tier: tier,
+      message: message
+    };
+    var ts = form.querySelector('[name="cf-turnstile-response"]');
+    if (ts && ts.value) payload['cf-turnstile-response'] = ts.value;
+
+    btn.disabled = true;
+    btn.textContent = 'Sending…';
+
+    fetch(API + '/api/partner', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    })
+    .then(function (res) {
+      var ct = res.headers.get('content-type') || '';
+      if (ct.indexOf('application/json') === -1) throw new Error('The server returned an unexpected response. Please try again, or email partners@vjstv.com.');
+      return res.json().then(function (d) { return { ok: res.ok, data: d }; });
+    })
+    .then(function (r) {
+      if (!(r.ok && r.data && r.data.success)) throw new Error((r.data && r.data.error) || 'Something went wrong. Please try again.');
+      form.hidden = true;
+      okBox.textContent = 'Thank you. Your enquiry about ' + (tier || 'a partnership (tier not chosen yet)') +
+        ' has been sent. We’ll reply to ' + email + ' within 48 hours.';
+      okBox.setAttribute('tabindex', '-1');
+      okBox.focus();
+      if (typeof window.vjsTrack === 'function') window.vjsTrack('partner_sent', { source: form.getAttribute('data-source'), tier: tier || 'none' });
+    })
+    .catch(function (err) {
+      setError((err && err.message) || 'Failed to send. Please try again, or email partners@vjstv.com.');
+    })
+    .then(function () {
+      btn.disabled = false;
+      btn.textContent = 'Send partnership enquiry';
+    });
+  });
+})();
+</script>

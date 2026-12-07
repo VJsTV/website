@@ -1,0 +1,44 @@
+{%- comment -%}
+  Audience figures for /sponsors/ and /partners/.
+  Every number is counted from the site's own collections at build time, so it
+  can always be checked against the linked directory page. Do not add
+  hand-typed audience figures here: unverified claims belong in
+  _data/sponsorship.yml under unverified_claims (not rendered).
+
+  Countries: distinct structured `country` values of profiled artists
+  (site.vjs). Non-countries ("International", "Online", "Worldwide",
+  "Global", "Remote") are skipped; common
+  spellings of the same country are merged (UK -> United Kingdom, US -> USA).
+{%- endcomment -%}
+{%- assign _ps_seen = "|" -%}
+{%- assign _ps_country_count = 0 -%}
+{%- for _a in site.vjs -%}
+  {%- assign _c = _a.country | default: "" | strip -%}
+  {%- case _c -%}
+    {%- when "UK", "U.K.", "England", "Scotland", "Wales", "Northern Ireland", "Great Britain" -%}
+      {%- assign _c = "United Kingdom" -%}
+    {%- when "International", "Online", "Worldwide", "Global", "Remote" -%}
+      {%- assign _c = "" -%}
+    {%- when "US", "U.S.", "U.S.A.", "United States", "United States of America" -%}
+      {%- assign _c = "USA" -%}
+  {%- endcase -%}
+  {%- if _c != "" -%}
+    {%- assign _key = "|" | append: _c | append: "|" -%}
+    {%- unless _ps_seen contains _key -%}
+      {%- assign _ps_seen = _ps_seen | append: _c | append: "|" -%}
+      {%- assign _ps_country_count = _ps_country_count | plus: 1 -%}
+    {%- endunless -%}
+  {%- endif -%}
+{%- endfor -%}
+<section class="vjs-pt-stats" aria-labelledby="vjs-pt-stats-title">
+  <h2 id="vjs-pt-stats-title" class="vjs-pt-sr-only">VJs TV in numbers</h2>
+  <ul class="vjs-pt-stats-list">
+    <li><a href="/artists/" class="vjs-pt-stat"><span class="vjs-pt-stat-number" data-stat="artists">{{ site.vjs | size }}</span><span class="vjs-pt-stat-label">Artists profiled on VJs&nbsp;TV</span></a></li>
+    <li><a href="/countries/" class="vjs-pt-stat"><span class="vjs-pt-stat-number" data-stat="countries">{{ _ps_country_count }}</span><span class="vjs-pt-stat-label">Countries with a profiled artist</span></a></li>
+    <li><a href="/projects/" class="vjs-pt-stat"><span class="vjs-pt-stat-number" data-stat="projects">{{ site.projects | size }}</span><span class="vjs-pt-stat-label">Projects documented</span></a></li>
+    <li><a href="/studios/" class="vjs-pt-stat"><span class="vjs-pt-stat-number" data-stat="studios">{{ site.studios | size }}</span><span class="vjs-pt-stat-label">Studios listed</span></a></li>
+    <li><a href="/technology/" class="vjs-pt-stat"><span class="vjs-pt-stat-number" data-stat="technology">{{ site.technology | size }}</span><span class="vjs-pt-stat-label">Tools &amp; technologies profiled</span></a></li>
+    <li><a href="/events/" class="vjs-pt-stat"><span class="vjs-pt-stat-number" data-stat="events">{{ site.events | size }}</span><span class="vjs-pt-stat-label">Events listed, past and upcoming</span></a></li>
+  </ul>
+  <p class="vjs-pt-stats-note">Counted from the VJs&nbsp;TV directory when this page was last published. Website traffic below comes from Cloudflare Analytics.</p>
+</section>

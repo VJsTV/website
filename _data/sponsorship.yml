@@ -1,0 +1,150 @@
+# ---------------------------------------------------------------------------
+# Sponsorship and partnership data for /sponsors/ and /partners/.
+#
+# OWNER-EDITABLE. Both pages (tier cards, the "What's included" dialog and the
+# enquiry form's tier list) read from this one file, so a change here shows
+# everywhere at the next build.
+#
+# Prices: nothing commercial is published until it has been verified.
+#   - `price_display` is the exact text shown for a tier. It defaults to
+#     `default_price_display` ("Terms on request").
+#   - To publish a verified price, set e.g. price_display: "From £X per year"
+#     on that tier AND set price_verified: true. Unverified prices must not be
+#     added (tests/partners.test.mjs fails on hard-coded dollar figures).
+#
+# Audience figures: the counts on the pages are computed at build time from
+# the site collections (_vjs, _projects, _studios, _events). Claims that the
+# site cannot verify live in `unverified_claims` below with verified: false.
+# They are NOT rendered anywhere; they are kept so the owner can decide
+# whether to source them (and then add them to `verified_claims`) or drop them.
+# ---------------------------------------------------------------------------
+
+default_price_display: "Terms on request"
+
+tiers:
+  - id: title
+    name: "Title Sponsor"
+    short: "Title"
+    badge: "Single slot"
+    icon: "&#9733;"
+    color: "#ffd700"
+    price_display: "Terms on request"
+    price_verified: false
+    tagline: "The lead brand partner across VJs TV: live broadcasts, artist profiles, event coverage and editorial."
+    benefits:
+      - "\"Presented by\" credit on live broadcasts and stream recordings"
+      - "Banner placement in the homepage hero section"
+      - "Sponsor spotlight page and editorial feature"
+      - "Logo placement on artist profiles, project cards and event listings"
+      - "Lower-third overlay on live broadcasts"
+      - "Co-branded social posts on VJs TV channels"
+      - "First right of refusal on major event activations"
+      - "Quarterly performance reports"
+      - "A named partnership contact and regular strategy calls"
+      - "Co-branded content campaigns (videos, interviews, tutorials)"
+
+  - id: technology
+    name: "Technology Partners"
+    short: "Technology"
+    icon: "&#9881;"
+    color: "#00d4ff"
+    price_display: "Terms on request"
+    price_verified: false
+    tagline: "Put your software, hardware or platform in front of the VJs, studios and technologists profiled on VJs TV."
+    benefits:
+      - "Technology profile page with product showcase"
+      - "Featured placement in the Technology section"
+      - "Shown as a tool used on the profiles of artists who use it"
+      - "Tutorial content linked to your product documentation"
+      - "Product spotlight in a broadcast pre-show"
+      - "\"Powered by\" badge on relevant project cards"
+      - "Licence giveaways for the community"
+      - "Access to artists for beta testing and product feedback"
+      - "Editorial technology reviews"
+      - "Twice-yearly performance reports"
+
+  - id: creative
+    name: "Creative Partners"
+    short: "Creative"
+    icon: "&#9670;"
+    color: "#ff00aa"
+    price_display: "Terms on request"
+    price_verified: false
+    tagline: "Music platforms, digital art tools and brands that fuel creativity, alongside the artists who use them."
+    benefits:
+      - "Creative partner section on the Artists and Projects pages"
+      - "Collaborative content made with featured VJ artists"
+      - "Artist-in-residence co-sponsorship opportunities"
+      - "Festival and event activation co-branding"
+      - "Social media collaboration campaigns"
+      - "Co-branded visual project commissions"
+      - "Music or content platform integration showcase"
+      - "Community newsletter features"
+      - "Cross-promotion in VJs Mag editorial"
+      - "Event ticket and product giveaways"
+
+  - id: equipment
+    name: "Equipment Partners"
+    short: "Equipment"
+    icon: "&#9674;"
+    color: "#00f9ff"
+    price_display: "Terms on request"
+    price_verified: false
+    tagline: "Projectors, LED walls, media servers and production hardware, credited where artists actually use them."
+    benefits:
+      - "Equipment showcase on the Technology and Studios pages"
+      - "\"Powered by\" hardware credits on relevant project pages"
+      - "Festival and live event equipment credits"
+      - "Product reviews and spotlight features"
+      - "Artist endorsement coordination and content"
+      - "Loan programme for featured artists at major events"
+      - "Technical tutorials using your equipment"
+      - "Trade show and industry event co-branding"
+      - "Product testing feedback from working artists"
+      - "Annual equipment spotlight broadcast segment"
+
+# Shown in the "Why VJs TV" panel on /sponsors/. Plain statements only:
+# anything with a number must come from site data (see the page template).
+why:
+  - title: "Live event integration"
+    text: "Your brand alongside real performances and event coverage."
+  - title: "Cross-media reach"
+    text: "Platform, broadcast, editorial and social."
+  - title: "Built on a real directory"
+    text: "Artist, project, studio and event pages, each linked to its source."
+  - title: "Long-term partnerships"
+    text: "Single-season and multi-year agreements available."
+
+# Removed from the public pages on 7 Dec 2026 because nothing on the site
+# supports them. NOT rendered. Owner decision: source each one or delete it.
+unverified_claims:
+  - claim: "97 Community Members"
+    was_on: "sponsors/index.html stats bar"
+    verified: false
+  - claim: "10,000+ visual artists / VJ artists"
+    was_on: "sponsors/index.html hero copy and meta description"
+    verified: false
+  - claim: "50 Countries / 50+ countries"
+    was_on: "sponsors/index.html stats bar and Why VJs TV panel"
+    verified: false
+  - claim: "200+ cities"
+    was_on: "sponsors/index.html Why VJs TV panel"
+    verified: false
+  - claim: "100% Purchase Decision Makers"
+    was_on: "sponsors/index.html Why VJs TV panel"
+    verified: false
+  - claim: "Social posts to 50K+ followers"
+    was_on: "sponsors/index.html Title Sponsor benefits"
+    verified: false
+  - claim: "VJs Mag readership 35K/month"
+    was_on: "sponsors/index.html Creative Partners benefits"
+    verified: false
+  - claim: "23 Live Events / Year"
+    was_on: "sponsors/index.html stats bar"
+    verified: false
+  - claim: "Annual \"From\" prices on the four tier cards, the Platinum/Gold/Silver price packages in the tier modal (which disagreed with the cards), and the script that multiplied prices by site traffic. Exact figures are in git history (sponsors/index.html before 7 Dec 2026) and the PR description."
+    was_on: "sponsors/index.html tier cards, modal and analytics script"
+    verified: false
+  - claim: "Anonymous partner testimonials (\"Studio Partner, London\", \"Technology Partner, Berlin\", \"VJ Artist, Amsterdam\")"
+    was_on: "partners/index.html What partners say"
+    verified: false
