@@ -2449,7 +2449,7 @@ select.vjs-form-input {
   border-radius: 0 !important;
   box-sizing: border-box;
 }
-.vjstv-footer-newsletter-form input::placeholder { color: #8f8fb0; }
+.vjstv-footer-newsletter-form input::placeholder { color: #a3a3c8; opacity: 1; }
 .vjstv-footer-newsletter-form button {
   background: var(--vjs-ultraviolet);
   border: none;

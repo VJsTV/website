@@ -304,6 +304,7 @@
   color: #fff;
   background: rgba(255,255,255,0.04);
 }
+.vjs-pt-enquiry ::placeholder { color: #a3a3c8; opacity: 1; }
 .vjs-pt-enquiry select.vjs-form-input { cursor: pointer; background-color: #0a0a10; }
 .vjs-pt-enquiry select.vjs-form-input option { background: #0a0a10; color: #fff; }
 .vjs-pt-enquiry [aria-invalid="true"] { border-color: #ff6b8b !important; }

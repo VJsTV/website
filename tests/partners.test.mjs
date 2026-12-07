@@ -303,6 +303,12 @@ test("footer newsletter input keeps a visible focus ring and a real label", () =
   assert.match(f, /\.vjstv-footer input:focus-visible[^{]*\{ outline:2px solid #00f9ff !important; outline-offset:3px; \}/);
 });
 
+test("placeholders on partner/footer forms use #a3a3c8 and the enquiry form has none", () => {
+  assert.doesNotMatch(read("_includes/partners/enquiry-form.html"), /placeholder=/, "enquiry form should rely on labels, not placeholders");
+  assert.match(read("_includes/vjstv-footer.html"), /\.vjstv-report-form \.vjs-form-input::placeholder \{ color:#a3a3c8;/);
+  assert.match(read("assets/css/vjstv.css"), /\.vjstv-footer-newsletter-form input::placeholder \{ color: #a3a3c8;/);
+});
+
 test("footer bar wraps at every width (fixes 840px overflow at 768px)", () => {
   const bar = read("assets/css/vjstv.css").match(/\n\.vjstv-footer-bar \{[^}]*\}/)[0];
   assert.match(bar, /flex-wrap: wrap/);
