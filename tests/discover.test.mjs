@@ -382,6 +382,27 @@ test("built: generic used_by phrases stay under Typical audience, unlinked", (t)
   assert.doesNotMatch(section(html, "dc-confirmed"), /Motion designers/);
 });
 
+test("share images (og:image / twitter:image) only point at files that exist", (t) => {
+  assert.match(read("_includes/core/head/meta-og-tags.html"), /discover\/media-src\.html/, "uses the static_files check");
+  if (!haveBuild()) return t.skip("_site not built with this branch");
+  const pages = [
+    ...fs.readdirSync(built("artists")).filter((f) => f.endsWith(".html") && f !== "index.html").map((f) => `artists/${f}`),
+    ...fs.readdirSync(built("studios")).filter((f) => f.endsWith(".html") && f !== "index.html").map((f) => `studios/${f}`),
+  ];
+  assert.ok(pages.length >= 80, `found ${pages.length} record pages`);
+  for (const p of pages) {
+    const html = fs.readFileSync(built(p), "utf8");
+    for (const m of html.matchAll(/<meta (?:property|name)="(?:og|twitter):image" content="([^"]+)"/g)) {
+      const u = new URL(m[1], "https://vjstv.com");
+      if (u.hostname !== "vjstv.com") continue;
+      assert.ok(fs.existsSync(path.join(SITE, decodeURIComponent(u.pathname))), `${p}: ${m[1]} is not in the build`);
+    }
+  }
+  const beeple = fs.readFileSync(built("artists/beeple.html"), "utf8");
+  assert.match(beeple, /property="og:image" content="https:\/\/vjstv\.com\/assets\/images\/meta-image\.webp"/, "missing portrait falls back to the default share image");
+  assert.doesNotMatch(beeple, /artists\/beeple\.jpg/, "the missing file is not referenced anywhere on the page");
+});
+
 test("built: Liquid normalisation (canon.html) matches the JS mirror option-for-option", (t) => {
   if (!haveBuild()) return t.skip("_site not built with this branch");
   const builtLabels = (page, facet) => {
