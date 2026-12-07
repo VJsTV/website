@@ -65,6 +65,40 @@ textarea.vjs-form-textarea {
   border-radius: 0;
 }
 
+/* ---------- Skip link ----------
+   vjstv.css slides it in from top:-100% on :focus, but style.css's link
+   focus colour turned its text #848abd on cyan (~2:1), the 0.2s slide
+   left it off-screen for a moment, and the full-screen preloader
+   (z-index 9999999) sat above it. Show it instantly on focus, top-left,
+   above the sticky header and preloader, 44px tall, #00f9ff on #050505. */
+a.skip-to-content {
+  position: fixed !important;
+  top: 8px !important;
+  left: 8px !important;
+  z-index: 2147483000 !important;
+  display: inline-flex !important;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px !important;
+  background: #050505 !important;
+  color: #00f9ff !important;
+  border: 2px solid #00f9ff;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none !important;
+  transform: translateY(-300%);
+  transition: none !important;
+}
+a.skip-to-content:focus,
+a.skip-to-content:focus-visible {
+  transform: none;
+  color: #00f9ff !important;
+  background: #050505 !important;
+}
+
 /* WCAG 2.4.11: keep focused / scrolled-to targets clear of the sticky
    header (40-44px) and, on phones, the fixed bottom nav (~72px). */
 html { scroll-padding-top: 64px; }

@@ -212,6 +212,24 @@ test("site-wide form baseline: readable labels, bordered fields, keyboard focus 
   assert.doesNotMatch(vjsInput, /outline:\s*none/);
 });
 
+test("skip link becomes visible on focus: fixed top-left, above header, 44px, cyan on black", () => {
+  assert.match(read("_layouts/default.html"), /<a href="#main-content" class="skip-to-content">/);
+  const base = A11Y.match(/a\.skip-to-content \{[\s\S]*?\}/)[0];
+  assert.match(base, /position: fixed !important;/);
+  assert.match(base, /top: 8px !important;/);
+  assert.match(base, /left: 8px !important;/);
+  assert.match(base, /min-height: 44px;/);
+  assert.match(base, /transition: none !important;/);
+  const z = Number(base.match(/z-index: (\d+)/)[1]);
+  assert.ok(z > 9999999, "must sit above the sticky header (9999) and preloader (9999999)");
+  assert.match(base, /transform: translateY\(-300%\);/); // hidden until focused
+  const shown = A11Y.match(/a\.skip-to-content:focus,\s*a\.skip-to-content:focus-visible \{[\s\S]*?\}/)[0];
+  assert.match(shown, /transform: none;/);
+  assert.match(shown, /color: #00f9ff !important;/);
+  assert.match(shown, /background: #050505 !important;/);
+  assert.ok(ratio("#00f9ff", "#050505") >= 4.5);
+});
+
 test("Watch is not shown as permanently live (no red square on the nav item)", () => {
   assert.match(NAV, /href="\/live"[^>]*>Watch<\/a>/);
   assert.doesNotMatch(NAV, />\s*Live\s*</);
