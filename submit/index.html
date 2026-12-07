@@ -1,95 +1,115 @@
 ---
 layout: default
-title: "Submit Project - VJs TV"
-meta_title: "Submit Your VJ Project - VJs TV"
-meta_description: "Submit your visual performance projects to VJs TV and join the global VJ community."
+title: "Submit a Project or Loop Pack - VJs TV"
+meta_title: "Submit Your VJ Project or Loop Pack - VJs TV"
+meta_description: "Submit your visual performance projects or VJ loop packs to VJs TV and join the global VJ community."
 ---
 
 {% include layouts/nav/nav-3.html default_logo="white" %}
+<link rel="stylesheet" href="/assets/css/forms.css">
 
-<div style="background:#000; border-bottom:1px solid #222; padding:120px 0 40px;">
-  <div style="max-width:1100px; margin:0 auto; padding:0 24px;">
-    <div style="font-family:'Barlow Condensed',sans-serif; font-size:0.62rem; font-weight:700; text-transform:uppercase; letter-spacing:0.12em; color:var(--vjs-ultraviolet); margin-bottom:8px;">Join the Network</div>
-    <h1 style="font-family:'Barlow Condensed',sans-serif; font-size:clamp(1.6rem,4vw,2.4rem); font-weight:800; text-transform:uppercase; color:#fff; margin:0 0 8px;">Submit Your Project</h1>
-    <h2 style="font-family:'Barlow Condensed',sans-serif; font-size:0.88rem; font-weight:400; color:rgba(255,255,255,0.45); max-width:520px; line-height:1.5; margin:0;">Share your visual performance work with the global VJ community.</h2>
-    <p style="font-family:'Barlow Condensed',sans-serif; font-size:0.88rem; color:rgba(255,255,255,0.45); max-width:520px; line-height:1.5; margin:0;">Share your visual performance work with the global VJ community. We feature outstanding projects across live visuals, projection mapping, generative art, AI visuals, and immersive installations.</p>
+<div class="vjs-sf">
+<div class="vjs-sf-page-head">
+  <div class="vjs-sf-wrap">
+    <div class="vjs-sf-eyebrow">Join the Network</div>
+    <h1 class="vjs-sf-h1">Submit to VJs TV</h1>
+    <p class="vjs-sf-lede">Share a visual performance project, or offer a VJ loop pack for the marketplace. We feature outstanding work across live visuals, projection mapping, generative art, AI visuals and immersive installations.</p>
   </div>
 </div>
 
-<section style="background:var(--vjs-darker); padding:0 0 60px;">
-  <div style="max-width:1100px; margin:0 auto; padding:0 24px;">
-    <div style="display:grid; grid-template-columns:280px 1fr; gap:0; border:1px solid #222; border-top:none;" class="vjs-submit-grid">
+<section class="vjs-sf-section">
+  <div class="vjs-sf-wrap">
+    <div class="vjs-sf-grid">
 
-      <div style="padding:32px 28px; border-right:1px solid #222; background:#000;" class="vjs-submit-sidebar">
-        <div style="font-family:'Barlow Condensed',sans-serif; font-size:0.82rem; font-weight:700; text-transform:uppercase; color:#fff; margin-bottom:20px;">What We Feature</div>
+      <div class="vjs-sf-main">
 
-        {% assign cats = "Live Visuals::Reactive VJ sets synchronized with audio in real time|Projection Mapping::Architectural and surface mapping projects|AI & Generative::Machine learning and procedural visual systems|Immersive Installations::360° dome and spatial audio-visual environments|Stage Production::Festival, tour, and concert visual design|Experimental::Cross-disciplinary audiovisual research" | split: "|" %}
-        {% for cat in cats %}
-        {% assign parts = cat | split: "::" %}
-        <div style="margin-bottom:16px; padding-bottom:16px; border-bottom:1px solid #1a1a1a;">
-          <div style="font-family:'Barlow Condensed',sans-serif; font-size:0.78rem; font-weight:600; color:rgba(255,255,255,0.75); text-transform:uppercase; letter-spacing:0.04em;">{{ parts[0] }}</div>
-          <div style="font-family:'Barlow Condensed',sans-serif; font-size:0.72rem; color:rgba(255,255,255,0.3); line-height:1.45; margin-top:3px;">{{ parts[1] }}</div>
-        </div>
-        {% endfor %}
-
-        <div style="margin-top:24px; padding:16px; border:1px solid #222; background:rgba(255,255,255,0.02);">
-          <div style="font-family:'Barlow Condensed',sans-serif; font-size:0.62rem; font-weight:700; text-transform:uppercase; letter-spacing:0.1em; color:var(--vjs-cyan); margin-bottom:6px;">Response Time</div>
-          <p style="font-family:'Barlow Condensed',sans-serif; font-size:0.75rem; color:rgba(255,255,255,0.4); line-height:1.5; margin:0;">We review every submission within <strong style="color:#fff;">5–10 business days</strong>. Featured projects get a full artist profile.</p>
-        </div>
-      </div>
-
-      <div style="padding:32px; background:#000;" class="vjs-submit-form-container">
-        <div style="display:flex; align-items:baseline; justify-content:space-between; margin-bottom:24px; padding-bottom:16px; border-bottom:1px solid #222;">
-          <div>
-            <h2 style="font-family:'Barlow Condensed',sans-serif; font-size:1.1rem; font-weight:800; text-transform:uppercase; color:#fff; margin:0 0 4px;">Project Submission</h2>
-            <p style="font-family:'Barlow Condensed',sans-serif; font-size:0.75rem; color:rgba(255,255,255,0.35); margin:0;">Fill in as much detail as possible — richer submissions get featured faster.</p>
+        <!-- ================= CHOOSER (default) ================= -->
+        <section id="sf-chooser" aria-labelledby="sf-chooser-title">
+          <div class="vjs-sf-main-head">
+            <h2 id="sf-chooser-title">What would you like to submit?</h2>
+            <p>Choose one. Each has its own short form, and you can come back here to switch.</p>
           </div>
-          <span style="font-family:'Barlow Condensed',sans-serif; font-size:0.6rem; font-weight:600; text-transform:uppercase; letter-spacing:0.1em; color:rgba(255,255,255,0.2);">* Required</span>
-        </div>
+          <ul class="vjs-sf-choose">
+            <li>
+              <a class="vjs-sf-choose-card" id="choose-project" href="/submit/?type=project">
+                <span class="vjs-sf-type-title">Submit a project</span>
+                <span class="vjs-sf-type-desc">A performance, installation, music video or other visual work, shared as a Vimeo or YouTube link.</span>
+              </a>
+            </li>
+            <li>
+              <a class="vjs-sf-choose-card" id="choose-pack" href="/submit/?type=pack">
+                <span class="vjs-sf-type-title">Submit a loop pack</span>
+                <span class="vjs-sf-type-desc">A set of VJ loops for the marketplace. You send a preview reel link; we arrange the files later.</span>
+              </a>
+            </li>
+          </ul>
+        </section>
 
-        <form id="submit-form" novalidate>
+        <!-- ================= PROJECT FLOW ================= -->
+        <section id="flow-project" class="vjs-sf-flow" data-flow="project" aria-labelledby="project-heading" hidden>
+          <p class="vjs-sf-back"><a href="/submit/">Choose a different submission type</a></p>
+          <div class="vjs-sf-main-head">
+            <h2 id="project-heading">Submit a Project</h2>
+            <p>Share documentation of a visual work. Fill in as much detail as possible: richer submissions get featured faster. Fields marked “(required)” must be filled in.</p>
+          </div>
+        <div id="project-error-summary" class="vjs-sf-summary" tabindex="-1" aria-labelledby="project-error-summary-title" hidden>
+          <h3 id="project-error-summary-title">There is a problem with your submission</h3>
+          <p id="project-error-summary-msg" hidden></p>
+          <ul id="project-error-summary-list"></ul>
+        </div>
+        <form id="project-form" class="vjs-sf-form" novalidate aria-labelledby="project-heading" data-type="project">
           <div style="position:absolute; left:-9999px;" aria-hidden="true">
-            <input type="text" name="honeypot" tabindex="-1" autocomplete="off">
+            <label for="project-honeypot">Leave this field empty</label>
+            <input type="text" id="project-honeypot" name="honeypot" tabindex="-1" autocomplete="off">
           </div>
+          <input type="hidden" name="submission_type" value="project">
 
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px;">
-            <div>
-              <label class="vjs-form-label">Artist / Collective Name *</label>
-              <input type="text" class="vjs-form-input" name="artist" placeholder="VJ Kai / Flux Collective" required>
+          <div class="vjs-sf-row">
+            <div class="vjs-sf-field">
+              <label class="vjs-sf-label" for="f-artist">Artist / Collective Name <span class="vjs-sf-req">(required)</span></label>
+              <p class="vjs-sf-error" id="f-artist-error" hidden></p>
+              <input type="text" class="vjs-sf-input" id="f-artist" name="artist" autocomplete="off" placeholder="VJ Kai / Flux Collective" required data-msg="Enter your artist or collective name">
             </div>
-            <div>
-              <label class="vjs-form-label">Project Title *</label>
-              <input type="text" class="vjs-form-input" name="project_title" placeholder="Neural Rave Vol. 3" required>
-            </div>
-          </div>
-
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px;">
-            <div>
-              <label class="vjs-form-label">Your Email *</label>
-              <input type="text" class="vjs-form-input" name="email" placeholder="you@studio.com" required>
-            </div>
-            <div>
-              <label class="vjs-form-label">Location</label>
-              <input type="text" class="vjs-form-input" name="location" placeholder="Berlin, Germany">
+            <div class="vjs-sf-field">
+              <label class="vjs-sf-label" for="f-project-title">Project Title <span class="vjs-sf-req">(required)</span></label>
+              <p class="vjs-sf-error" id="f-project-title-error" hidden></p>
+              <input type="text" class="vjs-sf-input" id="f-project-title" name="project_title" placeholder="Neural Rave Vol. 3" required data-msg="Enter the project title">
             </div>
           </div>
 
-          <div style="margin-bottom:16px;">
-            <label class="vjs-form-label">Project Video Link *</label>
-            <input type="url" class="vjs-form-input" name="video_url" placeholder="https://vimeo.com/... or https://youtube.com/..." required>
-            <div style="font-family:'Barlow Condensed',sans-serif; font-size:0.68rem; color:rgba(255,255,255,0.3); margin-top:4px;">YouTube or Vimeo. Can be unlisted — we won't share without permission.</div>
+          <div class="vjs-sf-row">
+            <div class="vjs-sf-field">
+              <label class="vjs-sf-label" for="f-email">Your Email <span class="vjs-sf-req">(required)</span></label>
+              <p class="vjs-sf-hint" id="f-email-hint">Only used to reply about this submission.</p>
+              <p class="vjs-sf-error" id="f-email-error" hidden></p>
+              <input type="email" class="vjs-sf-input" id="f-email" name="email" autocomplete="email" inputmode="email" placeholder="you@studio.com" required aria-describedby="f-email-hint" data-rule="email" data-msg="Enter your email address">
+            </div>
+            <div class="vjs-sf-field">
+              <label class="vjs-sf-label" for="f-location">Location</label>
+              <input type="text" class="vjs-sf-input" id="f-location" name="location" placeholder="Berlin, Germany">
+            </div>
           </div>
 
-          <div style="margin-bottom:16px;">
-            <label class="vjs-form-label">Project Description *</label>
-            <textarea class="vjs-form-input" name="description" rows="4" placeholder="Describe the project: concept, context, scale, audience experience..." required style="resize:vertical; min-height:100px;"></textarea>
+          <div class="vjs-sf-field">
+            <label class="vjs-sf-label" for="f-video-url">Project Video Link <span class="vjs-sf-req">(required)</span></label>
+            <p class="vjs-sf-hint" id="f-video-url-hint">A vimeo.com, youtube.com or youtu.be link starting with https://. It can be unlisted — we won't share it without permission.</p>
+            <p class="vjs-sf-error" id="f-video-url-error" hidden></p>
+            <input type="url" class="vjs-sf-input" id="f-video-url" name="video_url" inputmode="url" placeholder="https://vimeo.com/..." required aria-describedby="f-video-url-hint" data-rule="video" data-msg="Enter the project video link">
           </div>
 
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px;">
-            <div>
-              <label class="vjs-form-label">Project Category *</label>
-              <select class="vjs-form-input" name="category" required>
-                <option value="" disabled selected>Select category</option>
+          <div class="vjs-sf-field">
+            <label class="vjs-sf-label" for="f-description">Project Description <span class="vjs-sf-req">(required)</span></label>
+            <p class="vjs-sf-hint" id="f-description-hint">Concept, context, scale and audience experience.</p>
+            <p class="vjs-sf-error" id="f-description-error" hidden></p>
+            <textarea class="vjs-sf-input" id="f-description" name="description" rows="5" required aria-describedby="f-description-hint" data-msg="Enter a project description"></textarea>
+          </div>
+
+          <div class="vjs-sf-row">
+            <div class="vjs-sf-field">
+              <label class="vjs-sf-label" for="f-category">Project Category <span class="vjs-sf-req">(required)</span></label>
+              <p class="vjs-sf-error" id="f-category-error" hidden></p>
+              <select class="vjs-sf-input" id="f-category" name="category" required data-msg="Choose a project category">
+                <option value="" selected>Select category</option>
                 <option>Live Visuals</option>
                 <option>Projection Mapping</option>
                 <option>AI & Generative</option>
@@ -99,128 +119,447 @@ meta_description: "Submit your visual performance projects to VJs TV and join th
                 <option>Dome Visuals</option>
               </select>
             </div>
-            <div>
-              <label class="vjs-form-label">Year Completed</label>
-              <input type="number" class="vjs-form-input" name="year" placeholder="2025" min="2000" max="2030">
+            <div class="vjs-sf-field">
+              <label class="vjs-sf-label" for="f-year">Year Completed</label>
+              <input type="number" class="vjs-sf-input" id="f-year" name="year" inputmode="numeric" placeholder="2026" min="2000" max="2030">
             </div>
           </div>
 
-          <div style="margin-bottom:16px;">
-            <label class="vjs-form-label">Technology / Software Used</label>
-            <input type="text" class="vjs-form-input" name="technology" placeholder="TouchDesigner, Resolume Arena, MadMapper, Notch...">
+          <div class="vjs-sf-field">
+            <label class="vjs-sf-label" for="f-technology">Technology / Software Used</label>
+            <p class="vjs-sf-hint" id="f-technology-hint">Separate with commas.</p>
+            <input type="text" class="vjs-sf-input" id="f-technology" name="technology" aria-describedby="f-technology-hint" placeholder="TouchDesigner, Resolume Arena, MadMapper">
           </div>
 
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px;">
-            <div>
-              <label class="vjs-form-label">Studio Affiliation</label>
-              <input type="text" class="vjs-form-input" name="studio" placeholder="Your studio or collective">
+          <div class="vjs-sf-row">
+            <div class="vjs-sf-field">
+              <label class="vjs-sf-label" for="f-studio">Studio Affiliation</label>
+              <input type="text" class="vjs-sf-input" id="f-studio" name="studio" autocomplete="organization" placeholder="Your studio or collective">
             </div>
-            <div>
-              <label class="vjs-form-label">Website / Portfolio</label>
-              <input type="url" class="vjs-form-input" name="website" placeholder="https://yourstudio.com">
+            <div class="vjs-sf-field">
+              <label class="vjs-sf-label" for="f-website">Website / Portfolio</label>
+              <input type="url" class="vjs-sf-input" id="f-website" name="website" inputmode="url" autocomplete="url" placeholder="https://yourstudio.com">
             </div>
           </div>
 
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:24px;">
-            <div>
-              <label class="vjs-form-label">Instagram</label>
-              <input type="url" class="vjs-form-input" name="instagram" placeholder="https://instagram.com/...">
+          <div class="vjs-sf-row">
+            <div class="vjs-sf-field">
+              <label class="vjs-sf-label" for="f-instagram">Instagram</label>
+              <input type="url" class="vjs-sf-input" id="f-instagram" name="instagram" inputmode="url" placeholder="https://instagram.com/...">
             </div>
-            <div>
-              <label class="vjs-form-label">Vimeo</label>
-              <input type="url" class="vjs-form-input" name="vimeo" placeholder="https://vimeo.com/...">
+            <div class="vjs-sf-field">
+              <label class="vjs-sf-label" for="f-vimeo">Vimeo Profile</label>
+              <input type="url" class="vjs-sf-input" id="f-vimeo" name="vimeo" inputmode="url" placeholder="https://vimeo.com/...">
             </div>
           </div>
 
           {% include security/turnstile.html %}
 
-          <div style="padding-top:20px; border-top:1px solid #222; display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;">
-            <p style="font-family:'Barlow Condensed',sans-serif; color:rgba(255,255,255,0.35); font-size:0.75rem; margin:0; max-width:360px;">By submitting you agree to our <a href="#" style="color:var(--vjs-ultraviolet); text-decoration:none;">Terms</a>. You retain all rights to your work.</p>
-            <button type="submit" style="font-family:'Barlow Condensed',sans-serif; font-size:0.78rem; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; background:#fff; color:#000; border:none; padding:10px 32px; cursor:pointer; transition:background 0.15s;">Submit Project</button>
+          <div class="vjs-sf-footer">
+            <p>By submitting you agree to our <a href="/terms#submissions" id="project-terms-link">submission terms</a>. You retain all rights to your work.</p>
+            <button type="submit" class="vjs-sf-submit" id="project-submit-btn" data-label="Submit Project">Submit Project</button>
+          </div>
+          <p id="project-status" class="vjs-visually-hidden" role="status" aria-live="polite"></p>
+        </form>
+        <div id="project-success" class="vjs-sf-success" tabindex="-1" aria-labelledby="project-success-title" hidden>
+          <h3 id="project-success-title">Project received</h3>
+          <p data-reply-copy>Thank you. We review every submission within 5–10 business days and will reply by email.<span data-ref></span></p>
+          <p><a href="/submit/">Make another submission</a></p>
+        </div>
+        </section>
+
+        <!-- ================= LOOP PACK FLOW ================= -->
+        <section id="flow-pack" class="vjs-sf-flow" data-flow="pack" aria-labelledby="pack-heading" hidden>
+          <p class="vjs-sf-back"><a href="/submit/">Choose a different submission type</a></p>
+          <div class="vjs-sf-main-head">
+            <h2 id="pack-heading">Submit a Loop Pack</h2>
+            <p>Tell us about the pack and link a preview reel. Do not upload the pack: if we would like to list it, we email you to arrange the files. Fields marked “(required)” must be filled in.</p>
+          </div>
+        <div id="pack-error-summary" class="vjs-sf-summary" tabindex="-1" aria-labelledby="pack-error-summary-title" hidden>
+          <h3 id="pack-error-summary-title">There is a problem with your submission</h3>
+          <p id="pack-error-summary-msg" hidden></p>
+          <ul id="pack-error-summary-list"></ul>
+        </div>
+        <form id="pack-form" class="vjs-sf-form" novalidate aria-labelledby="pack-heading" data-type="pack">
+          <div style="position:absolute; left:-9999px;" aria-hidden="true">
+            <label for="pack-honeypot">Leave this field empty</label>
+            <input type="text" id="pack-honeypot" name="honeypot" tabindex="-1" autocomplete="off">
+          </div>
+          <input type="hidden" name="submission_type" value="pack">
+
+          <div class="vjs-sf-row">
+            <div class="vjs-sf-field">
+              <label class="vjs-sf-label" for="p-pack-name">Pack Name <span class="vjs-sf-req">(required)</span></label>
+              <p class="vjs-sf-error" id="p-pack-name-error" hidden></p>
+              <input type="text" class="vjs-sf-input" id="p-pack-name" name="pack_name" placeholder="Neon Geometry Vol. 1" required data-msg="Enter the pack name">
+            </div>
+            <div class="vjs-sf-field">
+              <label class="vjs-sf-label" for="p-artist">Artist / Collective <span class="vjs-sf-req">(required)</span></label>
+              <p class="vjs-sf-error" id="p-artist-error" hidden></p>
+              <input type="text" class="vjs-sf-input" id="p-artist" name="artist" autocomplete="off" required data-msg="Enter your artist or collective name">
+            </div>
           </div>
 
+          <div class="vjs-sf-field">
+            <label class="vjs-sf-label" for="p-email">Your Email <span class="vjs-sf-req">(required)</span></label>
+            <p class="vjs-sf-hint" id="p-email-hint">Only used to contact you about this pack. It is not published.</p>
+            <p class="vjs-sf-error" id="p-email-error" hidden></p>
+            <input type="email" class="vjs-sf-input" id="p-email" name="email" autocomplete="email" inputmode="email" placeholder="you@studio.com" required aria-describedby="p-email-hint" data-rule="email" data-msg="Enter your email address">
+          </div>
+
+          <div class="vjs-sf-field">
+            <label class="vjs-sf-label" for="p-preview-url">Preview Reel URL <span class="vjs-sf-req">(required)</span></label>
+            <p class="vjs-sf-hint" id="p-preview-url-hint">A vimeo.com, youtube.com or youtu.be link to a reel showing the clips (unlisted is fine). Do not upload the pack here — if we'd like to list it, we'll email you to arrange delivery of the files.</p>
+            <p class="vjs-sf-error" id="p-preview-url-error" hidden></p>
+            <input type="url" class="vjs-sf-input" id="p-preview-url" name="preview_url" inputmode="url" placeholder="https://vimeo.com/..." required aria-describedby="p-preview-url-hint" data-rule="video" data-msg="Enter a link to your preview reel">
+          </div>
+
+          <div class="vjs-sf-row">
+            <div class="vjs-sf-field">
+              <label class="vjs-sf-label" for="p-clip-count">Number of Clips <span class="vjs-sf-req">(required)</span></label>
+              <p class="vjs-sf-hint" id="p-clip-count-hint">Whole number, 1 to 10000.</p>
+              <p class="vjs-sf-error" id="p-clip-count-error" hidden></p>
+              <input type="number" class="vjs-sf-input" id="p-clip-count" name="clip_count" inputmode="numeric" min="1" max="10000" step="1" required aria-describedby="p-clip-count-hint" data-rule="clipcount" data-msg="Enter the number of clips">
+            </div>
+            <div class="vjs-sf-field">
+              <label class="vjs-sf-label" for="p-resolution">Resolution <span class="vjs-sf-req">(required)</span></label>
+              <p class="vjs-sf-hint" id="p-resolution-hint">Width × height of the delivered files, e.g. 1920×1080.</p>
+              <p class="vjs-sf-error" id="p-resolution-error" hidden></p>
+              <input type="text" class="vjs-sf-input" id="p-resolution" name="resolution" list="p-resolution-options" maxlength="40" required aria-describedby="p-resolution-hint" data-msg="Enter the resolution">
+              <datalist id="p-resolution-options">
+                <option value="1280×720"></option>
+                <option value="1920×1080"></option>
+                <option value="2560×1440"></option>
+                <option value="3840×2160"></option>
+                <option value="4096×4096 (fulldome)"></option>
+              </datalist>
+            </div>
+          </div>
+
+          <div class="vjs-sf-row">
+            <div class="vjs-sf-field">
+              <label class="vjs-sf-label" for="p-frame-rate">Frame Rate <span class="vjs-sf-req">(required)</span></label>
+              <p class="vjs-sf-error" id="p-frame-rate-error" hidden></p>
+              <select class="vjs-sf-input" id="p-frame-rate" name="frame_rate" required data-msg="Choose the frame rate">
+                <option value="" selected>Select frame rate</option>
+                <option value="23.976">23.976 fps</option>
+                <option value="24">24 fps</option>
+                <option value="25">25 fps</option>
+                <option value="29.97">29.97 fps</option>
+                <option value="30">30 fps</option>
+                <option value="50">50 fps</option>
+                <option value="59.94">59.94 fps</option>
+                <option value="60">60 fps</option>
+                <option value="mixed">Mixed (varies by clip)</option>
+              </select>
+            </div>
+            <div class="vjs-sf-field">
+              <label class="vjs-sf-label" for="p-format">Format / Codec <span class="vjs-sf-req">(required)</span></label>
+              <p class="vjs-sf-hint" id="p-format-hint">Container and codec of the delivered files, e.g. MOV (HAP), MP4 (H.264), MOV (ProRes 422).</p>
+              <p class="vjs-sf-error" id="p-format-error" hidden></p>
+              <input type="text" class="vjs-sf-input" id="p-format" name="format" maxlength="120" required aria-describedby="p-format-hint" data-msg="Enter the file format and codec">
+            </div>
+          </div>
+
+          <fieldset class="vjs-sf-field vjs-sf-choice-group" id="p-pricing" aria-describedby="p-pricing-hint" data-group="pricing" data-msg="Choose whether the pack is free or paid">
+            <legend class="vjs-sf-legend">Pricing Intent <span class="vjs-sf-req">(required)</span></legend>
+            <p class="vjs-sf-hint" id="p-pricing-hint">Paid packs are not priced here — we discuss pricing and terms with you before listing.</p>
+            <p class="vjs-sf-error" id="p-pricing-error" hidden></p>
+            <div class="vjs-sf-choices-inline">
+              <label class="vjs-sf-choice" for="p-pricing-free"><input type="radio" id="p-pricing-free" name="pricing" value="free" required> Free</label>
+              <label class="vjs-sf-choice" for="p-pricing-paid"><input type="radio" id="p-pricing-paid" name="pricing" value="paid"> Paid (pricing to discuss)</label>
+            </div>
+          </fieldset>
+
+          <div class="vjs-sf-field">
+            <label class="vjs-sf-label" for="p-description">Pack Description <span class="vjs-sf-req">(required)</span></label>
+            <p class="vjs-sf-hint" id="p-description-hint">Style, themes, how the clips are built and what they work best for.</p>
+            <p class="vjs-sf-error" id="p-description-error" hidden></p>
+            <textarea class="vjs-sf-input" id="p-description" name="description" rows="5" required aria-describedby="p-description-hint" data-msg="Enter a pack description"></textarea>
+          </div>
+
+          <div class="vjs-sf-field">
+            <label class="vjs-sf-label" for="p-website">Website / Portfolio</label>
+            <input type="url" class="vjs-sf-input" id="p-website" name="website" inputmode="url" autocomplete="url" placeholder="https://yourstudio.com">
+          </div>
+
+          <div class="vjs-sf-field">
+            <p class="vjs-sf-hint" id="p-rights-hint">Read the <a href="/terms#submissions">submission terms</a>, including section 5.6 on loop packs.</p>
+            <p class="vjs-sf-error" id="p-rights-error" hidden></p>
+            <label class="vjs-sf-choice" for="p-rights"><input type="checkbox" id="p-rights" name="rights_confirmed" value="yes" required aria-describedby="p-rights-hint" data-msg="Confirm you own the rights and accept the submission terms"> <span>I created these clips or hold all rights needed to distribute them, and I accept the submission terms. <span class="vjs-sf-req">(required)</span></span></label>
+          </div>
+
+          {% include security/turnstile.html %}
+
+          <div class="vjs-sf-footer">
+            <p>By submitting you agree to our <a href="/terms#submissions" id="pack-terms-link">submission terms</a>. You retain all rights to your work.</p>
+            <button type="submit" class="vjs-sf-submit" id="pack-submit-btn" data-label="Submit Loop Pack">Submit Loop Pack</button>
+          </div>
+          <p id="pack-status" class="vjs-visually-hidden" role="status" aria-live="polite"></p>
         </form>
-
-        <div id="submit-success" style="display:none; text-align:center; padding:40px 20px;">
-          <div style="font-size:2rem; margin-bottom:12px; color:var(--vjs-cyan);">&#10003;</div>
-          <h3 style="font-family:'Barlow Condensed',sans-serif; font-size:1.1rem; font-weight:700; text-transform:uppercase; color:#fff; margin-bottom:6px;">Submission Received</h3>
-          <p style="font-family:'Barlow Condensed',sans-serif; font-size:0.82rem; color:rgba(255,255,255,0.4);">We'll review your project and reply within 5–10 business days.</p>
+        <div id="pack-success" class="vjs-sf-success" tabindex="-1" aria-labelledby="pack-success-title" hidden>
+          <h3 id="pack-success-title">Loop pack received</h3>
+          <p data-reply-copy>Thank you. We will watch your preview reel and reply by email within 5–10 business days. Please don't send the pack files until we ask: if we'd like to list it, we'll arrange delivery and confirm the specs with you first.<span data-ref></span></p>
+          <p><a href="/submit/">Make another submission</a></p>
         </div>
+        </section>
 
-        <div id="submit-error" style="display:none; text-align:center; padding:20px; margin-top:12px; border:1px solid rgba(255,0,100,0.3); background:rgba(255,0,100,0.05);">
-          <p style="font-family:'Barlow Condensed',sans-serif; font-size:0.82rem; color:#ff0064; margin:0;" id="submit-error-msg">Something went wrong. Please try again.</p>
-        </div>
       </div>
 
+      <aside class="vjs-sf-aside" aria-label="Submission guidance">
+        <div data-for-type="chooser">
+          <h2>Two Ways to Submit</h2>
+          <dl>
+            <dt>Projects</dt>
+            <dd>Documentation of your visual work: VJ sets, projection mapping, generative and AI visuals, installations, stage design.</dd>
+            <dt>Loop packs</dt>
+            <dd>Sets of VJ loops for the marketplace, free or paid. You send a preview reel; files are arranged later.</dd>
+          </dl>
+        </div>
+        <div data-for-type="project" hidden>
+          <h2>What We Feature</h2>
+          {% assign cats = "Live Visuals::Reactive VJ sets synchronized with audio in real time|Projection Mapping::Architectural and surface mapping projects|AI & Generative::Machine learning and procedural visual systems|Immersive Installations::360° dome and spatial audio-visual environments|Stage Production::Festival, tour, and concert visual design|Experimental::Cross-disciplinary audiovisual research" | split: "|" %}
+          <dl>
+            {% for cat in cats %}
+            {% assign parts = cat | split: "::" %}
+            <dt>{{ parts[0] }}</dt>
+            <dd>{{ parts[1] }}</dd>
+            {% endfor %}
+          </dl>
+        </div>
+        <div data-for-type="pack" hidden>
+          <h2>Loop Pack Submissions</h2>
+          <ol>
+            <li>Send a link to a <strong>preview reel</strong> on Vimeo or YouTube. Do not upload the pack itself here.</li>
+            <li>We review the reel and the specs you declare.</li>
+            <li>If it is a fit, we email you to arrange delivery of the files, confirm the specs against them, and agree terms before anything is listed.</li>
+          </ol>
+          <p>Paid packs: pricing and terms are discussed with you first. Nothing is sold without your written agreement.</p>
+        </div>
+
+        <div class="vjs-sf-note">
+          <p class="vjs-sf-note-title">Response Time</p>
+          <p style="margin:0;">We review every submission within <strong style="color:#fff;">5–10 business days</strong>. Featured projects get a full artist profile.</p>
+        </div>
+      </aside>
+
     </div>
 
-    <div style="margin-top:0; padding:14px 24px; border:1px solid #222; border-top:none; display:flex; align-items:center; justify-content:center; gap:8px; background:#000;">
-      <span style="font-family:'Barlow Condensed',sans-serif; font-size:0.75rem; color:rgba(255,255,255,0.35);">Prefer email? Send directly to</span>
-      <a href="mailto:submit@vjstv.com" style="font-family:'Barlow Condensed',sans-serif; font-size:0.75rem; font-weight:600; color:var(--vjs-ultraviolet); text-decoration:none;">submit@vjstv.com</a>
-    </div>
+    <p class="vjs-sf-alt">Prefer email? Send directly to <a href="mailto:submit@vjstv.com">submit@vjstv.com</a></p>
   </div>
 </section>
+</div>
 
 {% include vjstv-footer.html %}
 
 <script>
-var API_URL = '{{ site.api_url }}';
-if (!API_URL || API_URL === '') API_URL = '';
+(function () {
+  var API_URL = '{{ site.api_url }}' || '';
+  var TITLES = {
+    chooser: 'Submit a Project or Loop Pack - VJs TV',
+    project: 'Submit a Project - VJs TV',
+    pack: 'Submit a Loop Pack - VJs TV'
+  };
+  var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  var VIDEO_RE = /^https:\/\/(www\.)?(vimeo\.com|youtube\.com|youtu\.be)\//i;
 
-document.getElementById('submit-form').addEventListener('submit', function(e) {
-  e.preventDefault();
-  var form = this;
-  var btn = form.querySelector('[type=submit]');
-  var errorEl = document.getElementById('submit-error');
-  var errorMsg = document.getElementById('submit-error-msg');
+  var params = new URLSearchParams(location.search);
+  var type = params.get('type');
+  if (type !== 'project' && type !== 'pack') type = 'chooser';
 
-  errorEl.style.display = 'none';
-  btn.textContent = 'Sending\u2026';
-  btn.disabled = true;
-  btn.style.opacity = '0.5';
+  document.getElementById('sf-chooser').hidden = type !== 'chooser';
+  document.getElementById('flow-project').hidden = type !== 'project';
+  document.getElementById('flow-pack').hidden = type !== 'pack';
+  document.querySelectorAll('[data-for-type]').forEach(function (el) {
+    el.hidden = el.getAttribute('data-for-type') !== type;
+  });
+  document.title = TITLES[type];
 
-  var formData = new FormData(form);
-  var data = {};
-  formData.forEach(function(val, key) { data[key] = val; });
-
-  var emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  if (data.email && !emailRegex.test(data.email.trim())) {
-    errorMsg.textContent = 'Please enter a valid email address.';
-    errorEl.style.display = 'block';
-    btn.textContent = 'Submit Project'; btn.disabled = false; btn.style.opacity = '1';
-    return;
+  function describedBy(el, id, add) {
+    var ids = (el.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
+    ids = ids.filter(function (x) { return x !== id; });
+    if (add) ids.unshift(id);
+    if (ids.length) el.setAttribute('aria-describedby', ids.join(' '));
+    else el.removeAttribute('aria-describedby');
   }
 
-  fetch(API_URL + '/api/submit', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data)
-  })
-  .then(function(res) {
-    var ct = res.headers.get('content-type') || '';
-    if (!ct.includes('application/json')) { throw new Error('Server returned an unexpected response. Please try again.'); }
-    return res.json();
-  })
-  .then(function(result) {
-    if (result.success) {
-      if (typeof window.vjsTrack === 'function') {
-        window.vjsTrack('submit_complete', { has_email: data.email ? 'yes' : 'no' });
-      }
-      window.location.href = '/thank-you/submit/' + (result.issue_number ? '?ref=' + encodeURIComponent(result.issue_number) : '');
-    } else {
-      errorMsg.textContent = result.error || 'Something went wrong. Please try again.';
-      errorEl.style.display = 'block';
-      btn.textContent = 'Submit Project';
-      btn.disabled = false;
-      btn.style.opacity = '1';
+  // A "field" is a control, or a radio-group fieldset marked [data-group].
+  function focusTarget(field) {
+    return field.hasAttribute('data-group') ? field.querySelector('input') : field;
+  }
+
+  function validateField(field) {
+    var msg = field.getAttribute('data-msg') || 'This field is required';
+    if (field.hasAttribute('data-group')) return field.querySelector('input:checked') ? null : msg;
+    if (field.type === 'checkbox') return field.checked ? null : msg;
+    var v = (field.value || '').trim();
+    if (field.required && !v) return msg;
+    if (!v) return null;
+    var rule = field.getAttribute('data-rule');
+    if (rule === 'email' && !EMAIL_RE.test(v)) return 'Enter an email address in the format name@example.com';
+    if (rule === 'video' && !VIDEO_RE.test(v)) return 'Enter a vimeo.com, youtube.com or youtu.be link starting with https://';
+    if (rule === 'clipcount') {
+      var n = Number(v);
+      if (!/^\d+$/.test(v) || n < 1 || n > 10000) return 'Enter the number of clips as a whole number from 1 to 10000';
     }
-  })
-  .catch(function(err) {
-    errorMsg.textContent = err.message || 'Connection error. Please try again.';
-    errorEl.style.display = 'block';
-    btn.textContent = 'Submit Project';
-    btn.disabled = false;
-    btn.style.opacity = '1';
-  });
-});
+    return null;
+  }
+
+  function setupFlow(t) {
+    var form = document.getElementById(t + '-form');
+    var btn = document.getElementById(t + '-submit-btn');
+    var statusEl = document.getElementById(t + '-status');
+    var summary = document.getElementById(t + '-error-summary');
+    var summaryList = document.getElementById(t + '-error-summary-list');
+    var summaryMsg = document.getElementById(t + '-error-summary-msg');
+    var success = document.getElementById(t + '-success');
+
+    function showFieldError(field, msg) {
+      var err = document.getElementById(field.id + '-error');
+      if (err) { err.textContent = msg; err.hidden = false; }
+      field.setAttribute('aria-invalid', 'true');
+      if (field.hasAttribute('data-group')) {
+        field.querySelectorAll('input').forEach(function (i) { i.setAttribute('aria-invalid', 'true'); });
+      }
+      describedBy(field, field.id + '-error', true);
+    }
+
+    function clearErrors() {
+      form.querySelectorAll('[aria-invalid]').forEach(function (el) {
+        el.removeAttribute('aria-invalid');
+        if (el.id) describedBy(el, el.id + '-error', false);
+      });
+      form.querySelectorAll('.vjs-sf-error').forEach(function (e) { e.textContent = ''; e.hidden = true; });
+      summary.hidden = true;
+      summaryList.innerHTML = '';
+      summaryMsg.textContent = '';
+      summaryMsg.hidden = true;
+    }
+
+    function showSummary(errors, generalMsg) {
+      summaryList.innerHTML = '';
+      errors.forEach(function (e) {
+        var li = document.createElement('li');
+        var a = document.createElement('a');
+        var target = focusTarget(e.field);
+        a.href = '#' + target.id;
+        a.textContent = e.msg;
+        a.addEventListener('click', function (ev) {
+          ev.preventDefault();
+          target.focus();
+          target.scrollIntoView({ block: 'center' });
+        });
+        li.appendChild(a);
+        summaryList.appendChild(li);
+      });
+      if (generalMsg) { summaryMsg.textContent = generalMsg; summaryMsg.hidden = false; }
+      summary.hidden = false;
+      summary.focus();
+    }
+
+    function fieldByName(name) {
+      return form.querySelector('[data-group="' + name + '"]') || form.querySelector('[name="' + name + '"]');
+    }
+
+    function showSuccessFallback(result) {
+      if (typeof window.vjsTrack === 'function') {
+        window.vjsTrack('submit_complete', { source: 'submit-page', type: t });
+      }
+      statusEl.textContent = '';
+      var ref = success.querySelector('[data-ref]');
+      if (ref && result.issue_number) ref.textContent = ' Reference: #' + result.issue_number + '.';
+      if (result.contact_saved === false) {
+        var msg = success.querySelector('[data-reply-copy]');
+        var n = result.issue_number ? '#' + result.issue_number : 'your submission';
+        msg.textContent = '';
+        msg.appendChild(document.createTextNode('We received your submission' + (result.issue_number ? ' (' + n + ')' : '') + ' but couldn\u2019t store your contact address. Please email '));
+        var a = document.createElement('a');
+        a.href = 'mailto:submit@vjstv.com?subject=' + encodeURIComponent('Contact for ' + n);
+        a.textContent = 'submit@vjstv.com';
+        msg.appendChild(a);
+        msg.appendChild(document.createTextNode(' and quote ' + n + ' so we can reply.'));
+      }
+      form.hidden = true;
+      summary.hidden = true;
+      success.hidden = false;
+      success.focus();
+    }
+
+    function resetButton() {
+      btn.disabled = false;
+      btn.textContent = btn.getAttribute('data-label');
+    }
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      clearErrors();
+      var errors = [];
+      form.querySelectorAll('[required]:not([type=radio]), [data-group]').forEach(function (f) {
+        var msg = validateField(f);
+        if (msg) { showFieldError(f, msg); errors.push({ field: f, msg: msg }); }
+      });
+      if (errors.length) { showSummary(errors); return; }
+
+      var data = {};
+      new FormData(form).forEach(function (val, key) { data[key] = val; });
+      data.submission_type = t;
+
+      btn.disabled = true;
+      btn.textContent = 'Sending…';
+      statusEl.textContent = 'Sending your submission…';
+
+      fetch(API_URL + '/api/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      })
+      .then(function (res) {
+        var ct = res.headers.get('content-type') || '';
+        if (ct.indexOf('application/json') === -1) throw new Error('Server returned an unexpected response. Please try again.');
+        return res.json();
+      })
+      .then(function (result) {
+        if (result.success) {
+          // Conversion funnel: go to the thank-you page, which fires the one
+          // submit_complete event. The in-page success state (which fires the
+          // event itself) is only a fallback for when navigation fails.
+          var qs = [];
+          if (t === 'pack') qs.push('type=pack');
+          if (result.issue_number) qs.push('ref=' + encodeURIComponent(result.issue_number));
+          // The inbox email failed: the team has no way to reply, so the
+          // confirmation page must ask the submitter to email us instead.
+          if (result.contact_saved === false) qs.push('contact=0');
+          var next = '/thank-you/submit/' + (qs.length ? '?' + qs.join('&') : '');
+          statusEl.textContent = 'Submission received. Loading confirmation…';
+          try {
+            window.location.assign(next);
+            return;
+          } catch (navErr) {
+            showSuccessFallback(result);
+          }
+          return;
+        }
+        statusEl.textContent = '';
+        var errs = [];
+        (result.fields || []).forEach(function (name) {
+          var f = fieldByName(name);
+          if (!f) return;
+          var msg = (result.fields.length === 1 && result.error) ? result.error : (f.getAttribute('data-msg') || result.error);
+          showFieldError(f, msg);
+          errs.push({ field: f, msg: msg });
+        });
+        showSummary(errs, errs.length ? '' : (result.error || 'Something went wrong. Please try again.'));
+        resetButton();
+      })
+      .catch(function (err) {
+        statusEl.textContent = '';
+        showSummary([], err.message || 'Connection error. Please try again.');
+        resetButton();
+      });
+    });
+  }
+
+  setupFlow('project');
+  setupFlow('pack');
+})();
 </script>

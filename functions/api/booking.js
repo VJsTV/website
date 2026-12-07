@@ -4,6 +4,7 @@ import { createIssue } from "../_lib/github.js";
 import { moderateContent } from "../_lib/moderation.js";
 import { sendEmail, emailTemplate } from "../_lib/email.js";
 import { isValidEmail } from "../_lib/validation.js";
+import { sendFullContact, maskName } from "../_lib/contact.js";
 
 export async function handle(request, env) {
 
@@ -58,7 +59,18 @@ export async function handle(request, env) {
   const profileLabel = profileType === "studio" ? "studio"
     : profileType === "project" ? "project" : "artist";
 
-  const issueTitle = "[" + eyebrow + "] " + (subject || eventName) + " \u2013 " + contactName;
+  // Public repo: the contact person appears as "Jane D."; the full name
+  // and address go to the private inbox (and the booker's own confirmation).
+  const publicName = maskName(contactName);
+  const issueTitle = "[" + eyebrow + "] " + (subject || eventName) + " \u2013 " + publicName;
+
+  // Public repo: masked address in the issue, full address to the inbox.
+  const contact = await sendFullContact(env, contactEmail, {
+    subject: eyebrow.charAt(0) + eyebrow.slice(1).toLowerCase() + ": " + (subject || eventName),
+    heading: "New " + profileLabel + " enquiry",
+    name: contactName,
+    details: [["Event / Project", eventName], ["Organisation", organisation || "N/A"]],
+  });
 
   const moderationNote = moderation.needsReview
     ? "\n\n> **AI Moderation:** Needs manual review (moderator unavailable)."
@@ -77,8 +89,8 @@ export async function handle(request, env) {
     "", "### Project Description", "",
     description || "_No description provided._",
     "", "---", "", "### Booker Details", "",
-    "**Name:** " + contactName,
-    "**Email:** " + contactEmail,
+    "**Name:** " + publicName,
+    contact.line,
     "**Organisation:** " + (organisation || "N/A"),
     "", "---",
     "*Submitted via vjstv.com " + profileLabel + " page*" + moderationNote,
@@ -86,6 +98,7 @@ export async function handle(request, env) {
 
   const labels = [issueLabel];
   if (moderation.needsReview) labels.push("needs-review");
+  if (contact.label) labels.push(contact.label);
 
   try {
     const issue = await createIssue(env, issueTitle, issueBody, labels);
@@ -111,7 +124,7 @@ export async function handle(request, env) {
       `)
     );
 
-    return json({ success: true, issue_number: issue.data.number }, 201, request, env);
+    return json({ success: true, issue_number: issue.data.number, contact_saved: contact.sent }, 201, request, env);
   } catch (err) {
     return json({ success: false, error: "Server error. Please try again later." }, 500, request, env);
   }
