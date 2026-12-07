@@ -118,6 +118,10 @@ html { scroll-padding-top: calc(var(--vjs-top-bar, 44px) + 16px); }
   content: "";
   display: block;
   height: var(--vjs-end-spacer, 0px);
+  /* No transition: the reduced-motion rule (transition-duration .01ms on *)
+     would otherwise animate this height, and a re-measure mid-transition
+     reads a stale scrollHeight and doubles the spacer. */
+  transition: none !important;
 }
 
 /* On phones/tablets the header's contents are 44px tall (44px targets) but

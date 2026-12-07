@@ -378,3 +378,10 @@ test("package.json test script works on Node 22", () => {
   const pkg = JSON.parse(read("package.json"));
   assert.equal(pkg.scripts.test, "node --test 'tests/**/*.test.mjs'");
 });
+
+test("end spacer never transitions (reduced-motion re-measure must not double it)", () => {
+  const css = readFileSync(new URL("../assets/css/a11y.css", import.meta.url), "utf8");
+  const rule = css.match(/\.content-wrapper::after\s*\{[^}]*\}/);
+  assert.ok(rule, ".content-wrapper::after rule exists");
+  assert.match(rule[0], /transition:\s*none\s*!important/);
+});
