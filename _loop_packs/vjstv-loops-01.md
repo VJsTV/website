@@ -26,10 +26,10 @@ clip_previews:
   - "/assets/images/loop-packs/vjstv-loops-01/preview-04.png"
 preview_vimeo: ""
 description: "The first official free loop library from VJs TV. 18 seamlessly looping abstract clips — UV geometry, glitch textures, and cyberpunk light trails — built for live performance, broadcast, and installation. Commercial use included. No strings attached."
+# Clip count, resolution, fps and formats in "What's Included" are rendered
+# from the fields above by _layouts/loop-pack.html; keep specs only there.
 what_you_get:
-  - "18 seamlessly looping clips"
-  - "Full HD 1920×1080 at 60fps"
-  - "MP4 format, ready for Resolume, VDMX & TouchDesigner"
+  - "Seamless loops, ready for Resolume, VDMX & TouchDesigner"
   - "VJs TV Commercial License included"
   - "Free forever — no account required"
   - "Instant download"

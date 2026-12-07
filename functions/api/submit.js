@@ -8,15 +8,46 @@ import {
   validateVideoUrl,
   mapTypeToLabel,
   isValidEmail,
+  missingFields,
+  isAffirmative,
+  parseClipCount,
+  PACK_FRAME_RATES,
+  PACK_PRICING,
+  maskEmail,
 } from "../_lib/validation.js";
+import { sendEmail, emailTemplate } from "../_lib/email.js";
+
+// The VJsTV/website repo is public, so pack issues never contain the
+// submitter's full email address. It is sent to this inbox instead.
+const DEFAULT_SUBMISSIONS_INBOX = "submit@vjstv.com";
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
 
 const REQUIRED = ["artist", "project_title", "email", "video_url", "description", "category"];
+
+// Loop-pack intake (submission_type: "pack"). The pack itself is never
+// uploaded here: submitters send a preview reel link and we arrange
+// delivery of the files by email after review.
+export const PACK_REQUIRED = [
+  "pack_name", "artist", "email", "preview_url", "clip_count",
+  "resolution", "frame_rate", "format", "pricing", "description", "rights_confirmed",
+];
 
 export async function handle(request, env) {
 
   const guard = await guardPost(request, env, { endpoint: "submit" });
   if (guard.response) return guard.response;
   const data = guard.data;
+
+  const submissionType = String(data.submission_type || "project").trim().toLowerCase();
+  if (submissionType === "pack") return handlePack(request, env, data);
+  if (submissionType !== "project") {
+    return json({ success: false, error: "Unknown submission type." }, 400, request, env);
+  }
 
   for (let i = 0; i < REQUIRED.length; i++) {
     if (!data[REQUIRED[i]] || String(data[REQUIRED[i]]).trim() === "") {
@@ -145,6 +176,139 @@ export async function handle(request, env) {
     if (issue.ok) {
       return json({
         success: true,
+        issue_number: issue.data.number,
+        issue_url: issue.data.html_url,
+      }, 201, request, env);
+    }
+    return json({ success: false, error: "Failed to create submission. Please try again." }, 502, request, env);
+  } catch (err) {
+    return json({ success: false, error: "Server error. Please try again later." }, 500, request, env);
+  }
+}
+
+function yamlStr(s) {
+  return '"' + String(s).replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, " ") + '"';
+}
+
+function fieldError(request, env, message, fields) {
+  return json({ success: false, error: message, fields: fields }, 400, request, env);
+}
+
+async function handlePack(request, env, data) {
+  const missing = missingFields(data, PACK_REQUIRED);
+  if (missing.length > 0) {
+    return fieldError(request, env, "Missing required fields.", missing);
+  }
+  if (!isAffirmative(data.rights_confirmed)) {
+    return fieldError(request, env, "Please confirm you own the rights and accept the submission terms.", ["rights_confirmed"]);
+  }
+
+  const packName = String(data.pack_name).trim().slice(0, 200);
+  const artist = String(data.artist).trim().slice(0, 200);
+  const email = String(data.email).trim().slice(0, 254);
+  const description = String(data.description).trim().slice(0, 5000);
+  const resolution = String(data.resolution).trim().slice(0, 40);
+  const format = String(data.format).trim().slice(0, 120);
+  const frameRate = String(data.frame_rate).trim().toLowerCase();
+  const pricing = String(data.pricing).trim().toLowerCase();
+  const website = String(data.website || "").trim().slice(0, 500);
+
+  if (!isValidEmail(email)) {
+    return fieldError(request, env, "Please provide a valid email address.", ["email"]);
+  }
+  const clipCount = parseClipCount(data.clip_count);
+  if (clipCount === null) {
+    return fieldError(request, env, "Clip count must be a whole number between 1 and 10000.", ["clip_count"]);
+  }
+  if (PACK_FRAME_RATES.indexOf(frameRate) === -1) {
+    return fieldError(request, env, "Please choose a frame rate from the list.", ["frame_rate"]);
+  }
+  if (PACK_PRICING.indexOf(pricing) === -1) {
+    return fieldError(request, env, "Please choose free or paid.", ["pricing"]);
+  }
+  const previewCheck = validateVideoUrl(data.preview_url);
+  if (!previewCheck.ok) {
+    return fieldError(request, env, previewCheck.error.replace(/^Video URL/, "Preview reel URL"), ["preview_url"]);
+  }
+  const previewUrl = previewCheck.url;
+
+  const moderation = await moderateContent(
+    env,
+    [packName, artist, description, format].join("\n"),
+    "loop pack"
+  );
+  if (moderation.available && !moderation.approved && !moderation.needsReview) {
+    return json({
+      success: false,
+      moderated: true,
+      error: "Submission flagged by moderation: " + (moderation.reason || "Content policy violation."),
+    }, 422, request, env);
+  }
+
+  const pricingLabel = pricing === "free" ? "Free" : "Paid (pricing to discuss)";
+  const issueTitle = "[Loop Pack] " + packName + " – " + artist;
+
+  // Full contact address goes to the private submissions inbox only.
+  const inbox = (env && env.SUBMISSIONS_INBOX) || DEFAULT_SUBMISSIONS_INBOX;
+  const contactSent = await sendEmail(env, inbox, "Loop pack submission: " + packName,
+    emailTemplate("New loop pack submission",
+      "<p>Pack: <strong>" + escapeHtml(packName) + "</strong> by " + escapeHtml(artist) + "</p>" +
+      "<p>Contact email: " + escapeHtml(email) + "</p>" +
+      "<p>Preview reel: " + escapeHtml(previewUrl) + "</p>"));
+  const contactLine = "**Email:** " + maskEmail(email) + (contactSent
+    ? " (full address sent to the submissions inbox, not published here)"
+    : " (full address NOT delivered: email binding unavailable)");
+
+  // Draft front matter for _loop_packs/. Specs are as declared by the
+  // submitter and must be verified against the delivered files.
+  const frontMatter = [
+    "---",
+    "layout: loop-pack",
+    "title: " + yamlStr(packName),
+    "artist: " + yamlStr(artist),
+    "clip_count: " + clipCount,
+    "resolution: " + yamlStr(resolution),
+    "fps: " + (frameRate === "mixed" ? yamlStr("mixed") : frameRate),
+    "formats: [" + yamlStr(format) + "]",
+    "description: " + yamlStr(description),
+    "---",
+  ];
+
+  const moderationNote = moderation.needsReview
+    ? "\n\n> **AI Moderation:** Needs manual review (moderator unavailable or returned non-JSON)."
+    : (moderation.confidence
+      ? "\n\n> **AI Moderation:** Approved (confidence: " + (moderation.confidence * 100).toFixed(0) + "%)"
+      : "");
+
+  const issueBody = [
+    "## Loop Pack Submission", "",
+    "**Pack Name:** " + packName,
+    "**Artist / Collective:** " + artist,
+    contactLine,
+    "**Preview Reel:** " + previewUrl,
+    "**Clip Count:** " + clipCount,
+    "**Resolution:** " + resolution,
+    "**Frame Rate:** " + frameRate,
+    "**Format / Codec:** " + format,
+    "**Pricing Intent:** " + pricingLabel,
+    "**Website:** " + (website || "N/A"),
+    "**Rights & submission terms confirmed:** yes",
+    "", "### Description", "", description, "",
+    "---", "", "### Draft loop-pack front matter (verify specs against delivered files)", "",
+    "```yaml", frontMatter.join("\n"), "```",
+    "", "---", "*Submitted via vjstv.com loop pack submission form. Pack files were not uploaded; arrange delivery by email.*" + moderationNote,
+  ].join("\n");
+
+  const labels = ["submission", "loop-pack"];
+  if (moderation.needsReview) labels.push("needs-review");
+  if (!contactSent) labels.push("needs-contact");
+
+  try {
+    const issue = await createIssue(env, issueTitle, issueBody, labels);
+    if (issue.ok) {
+      return json({
+        success: true,
+        submission_type: "pack",
         issue_number: issue.data.number,
         issue_url: issue.data.html_url,
       }, 201, request, env);
