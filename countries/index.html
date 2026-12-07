@@ -4,260 +4,371 @@ title: "Global Map - VJs TV"
 meta_title: "VJs TV Global Map — Artists, Events & Studios Worldwide"
 meta_description: "Explore the VJs TV global network. See where artists, projects, events, studios, and partners are located around the world."
 ---
-{% assign _clist = "" %}
-{% for a in site.vjs %}{% if a.location %}{% assign _c = a.location | split: ", " | last | strip %}{% unless _clist contains _c %}{% assign _clist = _clist | append: _c | append: "|" %}{% endunless %}{% endif %}{% endfor %}
-{% for p in site.projects %}{% if p.location %}{% assign _c = p.location | split: ", " | last | strip %}{% unless _clist contains _c %}{% assign _clist = _clist | append: _c | append: "|" %}{% endunless %}{% endif %}{% endfor %}
-{% for e in site.events %}{% if e.location %}{% assign _c = e.location | split: ", " | last | strip %}{% unless _clist contains _c %}{% assign _clist = _clist | append: _c | append: "|" %}{% endunless %}{% endif %}{% endfor %}
-{% for s in site.studios %}{% if s.location %}{% assign _c = s.location | split: ", " | last | strip %}{% unless _clist contains _c %}{% assign _clist = _clist | append: _c | append: "|" %}{% endunless %}{% endif %}{% endfor %}
-{% assign _country_count = _clist | split: "|" | size %}
+{%- comment -%}
+  Country list + World Map.
+  Normalisation rules live in _data/geo_aliases.yml and _data/country_centroids.yml
+  and are mirrored in assets/js/vjs-geo.js (tests/countries.test.mjs checks both).
+  Everything below the map is rendered here by Liquid and works without JavaScript;
+  the Leaflet map is an enhancement on top of the list.
+
+  Per record: raw = country or location; drop from the first "("; split on " / ";
+  per part take the text after the last comma, lowercase, remove . ) ; and trim;
+  non_country[key] -> bucket, else aliases[key] or key must be a centroid key.
+  Entry string: bucket ¦ collection ¦ url ¦ title ¦ place, records joined by §.
+{%- endcomment -%}
+{%- assign _geo = site.data.geo_aliases -%}
+{%- assign _cent = site.data.country_centroids -%}
+{%- assign _colls = "vjs,projects,events,studios,sponsors" | split: "," -%}
+{%- assign _entries = "" -%}
+{%- assign _blist = "|" -%}
+{%- assign _nrec = 0 -%}
+{%- for _cn in _colls -%}{%- for _d in site[_cn] -%}
+  {%- assign _nrec = _nrec | plus: 1 -%}
+  {%- assign _raw = _d.country | default: _d.location | default: "" | strip -%}
+  {%- assign _head = _raw | split: "(" | first | default: "" | strip -%}
+  {%- assign _parts = _head | split: " / " -%}
+  {%- assign _res = "|" -%}{%- assign _nuniq = 0 -%}{%- assign _single = "~unknown" -%}
+  {%- assign _hascountry = false -%}{%- assign _firstknown = "" -%}
+  {%- for _p in _parts -%}
+    {%- assign _k = _p | split: "," | last | default: "" | downcase | remove: "." | remove: ")" | remove: ";" | strip -%}
+    {%- assign _nc = _geo.non_country[_k] -%}
+    {%- if _nc -%}{%- assign _r = "~" | append: _nc -%}
+    {%- else -%}
+      {%- assign _ck = _geo.aliases[_k] | default: _k | downcase -%}
+      {%- if _ck != "" and _cent[_ck] -%}{%- assign _r = _ck -%}{%- assign _hascountry = true -%}{%- else -%}{%- assign _r = "~unknown" -%}{%- endif -%}
+    {%- endif -%}
+    {%- assign _needle = "|" | append: _r | append: "|" -%}
+    {%- unless _res contains _needle -%}
+      {%- assign _res = _res | append: _r | append: "|" -%}
+      {%- assign _nuniq = _nuniq | plus: 1 -%}
+      {%- if _nuniq == 1 -%}{%- assign _single = _r -%}{%- endif -%}
+      {%- if _firstknown == "" and _r != "~unknown" -%}{%- assign _firstknown = _r -%}{%- endif -%}
+    {%- endunless -%}
+  {%- endfor -%}
+  {%- if _nuniq == 1 -%}{%- assign _b = _single -%}
+  {%- elsif _hascountry -%}{%- assign _b = "~multi" -%}
+  {%- elsif _firstknown != "" -%}{%- assign _b = _firstknown -%}
+  {%- else -%}{%- assign _b = "~unknown" -%}{%- endif -%}
+  {%- assign _loc = _d.location | default: "" | strip -%}
+  {%- assign _bfirst = _b | slice: 0 -%}
+  {%- if _bfirst == "~" -%}{%- assign _place = _loc -%}
+  {%- else -%}
+    {%- assign _lh = _loc | split: "(" | first | default: "" | strip -%}
+    {%- if _lh contains " / " -%}{%- assign _place = _lh -%}
+    {%- else -%}
+      {%- assign _lp = _lh | split: "," | last | default: "" -%}
+      {%- assign _lps = _lp | size -%}
+      {%- assign _n = _lh | size | minus: _lps | minus: 1 -%}
+      {%- if _n > 0 -%}{%- assign _place = _lh | slice: 0, _n | strip -%}{%- else -%}{%- assign _place = "" -%}{%- endif -%}
+    {%- endif -%}
+  {%- endif -%}
+  {%- assign _t = _d.title | default: _d.name | default: _d.slug | replace: "¦", "-" | replace: "§", "-" -%}
+  {%- assign _pl = _place | replace: "¦", "-" | replace: "§", "-" -%}
+  {%- assign _entries = _entries | append: _b | append: "¦" | append: _cn | append: "¦" | append: _d.url | append: "¦" | append: _t | append: "¦" | append: _pl | append: "§" -%}
+  {%- assign _bneedle = "|" | append: _b | append: "|" -%}
+  {%- unless _blist contains _bneedle -%}{%- assign _blist = _blist | append: _b | append: "|" -%}{%- endunless -%}
+{%- endfor -%}{%- endfor -%}
+{%- assign _all = _entries | split: "§" -%}
+
+{%- comment -%} Per-country counts, sorted by total desc then name. Row: inv|key|total|vjs|projects|events|studios|sponsors {%- endcomment -%}
+{%- assign _rows = "" -%}
+{%- assign _placed = 0 -%}
+{%- assign _bkeys = _blist | split: "|" -%}
+{%- for _bk in _bkeys -%}
+  {%- if _bk == "" -%}{%- continue -%}{%- endif -%}
+  {%- assign _bkf = _bk | slice: 0 -%}
+  {%- if _bkf == "~" -%}{%- continue -%}{%- endif -%}
+  {%- assign _ca = 0 -%}{%- assign _cp = 0 -%}{%- assign _ce = 0 -%}{%- assign _cs = 0 -%}{%- assign _csp = 0 -%}
+  {%- for _x in _all -%}
+    {%- assign _xs = _x | split: "¦" -%}
+    {%- if _xs[0] != _bk -%}{%- continue -%}{%- endif -%}
+    {%- case _xs[1] -%}
+      {%- when "vjs" -%}{%- assign _ca = _ca | plus: 1 -%}
+      {%- when "projects" -%}{%- assign _cp = _cp | plus: 1 -%}
+      {%- when "events" -%}{%- assign _ce = _ce | plus: 1 -%}
+      {%- when "studios" -%}{%- assign _cs = _cs | plus: 1 -%}
+      {%- else -%}{%- assign _csp = _csp | plus: 1 -%}
+    {%- endcase -%}
+  {%- endfor -%}
+  {%- assign _tot = _ca | plus: _cp | plus: _ce | plus: _cs | plus: _csp -%}
+  {%- assign _placed = _placed | plus: _tot -%}
+  {%- assign _inv = 10000 | minus: _tot -%}
+  {%- assign _rows = _rows | append: _inv | append: "|" | append: _bk | append: "|" | append: _tot | append: "|" | append: _ca | append: "|" | append: _cp | append: "|" | append: _ce | append: "|" | append: _cs | append: "|" | append: _csp | append: "§" -%}
+{%- endfor -%}
+{%- assign _sorted = _rows | split: "§" | sort -%}
+{%- assign _ncountries = _sorted | size -%}
+{%- assign _tlabels = "Artist,Artists|Project,Projects|Event,Events|Studio,Studios|Partner,Partners" | split: "|" -%}
+{%- assign _tkeys = "vjs,projects,events,studios,sponsors" | split: "," -%}
+
+{%- comment -%} Non-country bucket counts {%- endcomment -%}
+{%- assign _bcounts = "" -%}
+{%- for _bd in _geo.buckets -%}
+  {%- assign _bk = "~" | append: _bd.key -%}{%- assign _bn = 0 -%}
+  {%- for _x in _all -%}{%- assign _xs = _x | split: "¦" -%}{%- if _xs[0] == _bk -%}{%- assign _bn = _bn | plus: 1 -%}{%- endif -%}{%- endfor -%}
+  {%- assign _bcounts = _bcounts | append: _bn | append: "|" -%}
+{%- endfor -%}
+{%- assign _bcounts = _bcounts | split: "|" -%}
 
 {% include layouts/nav/nav-3.html default_logo="white" %}
 
+<link rel="stylesheet" href="/assets/css/countries.css">
+
 <div class="vjs-page-header">
   <div class="container">
-    <div style="display:flex; align-items:center; gap:1rem; margin-bottom:0.5rem;">
-      <span style="font-family:'Orbitron',sans-serif; font-size:0.7rem; letter-spacing:0.2em; text-transform:uppercase; color:var(--vjs-cyan);">Global Network</span>
-      <span style="flex:1; height:1px; background:var(--vjs-border);"></span>
-    </div>
+    <div class="geo-kicker"><span>Global Network</span><span class="geo-kicker__rule" aria-hidden="true"></span></div>
     <h1 class="vjs-section-title" style="font-size:clamp(2rem,5vw,3.5rem);">World Map</h1>
     <div class="vjs-accent-line"></div>
-    <h2 id="vjs-map-subtitle" style="font-family:'Barlow Condensed',sans-serif; font-size:1.05rem; font-weight:400; color:var(--vjs-text-muted); max-width:700px; margin:0;">The global footprint of VJ culture — artists, projects, events, studios, and partners mapped worldwide.</h2>
+    <p class="geo-lede">Where VJ culture is based — {{ _placed }} artists, projects, events and studios across <strong>{{ _ncountries }} countries</strong>, plus {{ _nrec | minus: _placed }} records that are online, touring or not tied to one country.</p>
+    <p class="geo-jump"><a href="#geo-index">Country list</a><a href="#geo-map-region">Map</a><a href="#geo-buckets">Online, touring &amp; unplaced</a></p>
   </div>
 </div>
 
-<section style="padding:0;">
-  <div id="vjs-map" style="width:100%; height:70vh; min-height:500px; background:#050505;"></div>
-</section>
+<section class="vjs-section geo-main" aria-label="Countries and map">
+  <div class="container geo-container">
+    <div class="geo-layout">
 
-<section class="vjs-section">
-  <div class="container">
-    <div style="display:flex; align-items:center; gap:1rem; margin-bottom:2rem;">
-      <span style="font-family:'Orbitron',sans-serif; font-size:0.7rem; letter-spacing:0.2em; text-transform:uppercase; color:var(--vjs-cyan);">Legend</span>
-      <span style="flex:1; height:1px; background:var(--vjs-border);"></span>
-    </div>
-    <div style="display:flex; flex-wrap:wrap; gap:1.5rem 3rem; margin-bottom:3rem;">
-      <div style="display:flex; align-items:center; gap:0.5rem;"><span style="width:12px; height:12px; background:#9d00ff; display:inline-block;"></span><span style="font-size:0.85rem; color:var(--vjs-text-muted);">Artists</span></div>
-      <div style="display:flex; align-items:center; gap:0.5rem;"><span style="width:12px; height:12px; background:#00f9ff; display:inline-block;"></span><span style="font-size:0.85rem; color:var(--vjs-text-muted);">Projects</span></div>
-      <div style="display:flex; align-items:center; gap:0.5rem;"><span style="width:12px; height:12px; background:#ff00aa; display:inline-block;"></span><span style="font-size:0.85rem; color:var(--vjs-text-muted);">Events</span></div>
-      <div style="display:flex; align-items:center; gap:0.5rem;"><span style="width:12px; height:12px; background:#39ff14; display:inline-block;"></span><span style="font-size:0.85rem; color:var(--vjs-text-muted);">Studios</span></div>
-      <div style="display:flex; align-items:center; gap:0.5rem;"><span style="width:12px; height:12px; background:#ff8c00; display:inline-block;"></span><span style="font-size:0.85rem; color:var(--vjs-text-muted);">Partners</span></div>
-    </div>
+      <nav class="geo-index" id="geo-index" aria-labelledby="geo-index-h" tabindex="-1">
+        <h2 class="geo-h2" id="geo-index-h">Countries <span class="geo-h2__count">{{ _ncountries }}</span></h2>
+        <p class="geo-note">Each country links to its records below. Counts merge spellings such as “UK” and “United Kingdom”.</p>
+        <ol class="geo-index__list">
+          {%- for _row in _sorted -%}
+          {%- assign _f = _row | split: "|" -%}
+          {%- assign _ckey = _f[1] -%}{%- assign _c = _cent[_ckey] -%}
+          {%- assign _bdfirst = true -%}
+          {%- capture _bd -%}{%- for _i in (0..4) -%}{%- assign _vi = _i | plus: 3 -%}{%- assign _v = _f[_vi] | plus: 0 -%}{%- if _v > 0 -%}{%- assign _lab = _tlabels[_i] | split: "," -%}{%- if _bdfirst == false %} · {% endif -%}{%- assign _bdfirst = false -%}{{ _v }} {% if _v == 1 %}{{ _lab[0] }}{% else %}{{ _lab[1] }}{% endif %}{%- endif -%}{%- endfor -%}{%- endcapture -%}
+          <li class="geo-index__item" data-country="{{ _c.name | escape }}" data-total="{{ _f[2] }}" data-lat="{{ _c.lat }}" data-lng="{{ _c.lng }}" data-breakdown="{{ _bd | strip | escape }}" data-anchor="country-{{ _c.name | slugify }}">
+            <a href="#country-{{ _c.name | slugify }}"><span class="geo-index__name">{{ _c.name }}</span><span class="geo-index__count">{{ _f[2] }}<span class="geo-sr"> {% if _f[2] == "1" %}record{% else %}records{% endif %}</span></span><span class="geo-index__bd">{{ _bd | strip }}</span></a>
+          </li>
+          {%- endfor -%}
+        </ol>
+        <h3 class="geo-h3">Not a single country</h3>
+        <ul class="geo-index__list geo-index__list--buckets">
+          {%- for _bd in _geo.buckets -%}
+          <li class="geo-index__item geo-index__item--bucket" data-bucket="{{ _bd.key }}" data-total="{{ _bcounts[forloop.index0] }}">
+            <a href="#bucket-{{ _bd.key }}"><span class="geo-index__name">{{ _bd.label }}</span><span class="geo-index__count">{{ _bcounts[forloop.index0] }}<span class="geo-sr"> records</span></span></a>
+          </li>
+          {%- endfor -%}
+        </ul>
+      </nav>
 
-    <div style="display:flex; align-items:center; gap:1rem; margin-bottom:2rem;">
-      <span style="font-family:'Orbitron',sans-serif; font-size:0.7rem; letter-spacing:0.2em; text-transform:uppercase; color:var(--vjs-cyan);">Countries</span>
-      <span style="flex:1; height:1px; background:var(--vjs-border);"></span>
-    </div>
-
-    <div class="vjs-grid vjs-grid-4" id="country-grid">
+      <div class="geo-map-col" id="geo-map-region" role="region" aria-labelledby="geo-map-h" tabindex="-1">
+        <h2 class="geo-h2" id="geo-map-h">Map</h2>
+        <div class="geo-map-frame">
+          <div id="vjs-map" class="geo-map{% if site.map_tiles.dark %} geo-map--dark{% endif %}" aria-label="Map of countries. Every country on the map is also in the country list."></div>
+          <div class="geo-map-status" id="geo-map-status" role="status" aria-live="polite" hidden>
+            <p class="geo-map-status__msg" id="geo-map-status-msg"></p>
+            <div class="geo-map-status__actions" id="geo-map-status-actions" hidden>
+              <button type="button" class="geo-btn" id="geo-map-retry">Retry map</button>
+              <a class="geo-btn geo-btn--ghost" href="#geo-index">Go to country list</a>
+            </div>
+          </div>
+          <noscript><p class="geo-map-status geo-map-status--static">The map needs JavaScript. The country list has every country.</p></noscript>
+        </div>
+        <p class="geo-note">One marker per country, placed at its approximate centre and sized by record count. Online, touring and unplaced records have no marker.</p>
+      </div>
     </div>
   </div>
 </section>
 
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<section class="vjs-section geo-records" aria-labelledby="geo-records-h">
+  <div class="container geo-container">
+    <h2 class="geo-h2" id="geo-records-h">Records by country</h2>
+    {%- for _row in _sorted -%}
+    {%- assign _f = _row | split: "|" -%}
+    {%- assign _ckey = _f[1] -%}{%- assign _c = _cent[_ckey] -%}
+    {%- assign _l0 = "" -%}{%- assign _l1 = "" -%}{%- assign _l2 = "" -%}{%- assign _l3 = "" -%}{%- assign _l4 = "" -%}
+    {%- for _x in _all -%}
+      {%- assign _xs = _x | split: "¦" -%}
+      {%- if _xs[0] != _f[1] -%}{%- continue -%}{%- endif -%}
+      {%- capture _li -%}<li><a href="{{ _xs[2] | relative_url }}">{{ _xs[3] | escape }}</a>{% if _xs[4] and _xs[4] != "" %}<span class="geo-place">{{ _xs[4] | escape }}</span>{% endif %}</li>{%- endcapture -%}
+      {%- case _xs[1] -%}
+        {%- when "vjs" -%}{%- assign _l0 = _l0 | append: _li -%}
+        {%- when "projects" -%}{%- assign _l1 = _l1 | append: _li -%}
+        {%- when "events" -%}{%- assign _l2 = _l2 | append: _li -%}
+        {%- when "studios" -%}{%- assign _l3 = _l3 | append: _li -%}
+        {%- else -%}{%- assign _l4 = _l4 | append: _li -%}
+      {%- endcase -%}
+    {%- endfor -%}
+    {%- assign _lists = _l0 | append: "§" | append: _l1 | append: "§" | append: _l2 | append: "§" | append: _l3 | append: "§" | append: _l4 | split: "§" -%}
+    <section class="geo-country" id="country-{{ _c.name | slugify }}" aria-labelledby="country-{{ _c.name | slugify }}-h" tabindex="-1">
+      <h3 class="geo-country__h" id="country-{{ _c.name | slugify }}-h">{{ _c.name }} <span class="geo-country__count">{{ _f[2] }} {% if _f[2] == "1" %}record{% else %}records{% endif %}</span></h3>
+      <div class="geo-country__groups">
+        {%- for _i in (0..4) -%}
+        {%- assign _vi = _i | plus: 3 -%}{%- assign _v = _f[_vi] | plus: 0 -%}
+        {%- if _v > 0 -%}{%- assign _lab = _tlabels[_i] | split: "," -%}
+        <div class="geo-group"><h4 class="geo-group__h">{{ _lab[1] }} <span>{{ _v }}</span></h4><ul class="geo-group__list">{{ _lists[_i] }}</ul></div>
+        {%- endif -%}
+        {%- endfor -%}
+      </div>
+      <a class="geo-back" href="#geo-index">Back to country list</a>
+    </section>
+    {%- endfor -%}
 
-<style>
-  #vjs-map { z-index: 1; }
-  #vjs-map .leaflet-control-zoom a {
-    background: #111 !important;
-    color: #00f9ff !important;
-    border: 1px solid #222 !important;
-    border-radius: 0 !important;
-  }
-  #vjs-map .leaflet-control-zoom a:hover { background: #222 !important; }
-  .leaflet-container { background: #050505 !important; }
-  .leaflet-popup-content-wrapper {
-    background: #111 !important;
-    color: #e0e0e0 !important;
-    border-radius: 0 !important;
-    border: 1px solid #333 !important;
-    font-family: 'Barlow Condensed', sans-serif !important;
-  }
-  .leaflet-popup-tip { background: #111 !important; }
-  .leaflet-popup-content { margin: 10px 14px !important; font-size: 0.9rem !important; }
-  .leaflet-popup-content h4 { margin: 0 0 6px; font-family: 'Orbitron', sans-serif; font-size: 0.75rem; letter-spacing: 0.1em; }
-  .leaflet-popup-content a { color: #00f9ff !important; text-decoration: none !important; }
-  .leaflet-popup-content a:hover { text-decoration: underline !important; }
-  .vjs-country-card {
-    background: var(--vjs-darker);
-    border: 1px solid var(--vjs-border);
-    padding: 1rem 1.25rem;
-    transition: border-color 0.15s;
-    cursor: pointer;
-  }
-  .vjs-country-card:hover { border-color: var(--vjs-electric-blue); }
-  .vjs-country-name {
-    font-family: 'Barlow Condensed', sans-serif;
-    font-size: 1rem;
-    font-weight: 600;
-    color: #fff;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-  }
-  .vjs-country-count {
-    font-family: 'Orbitron', sans-serif;
-    font-size: 0.75rem;
-    color: var(--vjs-electric-blue);
-    margin-top: 0.25rem;
-  }
-  .leaflet-control-attribution { display: none !important; }
-</style>
+    <h2 class="geo-h2 geo-h2--spaced" id="geo-buckets" tabindex="-1">Online, touring &amp; unplaced</h2>
+    <p class="geo-note">These records aren’t counted as countries.</p>
+    {%- for _bd in _geo.buckets -%}
+    {%- assign _bk = "~" | append: _bd.key -%}
+    {%- assign _items = "" -%}
+    {%- for _x in _all -%}
+      {%- assign _xs = _x | split: "¦" -%}
+      {%- if _xs[0] != _bk -%}{%- continue -%}{%- endif -%}
+      {%- capture _li -%}<li><a href="{{ _xs[2] | relative_url }}">{{ _xs[3] | escape }}</a><span class="geo-type">{% case _xs[1] %}{% when "vjs" %}Artist{% when "projects" %}Project{% when "events" %}Event{% when "studios" %}Studio{% else %}Partner{% endcase %}</span>{% if _xs[4] and _xs[4] != "" %}<span class="geo-place">{{ _xs[4] | escape }}</span>{% endif %}</li>{%- endcapture -%}
+      {%- assign _items = _items | append: _li -%}
+    {%- endfor -%}
+    <section class="geo-country geo-country--bucket" id="bucket-{{ _bd.key }}" aria-labelledby="bucket-{{ _bd.key }}-h" tabindex="-1">
+      <h3 class="geo-country__h" id="bucket-{{ _bd.key }}-h">{{ _bd.label }} <span class="geo-country__count">{{ _bcounts[forloop.index0] }} {% if _bcounts[forloop.index0] == "1" %}record{% else %}records{% endif %}</span></h3>
+      <p class="geo-note">{{ _bd.note }}</p>
+      {%- if _items != "" -%}<ul class="geo-group__list geo-group__list--wide">{{ _items }}</ul>{%- else -%}<p class="geo-note">None right now.</p>{%- endif -%}
+      <a class="geo-back" href="#geo-index">Back to country list</a>
+    </section>
+    {%- endfor -%}
+  </div>
+</section>
 
+<script src="/assets/js/vjs-geo.js"></script>
 <script>
-(function(){
-  var cityCoords = {
-    'tokyo': [35.6762, 139.6503],
-    'los angeles': [34.0522, -118.2437],
-    'berlin': [52.5200, 13.4050],
-    'london': [51.5074, -0.1278],
-    'amsterdam': [52.3676, 4.9041],
-    'são paulo': [  -23.5505, -46.6333],
-    'sao paulo': [-23.5505, -46.6333],
-    'paris': [48.8566, 2.3522],
-    'montreal': [45.5017, -73.5673],
-    'montréal': [45.5017, -73.5673],
-    'barcelona': [41.3874, 2.1686],
-    'athens': [37.9838, 23.7275],
-    'istanbul': [41.0082, 28.9784],
-    'indio': [33.7207, -116.2156],
-    'lille': [50.6292, 3.0573],
-    'geneva': [46.2044, 6.1432],
-    'las vegas': [36.1699, -115.1398],
-    'prague': [50.0755, 14.4378],
-    'boom': [51.0892, 4.3682],
-    'linz': [48.3069, 14.2858],
-    'helsinki': [60.1699, 24.9384],
-    'eindhoven': [51.4416, 5.4697],
-    'lyon': [45.7640, 4.8357],
-    'black rock desert': [40.7862, -119.2065],
-    'toronto': [43.6532, -79.3832],
-    'new york': [40.7128, -74.0060]
-  };
+(function () {
+  'use strict';
+  var TILES = {{ site.map_tiles | jsonify }} || {};
+  var LEAFLET_SRC = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js';
+  var LEAFLET_SRI = 'sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=';
 
-  var countryCoords = {
-    'japan': [36.2048, 138.2529],
-    'usa': [39.8283, -98.5795],
-    'germany': [51.1657, 10.4515],
-    'uk': [55.3781, -3.4360],
-    'netherlands': [52.1326, 5.2913],
-    'brazil': [-14.2350, -51.9253],
-    'france': [46.6034, 1.8883],
-    'canada': [56.1304, -106.3468],
-    'spain': [40.4637, -3.7492],
-    'greece': [39.0742, 21.8243],
-    'turkey': [38.9637, 35.2433],
-    'switzerland': [46.8182, 8.2275],
-    'belgium': [50.8503, 4.3517],
-    'austria': [47.5162, 14.5501],
-    'finland': [61.9241, 25.7482],
-    'czech republic': [49.8175, 15.4730]
-  };
+  var mapEl = document.getElementById('vjs-map');
+  var statusEl = document.getElementById('geo-map-status');
+  var msgEl = document.getElementById('geo-map-status-msg');
+  var actionsEl = document.getElementById('geo-map-status-actions');
+  var retryBtn = document.getElementById('geo-map-retry');
+  if (!mapEl || !window.VJSGeo) return;
 
-  function getCoords(loc) {
-    if (!loc) return null;
-    var l = loc.toLowerCase();
-    for (var city in cityCoords) {
-      if (l.indexOf(city) !== -1) return cityCoords[city];
+  var map = null, tiles = null, monitor = null;
+
+  function setStatus(state) {
+    mapEl.setAttribute('data-map-state', state);
+    if (state === 'ok') { statusEl.hidden = true; mapEl.inert = false; mapEl.removeAttribute('inert'); return; }
+    statusEl.hidden = false;
+    statusEl.setAttribute('data-state', state);
+    if (state === 'loading') {
+      msgEl.textContent = 'Loading map…';
+      actionsEl.hidden = true;
+    } else {
+      msgEl.textContent = state === 'no-leaflet'
+        ? 'The map couldn’t load — the list has every country.'
+        : 'Map tiles couldn’t load — the list has every country.';
+      actionsEl.hidden = false;
+      // Hide the bare markers (CSS) and take them out of the tab order: a failed basemap must not look or act like a working map.
+      mapEl.inert = true; mapEl.setAttribute('inert', '');
     }
-    for (var country in countryCoords) {
-      if (l.indexOf(country) !== -1) return countryCoords[country];
-    }
-    return null;
   }
 
-  function getCountry(loc) {
-    if (!loc) return null;
-    var parts = loc.split(',');
-    return parts[parts.length - 1].trim();
+  function countries() {
+    var out = [];
+    var items = document.querySelectorAll('#geo-index .geo-index__item[data-country]');
+    for (var i = 0; i < items.length; i++) {
+      var d = items[i].dataset;
+      var lat = parseFloat(d.lat), lng = parseFloat(d.lng);
+      if (isNaN(lat) || isNaN(lng)) continue; // no centroid, no marker
+      out.push({ name: d.country, total: parseInt(d.total, 10) || 0, lat: lat, lng: lng, breakdown: d.breakdown || '', anchor: d.anchor });
+    }
+    return out;
   }
 
-  var rawData = [
-    {% for a in site.vjs %}
-    { type:'artist', name:{{ a.title | jsonify }}, location:{{ a.location | jsonify }}, url:'{{ a.url }}' },
-    {% endfor %}
-    {% for p in site.projects %}
-    { type:'project', name:{{ p.title | jsonify }}, location:{{ p.location | jsonify }}, url:'{{ p.url }}' },
-    {% endfor %}
-    {% for e in site.events %}
-    { type:'event', name:{{ e.title | jsonify }}, location:{{ e.location | jsonify }}, url:'{{ e.url }}' },
-    {% endfor %}
-    {% for s in site.studios %}
-    { type:'studio', name:{{ s.title | jsonify }}, location:{{ s.location | jsonify }}, url:'{{ s.url }}' },
-    {% endfor %}
-    {% for sp in site.sponsors %}
-    { type:'partner', name:{{ sp.title | jsonify }}, location:{{ sp.location | default: '' | jsonify }}, url:'{{ sp.url }}' }{% unless forloop.last %},{% endunless %}
-    {% endfor %}
-  ];
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
+  }
 
-  var colors = { artist:'#9d00ff', project:'#00f9ff', event:'#ff00aa', studio:'#39ff14', partner:'#ff8c00' };
-  var labels = { artist:'Artist', project:'Project', event:'Event', studio:'Studio', partner:'Partner' };
-
-  var map = L.map('vjs-map', {
-    center: [25, 10],
-    zoom: 2,
-    minZoom: 2,
-    maxZoom: 12,
-    zoomControl: true,
-    scrollWheelZoom: true
-  });
-
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-    subdomains: 'abcd',
-    maxZoom: 19
-  }).addTo(map);
-
-  var countries = {};
-  var markers = [];
-
-  rawData.forEach(function(d) {
-    if (!d.location) return;
-    var coords = getCoords(d.location);
-    var country = getCountry(d.location);
-    if (country) {
-      if (!countries[country]) countries[country] = { artists:0, projects:0, events:0, studios:0, partners:0, total:0 };
-      countries[country][d.type + 's'] = (countries[country][d.type + 's'] || 0) + 1;
-      countries[country].total++;
-    }
-    if (!coords) return;
-
-    var col = colors[d.type];
-    var icon = L.divIcon({
-      className: '',
-      html: '<div style="width:12px;height:12px;background:' + col + ';border:2px solid ' + col + ';box-shadow:0 0 8px ' + col + ';opacity:0.9;"></div>',
-      iconSize: [12, 12],
-      iconAnchor: [6, 6]
+  function addMarkers() {
+    countries().forEach(function (c) {
+      var size = Math.round(Math.min(44, 24 + Math.sqrt(c.total) * 4));
+      var icon = L.divIcon({
+        className: 'geo-pin-wrap',
+        html: '<span class="geo-pin" style="width:' + size + 'px;height:' + size + 'px;">' + c.total + '</span>',
+        iconSize: [size, size],
+        iconAnchor: [size / 2, size / 2]
+      });
+      var label = c.name + ': ' + c.total + (c.total === 1 ? ' record' : ' records');
+      L.marker([c.lat, c.lng], { icon: icon, title: label, alt: label, keyboard: true, riseOnHover: true })
+        .bindPopup('<p class="geo-pop__h">' + esc(c.name) + '</p><p class="geo-pop__bd">' + esc(c.breakdown) + '</p>' +
+          '<a href="#' + esc(c.anchor) + '">See ' + c.total + (c.total === 1 ? ' record' : ' records') + '</a>')
+        .addTo(map);
     });
+  }
 
-    var popup = '<h4 style="color:' + col + ';">' + labels[d.type].toUpperCase() + '</h4>' +
-      '<a href="' + d.url + '"><strong>' + d.name + '</strong></a><br>' +
-      '<span style="color:#888; font-size:0.8rem;">' + d.location + '</span>';
+  function startTiles() {
+    if (tiles) { map.removeLayer(tiles); tiles = null; }
+    if (!VJSGeo.validTileConfig(TILES)) {
+      // Never request a keyed or unattributed tile URL.
+      if (window.console) console.warn('[map] map_tiles config is missing, keyed or unattributed; not loading tiles.');
+      setStatus('failed');
+      return;
+    }
+    monitor = VJSGeo.createTileMonitor({
+      errorThreshold: 3,
+      timeoutMs: 10000,
+      onChange: function (state) { setStatus(state); }
+    });
+    var opts = { maxZoom: TILES.max_zoom || 19, attribution: TILES.attribution };
+    if (TILES.subdomains) opts.subdomains = TILES.subdomains;
+    tiles = L.tileLayer(TILES.url, opts);
+    tiles.on('tileload', function () { monitor.tileLoaded(); });
+    tiles.on('tileerror', function () { monitor.tileError(); });
+    monitor.start();
+    tiles.addTo(map);
+  }
 
-    var m = L.marker(coords, { icon: icon }).bindPopup(popup);
-    markers.push(m);
+  function initMap() {
+    if (!window.L) { setStatus('no-leaflet'); return; }
+    if (!map) {
+      var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      map = L.map(mapEl, {
+        center: [30, 10], zoom: 2, minZoom: 1, maxZoom: TILES.max_zoom || 19,
+        scrollWheelZoom: false, worldCopyJump: true,
+        zoomAnimation: !calm, fadeAnimation: !calm, markerZoomAnimation: !calm
+      });
+      map.attributionControl.setPrefix(false);
+      addMarkers();
+    }
+    startTiles();
+  }
+
+  function loadLeaflet() {
+    if (window.L) { initMap(); return; }
+    setStatus('loading');
+    var s = document.createElement('script');
+    s.src = LEAFLET_SRC;
+    s.integrity = LEAFLET_SRI;
+    s.crossOrigin = 'anonymous';
+    s.referrerPolicy = 'no-referrer';
+    s.onload = initMap;
+    s.onerror = function () { s.parentNode && s.parentNode.removeChild(s); setStatus('no-leaflet'); };
+    document.body.appendChild(s);
+  }
+
+  retryBtn.addEventListener('click', function () {
+    if (window.L && map) { setStatus('loading'); startTiles(); }
+    else loadLeaflet();
   });
 
-  var group = L.layerGroup(markers).addTo(map);
-
-  var grid = document.getElementById('country-grid');
-  var sortedCountries = Object.keys(countries).sort(function(a,b) { return countries[b].total - countries[a].total; });
-
-  sortedCountries.forEach(function(name) {
-    var c = countries[name];
-    var card = document.createElement('div');
-    card.className = 'vjs-country-card';
-    var details = [];
-    if (c.artists) details.push(c.artists + ' Artist' + (c.artists > 1 ? 's' : ''));
-    if (c.projects) details.push(c.projects + ' Project' + (c.projects > 1 ? 's' : ''));
-    if (c.events) details.push(c.events + ' Event' + (c.events > 1 ? 's' : ''));
-    if (c.studios) details.push(c.studios + ' Studio' + (c.studios > 1 ? 's' : ''));
-    if (c.partners) details.push(c.partners + ' Partner' + (c.partners > 1 ? 's' : ''));
-    card.innerHTML = '<div class="vjs-country-name">' + name + '</div>' +
-      '<div class="vjs-country-count">' + c.total + ' — ' + details.join(' · ') + '</div>';
-    grid.appendChild(card);
-  });
-
-  var sub = document.getElementById('vjs-map-subtitle');
-  if (sub) sub.innerHTML = 'The global footprint of VJ culture — artists, projects, events, studios, and partners mapped across <strong style="color:#00f9ff;">{{ _country_count }} countries</strong> worldwide.';
+  // Core Web Vitals: the list is server-rendered and the map box has a fixed
+  // height (no layout shift). Leaflet and tiles load only after the page's
+  // load event, when the browser is idle and the map is near the viewport.
+  var started = false;
+  function startOnce() { if (!started) { started = true; loadLeaflet(); } }
+  function whenNear() {
+    if ('IntersectionObserver' in window) {
+      var io = new IntersectionObserver(function (entries) {
+        if (entries.some(function (e) { return e.isIntersecting; })) { io.disconnect(); startOnce(); }
+      }, { rootMargin: '300px 0px' });
+      io.observe(mapEl);
+    } else {
+      startOnce();
+    }
+  }
+  function afterLoad() {
+    var idle = window.requestIdleCallback || function (fn) { return setTimeout(fn, 200); };
+    idle(whenNear, { timeout: 2000 });
+  }
+  if (document.readyState === 'complete') afterLoad();
+  else window.addEventListener('load', afterLoad);
 })();
 </script>
 
