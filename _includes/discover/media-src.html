@@ -1,0 +1,18 @@
+{%- comment -%}
+  Outputs a usable image src, or nothing. Local paths must exist in
+  site.static_files (Liquid cannot stat files; the static file list is the
+  build-time check). Remote http(s) URLs pass through; the runtime onerror
+  handler on the <img> covers those.
+  Usage: {% capture src %}{% include discover/media-src.html src=page.image %}{% endcapture %}
+{%- endcomment -%}
+{%- assign _ms = include.src | default: "" | strip -%}
+{%- if _ms != "" -%}
+  {%- if _ms contains "://" -%}
+    {%- if _ms contains "vimeo.com/api/v2" -%}{%- comment -%}a Vimeo API path, not an image URL; vimeo_id thumbnails load at runtime instead{%- endcomment -%}{%- else -%}{{ _ms }}{%- endif -%}
+  {%- else -%}
+    {%- assign _ms0 = _ms | slice: 0 -%}
+    {%- if _ms0 != "/" -%}{%- assign _ms = "/" | append: _ms -%}{%- endif -%}
+    {%- assign _mhit = site.static_files | where: "path", _ms | first -%}
+    {%- if _mhit -%}{{ _ms }}{%- endif -%}
+  {%- endif -%}
+{%- endif -%}

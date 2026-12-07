@@ -1,18 +1,9 @@
 {% assign country = include.artist.country | default: include.artist.location %}
-{% assign initial = include.artist.title | slice: 0, 1 | upcase %}
-
-{% case initial %}
-{% when "A","B","C","D","E" %}{% assign ai_class = "vjs-ai-1" %}
-{% when "F","G","H","I","J" %}{% assign ai_class = "vjs-ai-2" %}
-{% when "K","L","M","N","O" %}{% assign ai_class = "vjs-ai-3" %}
-{% when "P","Q","R","S","T" %}{% assign ai_class = "vjs-ai-4" %}
-{% else %}{% assign ai_class = "vjs-ai-5" %}
-{% endcase %}
 
 {% assign flag = "" %}
 {% case country %}
 {% when "Germany" %}{% assign flag = "🇩🇪" %}
-{% when "United Kingdom" %}{% assign flag = "🇬🇧" %}
+{% when "United Kingdom","UK" %}{% assign flag = "🇬🇧" %}
 {% when "USA" %}{% assign flag = "🇺🇸" %}
 {% when "France" %}{% assign flag = "🇫🇷" %}
 {% when "Italy" %}{% assign flag = "🇮🇹" %}
@@ -30,13 +21,7 @@
    data-country="{{ country | downcase }}">
   <div class="vjs-nts-visual">
     <div class="vjs-nts-visual-inner">
-      {% if include.artist.image %}
-        <img src="{{ include.artist.image }}" alt="{{ include.artist.title | default: 'VJ artist' }} — visual artist profile photo" class="vjs-artist-photo" loading="lazy" decoding="async" width="400" height="400">
-      {% else %}
-        <div class="vjs-artist-initials {{ ai_class }}" data-letter="{{ initial }}">
-          <span>{{ initial }}</span>
-        </div>
-      {% endif %}
+      {% include discover/portrait.html artist=include.artist %}
     </div>
   </div>
   <div class="vjs-nts-info">

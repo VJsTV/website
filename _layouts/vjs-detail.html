@@ -7,7 +7,13 @@ layout: default
 {%- capture _badge_url -%}{{ site.url }}{{ page.url }}{%- endcapture -%}
 {%- capture _badge_snippet -%}<a href="{{ _badge_url }}" rel="dofollow" target="_blank" style="display:inline-block;text-decoration:none;line-height:0;"><img src="{{ site.url }}/assets/images/badges/featured-on-vjstv.svg" alt="Featured on VJs TV" width="200" height="48"/></a>{%- endcapture -%}
 {%- endif -%}
+{%- assign _dc_new = false -%}
+{%- if page.collection == "vjs" or page.collection == "projects" or page.collection == "studios" or page.collection == "technology" -%}{%- assign _dc_new = true -%}{%- endif -%}
+<link rel="stylesheet" href="/assets/css/discover.css">
 
+{% if _dc_new %}
+{% include discover/detail-header.html %}
+{% else %}
 <div class="vjs-detail-header">
   <div class="vjs-detail-header-inner">
     {% if page.technologies %}
@@ -106,6 +112,7 @@ layout: default
     </div>
   </div>
 </div>
+{% endif %}
 
 {% if page.video_url %}
 <section style="padding:40px 0 0; background:#000;">
@@ -125,24 +132,10 @@ layout: default
       </div>
       <div class="vjs-detail-sidebar">
 
-        {% if page.equipment %}
-        <div class="vjs-sidebar-card">
-          <h2 class="vjs-sidebar-card-heading">Equipment</h2>
-          {% for item in page.equipment %}
-          <div class="vjs-sidebar-card-row">{{ item }}</div>
-          {% endfor %}
-        </div>
-        {% endif %}
+        {% if _dc_new %}{% include discover/credits.html %}{% endif %}
+        {% if page.collection == "technology" %}{% include discover/tech-users.html %}{% endif %}
 
-        {% if page.used_by %}
-        <div class="vjs-sidebar-card">
-          <h2 class="vjs-sidebar-card-heading">Used By</h2>
-          {% for name in page.used_by %}
-          <div class="vjs-sidebar-card-row">{{ name }}</div>
-          {% endfor %}
-        </div>
-        {% endif %}
-
+        {% unless page.collection == "projects" %}
         {% if page.artists %}
         <div class="vjs-sidebar-card">
           <h2 class="vjs-sidebar-card-heading">Artists</h2>
@@ -151,6 +144,8 @@ layout: default
           {% endfor %}
         </div>
         {% endif %}
+
+        {% endunless %}
 
         {% if page.sponsored_artists %}
         <div class="vjs-sidebar-card">
@@ -161,21 +156,17 @@ layout: default
         </div>
         {% endif %}
 
-        <!-- BOOK NOW -->
-        {% unless page.category or page.tier or page.event_type %}
-        <button class="vjs-book-btn" onclick="openBookingModal()">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:0.9em;height:0.9em;vertical-align:middle;margin-right:7px;flex-shrink:0;"><rect x="3" y="4" width="18" height="18" rx="0"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-          {% if page.project_type %}COMMISSION SIMILAR WORK{% elsif page.studio_type %}ENQUIRE THIS STUDIO{% else %}BOOK THIS ARTIST{% endif %}
-        </button>
-        {% endunless %}
+        <!-- BOOK NOW: primary action lives in the record header (discover/detail-header.html) -->
 
         {% include share-buttons.html %}
 
         <button onclick="openReportModal()" class="vjs-report-btn">Report an Issue</button>
 
+        {% unless _dc_new %}
         {% if page.website %}
         <a href="{{ page.website }}" target="_blank" rel="noopener" class="vjs-sidebar-btn">Visit Website &#8599;</a>
         {% endif %}
+        {% endunless %}
 
         {% if page.social %}
         <div class="vjs-sidebar-social">
@@ -188,14 +179,17 @@ layout: default
         </div>
         {% endif %}
 
-        {% assign artist_projects = site.projects | where: "artist", page.title %}
-        {% assign collab_projects = "" | split: "" %}
-        {% for p in site.projects %}
-          {% if p.artists contains page.title %}
-            {% assign collab_projects = collab_projects | push: p %}
-          {% endif %}
-        {% endfor %}
-        {% assign all_artist_projects = artist_projects | concat: collab_projects | uniq %}
+        {%- assign _rel_key = page.title | downcase -%}
+        {%- assign all_artist_projects = "" | split: "" -%}
+        {%- if page.collection == "vjs" or page.collection == "studios" -%}
+        {%- for p in site.projects -%}
+          {%- assign _rel_hit = false -%}
+          {%- assign _rel_a = p.artist | downcase -%}
+          {%- if _rel_a == _rel_key -%}{%- assign _rel_hit = true -%}{%- endif -%}
+          {%- for _rel_n in p.artists -%}{%- assign _rel_nk = _rel_n | downcase -%}{%- if _rel_nk == _rel_key -%}{%- assign _rel_hit = true -%}{%- endif -%}{%- endfor -%}
+          {%- if _rel_hit -%}{%- assign all_artist_projects = all_artist_projects | push: p -%}{%- endif -%}
+        {%- endfor -%}
+        {%- endif -%}
         {% if all_artist_projects.size > 0 %}
         <div class="vjs-sidebar-card">
           <h2 class="vjs-sidebar-card-heading" style="color:var(--vjs-magenta);">Projects</h2>
@@ -232,22 +226,6 @@ layout: default
         </div>
         {% endif %}
 
-        {% if page.artist %}
-        {% assign project_artist = site.vjs | where: "title", page.artist | first %}
-        {% if project_artist %}
-        <div class="vjs-sidebar-card">
-          <h2 class="vjs-sidebar-card-heading" style="color:var(--vjs-ultraviolet);">Artist</h2>
-          <a href="{{ project_artist.url }}" class="vjs-relation-item">
-            <div class="vjs-relation-avatar">{{ project_artist.title | truncate: 2, '' }}</div>
-            <div>
-              <div class="vjs-relation-name">{{ project_artist.title }}</div>
-              <div class="vjs-relation-meta">{{ project_artist.location }}</div>
-            </div>
-          </a>
-        </div>
-        {% endif %}
-        {% endif %}
-
         {% if page.event_type and page.artists %}
         {% assign linked_artists = "" | split: "" %}
         {% for aname in page.artists %}
@@ -263,29 +241,6 @@ layout: default
             <div>
               <div class="vjs-relation-name">{{ a.title }}</div>
               <div class="vjs-relation-meta">{{ a.location }} · {{ a.visual_style | truncate: 35 }}</div>
-            </div>
-          </a>
-          {% endfor %}
-        </div>
-        {% endif %}
-        {% endif %}
-
-        {% if page.category %}
-        {% assign tech_artists = "" | split: "" %}
-        {% for artist in site.vjs %}
-          {% if artist.technologies contains page.title %}
-            {% assign tech_artists = tech_artists | push: artist %}
-          {% endif %}
-        {% endfor %}
-        {% if tech_artists.size > 0 %}
-        <div class="vjs-sidebar-card">
-          <h2 class="vjs-sidebar-card-heading" style="color:var(--vjs-cyan);">Artists Using This</h2>
-          {% for a in tech_artists %}
-          <a href="{{ a.url }}" class="vjs-relation-item">
-            <div class="vjs-relation-avatar" style="background:linear-gradient(135deg,rgba(0,249,255,0.3),rgba(0,212,255,0.15));">{{ a.title | truncate: 2, '' }}</div>
-            <div>
-              <div class="vjs-relation-name">{{ a.title }}</div>
-              <div class="vjs-relation-meta">{{ a.location }}</div>
             </div>
           </a>
           {% endfor %}
@@ -379,18 +334,16 @@ layout: default
 
 {% unless page.category or page.tier %}
 <!-- BOOKING MODAL -->
-<div class="vjs-book-overlay" id="bookingModal" role="dialog" aria-modal="true" aria-label="Booking enquiry" style="display:none;">
+<div class="vjs-book-overlay" id="bookingModal" role="dialog" aria-modal="true" aria-labelledby="bookingTitle" aria-describedby="bookingEyebrow" style="display:none;" hidden>
   <div class="vjs-book-panel">
 
     <div class="vjs-book-panel-header">
-      <div class="vjs-book-panel-eyebrow">
+      <div class="vjs-book-panel-eyebrow" id="bookingEyebrow">
         {% if page.project_type %}COMMISSION REQUEST{% elsif page.studio_type %}STUDIO ENQUIRY{% else %}BOOKING REQUEST{% endif %}
       </div>
-      <div class="vjs-book-panel-title">{{ page.title }}</div>
+      <h2 class="vjs-book-panel-title" id="bookingTitle">{{ page.title }}</h2>
       {% if page.location %}<div class="vjs-book-panel-sub">{{ page.location }}</div>{% endif %}
-      <button class="vjs-book-close" onclick="closeBookingModal()" aria-label="Close">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-      </button>
+      <button type="button" class="vjs-book-close" onclick="closeBookingModal()">Close</button>
     </div>
 
     <form class="vjs-book-form" id="bookingForm" novalidate>
@@ -400,31 +353,31 @@ layout: default
 
       <!-- SERVICE TYPE -->
       <div class="vjs-book-field">
-        <label class="vjs-book-label">SERVICE TYPE <span class="vjs-book-req">*</span></label>
-        <div class="vjs-book-service-grid" id="serviceGrid">
+        <span class="vjs-book-label" id="bookServiceLabel">SERVICE TYPE <span class="vjs-book-req">*</span></span>
+        <div class="vjs-book-service-grid" id="serviceGrid" role="group" aria-labelledby="bookServiceLabel">
           {% if page.project_type %}
-          <button type="button" class="vjs-book-service-btn" data-val="Custom Commission">Custom Commission</button>
-          <button type="button" class="vjs-book-service-btn" data-val="Permanent Installation">Permanent Installation</button>
-          <button type="button" class="vjs-book-service-btn" data-val="Temporary Installation">Temporary Installation</button>
-          <button type="button" class="vjs-book-service-btn" data-val="Live Performance">Live Performance</button>
-          <button type="button" class="vjs-book-service-btn" data-val="Broadcast / TV">Broadcast / TV</button>
-          <button type="button" class="vjs-book-service-btn" data-val="General Enquiry">General Enquiry</button>
+          <button type="button" class="vjs-book-service-btn" aria-pressed="false" data-val="Custom Commission">Custom Commission</button>
+          <button type="button" class="vjs-book-service-btn" aria-pressed="false" data-val="Permanent Installation">Permanent Installation</button>
+          <button type="button" class="vjs-book-service-btn" aria-pressed="false" data-val="Temporary Installation">Temporary Installation</button>
+          <button type="button" class="vjs-book-service-btn" aria-pressed="false" data-val="Live Performance">Live Performance</button>
+          <button type="button" class="vjs-book-service-btn" aria-pressed="false" data-val="Broadcast / TV">Broadcast / TV</button>
+          <button type="button" class="vjs-book-service-btn" aria-pressed="false" data-val="General Enquiry">General Enquiry</button>
           {% elsif page.studio_type %}
-          <button type="button" class="vjs-book-service-btn" data-val="Event Production">Event Production</button>
-          <button type="button" class="vjs-book-service-btn" data-val="Architectural Mapping">Architectural Mapping</button>
-          <button type="button" class="vjs-book-service-btn" data-val="Broadcast Design">Broadcast Design</button>
-          <button type="button" class="vjs-book-service-btn" data-val="Permanent Installation">Permanent Installation</button>
-          <button type="button" class="vjs-book-service-btn" data-val="Art Direction">Art Direction</button>
-          <button type="button" class="vjs-book-service-btn" data-val="General Enquiry">General Enquiry</button>
+          <button type="button" class="vjs-book-service-btn" aria-pressed="false" data-val="Event Production">Event Production</button>
+          <button type="button" class="vjs-book-service-btn" aria-pressed="false" data-val="Architectural Mapping">Architectural Mapping</button>
+          <button type="button" class="vjs-book-service-btn" aria-pressed="false" data-val="Broadcast Design">Broadcast Design</button>
+          <button type="button" class="vjs-book-service-btn" aria-pressed="false" data-val="Permanent Installation">Permanent Installation</button>
+          <button type="button" class="vjs-book-service-btn" aria-pressed="false" data-val="Art Direction">Art Direction</button>
+          <button type="button" class="vjs-book-service-btn" aria-pressed="false" data-val="General Enquiry">General Enquiry</button>
           {% else %}
-          <button type="button" class="vjs-book-service-btn" data-val="Live Performance">Live Performance</button>
-          <button type="button" class="vjs-book-service-btn" data-val="Festival / Club">Festival / Club</button>
-          <button type="button" class="vjs-book-service-btn" data-val="Corporate Event">Corporate Event</button>
-          <button type="button" class="vjs-book-service-btn" data-val="Installation">Installation</button>
-          <button type="button" class="vjs-book-service-btn" data-val="Workshop / Masterclass">Workshop / Masterclass</button>
-          <button type="button" class="vjs-book-service-btn" data-val="Collaboration">Collaboration</button>
-          <button type="button" class="vjs-book-service-btn" data-val="Broadcast / TV">Broadcast / TV</button>
-          <button type="button" class="vjs-book-service-btn" data-val="General Enquiry">General Enquiry</button>
+          <button type="button" class="vjs-book-service-btn" aria-pressed="false" data-val="Live Performance">Live Performance</button>
+          <button type="button" class="vjs-book-service-btn" aria-pressed="false" data-val="Festival / Club">Festival / Club</button>
+          <button type="button" class="vjs-book-service-btn" aria-pressed="false" data-val="Corporate Event">Corporate Event</button>
+          <button type="button" class="vjs-book-service-btn" aria-pressed="false" data-val="Installation">Installation</button>
+          <button type="button" class="vjs-book-service-btn" aria-pressed="false" data-val="Workshop / Masterclass">Workshop / Masterclass</button>
+          <button type="button" class="vjs-book-service-btn" aria-pressed="false" data-val="Collaboration">Collaboration</button>
+          <button type="button" class="vjs-book-service-btn" aria-pressed="false" data-val="Broadcast / TV">Broadcast / TV</button>
+          <button type="button" class="vjs-book-service-btn" aria-pressed="false" data-val="General Enquiry">General Enquiry</button>
           {% endif %}
         </div>
         <input type="hidden" name="service_type" id="serviceTypeInput" required>
@@ -433,24 +386,24 @@ layout: default
       <!-- EVENT / PROJECT NAME -->
       <div class="vjs-book-row-2">
         <div class="vjs-book-field">
-          <label class="vjs-book-label">{% if page.project_type %}PROJECT NAME{% else %}EVENT NAME{% endif %} <span class="vjs-book-req">*</span></label>
-          <input type="text" class="vjs-book-input" name="event_name" placeholder="{% if page.project_type %}Your project title{% else %}Your event or show name{% endif %}" required>
+          <label class="vjs-book-label" for="bookEventName">{% if page.project_type %}PROJECT NAME{% else %}EVENT NAME{% endif %} <span class="vjs-book-req">*</span></label>
+          <input type="text" class="vjs-book-input" id="bookEventName" name="event_name" placeholder="{% if page.project_type %}Your project title{% else %}Your event or show name{% endif %}" required>
         </div>
         <div class="vjs-book-field">
-          <label class="vjs-book-label">DATE / TIMEFRAME <span class="vjs-book-req">*</span></label>
-          <input type="text" class="vjs-book-input" name="event_date" placeholder="e.g. June 2025 or TBD" required>
+          <label class="vjs-book-label" for="bookEventDate">DATE / TIMEFRAME <span class="vjs-book-req">*</span></label>
+          <input type="text" class="vjs-book-input" id="bookEventDate" name="event_date" placeholder="e.g. June 2025 or TBD" required>
         </div>
       </div>
 
       <!-- LOCATION + BUDGET -->
       <div class="vjs-book-row-2">
         <div class="vjs-book-field">
-          <label class="vjs-book-label">LOCATION</label>
-          <input type="text" class="vjs-book-input" name="location" placeholder="City, Country">
+          <label class="vjs-book-label" for="bookLocation">LOCATION</label>
+          <input type="text" class="vjs-book-input" id="bookLocation" name="location" placeholder="City, Country">
         </div>
         <div class="vjs-book-field">
-          <label class="vjs-book-label">BUDGET RANGE</label>
-          <select class="vjs-book-select" name="budget">
+          <label class="vjs-book-label" for="bookBudget">BUDGET RANGE</label>
+          <select class="vjs-book-select" id="bookBudget" name="budget">
             <option value="" disabled selected>Select range</option>
             <option>Under €500</option>
             <option>€500 – €2,000</option>
@@ -465,26 +418,26 @@ layout: default
 
       <!-- DESCRIPTION -->
       <div class="vjs-book-field">
-        <label class="vjs-book-label">DESCRIBE YOUR PROJECT</label>
-        <textarea class="vjs-book-textarea" name="description" rows="4" placeholder="Tell us about the event, venue size, technical requirements, creative vision, or any other relevant details…"></textarea>
+        <label class="vjs-book-label" for="bookDescription">DESCRIBE YOUR PROJECT</label>
+        <textarea class="vjs-book-textarea" id="bookDescription" name="description" rows="4" placeholder="Tell us about the event, venue size, technical requirements, creative vision, or any other relevant details…"></textarea>
       </div>
 
       <!-- CONTACT -->
       <div class="vjs-book-row-2">
         <div class="vjs-book-field">
-          <label class="vjs-book-label">YOUR NAME <span class="vjs-book-req">*</span></label>
-          <input type="text" class="vjs-book-input" name="contact_name" placeholder="Full name" required>
+          <label class="vjs-book-label" for="bookContactName">YOUR NAME <span class="vjs-book-req">*</span></label>
+          <input type="text" class="vjs-book-input" id="bookContactName" name="contact_name" placeholder="Full name" required>
         </div>
         <div class="vjs-book-field">
-          <label class="vjs-book-label">EMAIL ADDRESS <span class="vjs-book-req">*</span></label>
-          <input type="email" class="vjs-book-input" name="contact_email" placeholder="you@example.com" required>
+          <label class="vjs-book-label" for="bookContactEmail">EMAIL ADDRESS <span class="vjs-book-req">*</span></label>
+          <input type="email" class="vjs-book-input" id="bookContactEmail" name="contact_email" placeholder="you@example.com" required>
         </div>
       </div>
 
       <!-- ORGANISATION (optional) -->
       <div class="vjs-book-field">
-        <label class="vjs-book-label">ORGANISATION / COMPANY <span class="vjs-book-optional">(optional)</span></label>
-        <input type="text" class="vjs-book-input" name="organisation" placeholder="Festival, venue, agency, or individual">
+        <label class="vjs-book-label" for="bookOrganisation">ORGANISATION / COMPANY <span class="vjs-book-optional">(optional)</span></label>
+        <input type="text" class="vjs-book-input" id="bookOrganisation" name="organisation" placeholder="Festival, venue, agency, or individual">
       </div>
 
       <!-- ERROR STATE -->
@@ -516,21 +469,51 @@ layout: default
 
 <script>
 (function() {
-  function openBookingModal() {
+  // Booking drawer: modal dialog. Focus moves to the first field, Tab and
+  // Shift+Tab stay inside, Escape / Close / backdrop return focus to the opener.
+  var bookOpener = null;
+  var bookCloseTimer = null;
+  var bookIsOpen = false;
+  var FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]):not([tabindex="-1"]), select:not([disabled]), textarea:not([disabled]), iframe, [tabindex]:not([tabindex="-1"])';
+  function reducedMotion() {
+    return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+  function bookFocusables(modal) {
+    return Array.prototype.filter.call(modal.querySelectorAll(FOCUSABLE), function(el) {
+      return el.offsetParent !== null || el === document.activeElement;
+    });
+  }
+  function isBookOpen() { return bookIsOpen; }
+  function openBookingModal(e) {
     var modal = document.getElementById('bookingModal');
     if (!modal) return;
+    if (bookCloseTimer) { clearTimeout(bookCloseTimer); bookCloseTimer = null; }
+    bookOpener = (e && e.currentTarget && e.currentTarget.nodeType === 1) ? e.currentTarget : document.activeElement;
+    bookIsOpen = true;
+    modal.hidden = false;
     modal.style.display = 'flex';
+    document.documentElement.classList.add('dc-scroll-locked');
     document.body.style.overflow = 'hidden';
-    setTimeout(function() { modal.classList.add('active'); }, 10);
+    if (reducedMotion()) { modal.classList.add('active'); }
+    else { setTimeout(function() { modal.classList.add('active'); }, 10); }
+    var first = modal.querySelector('.vjs-book-service-btn') || bookFocusables(modal)[0];
+    if (first) first.focus({ preventScroll: true });
   }
   function closeBookingModal() {
     var modal = document.getElementById('bookingModal');
-    if (!modal) return;
+    if (!modal || !bookIsOpen) return;
+    bookIsOpen = false;
     modal.classList.remove('active');
-    setTimeout(function() {
+    var done = function() {
       modal.style.display = 'none';
+      modal.hidden = true;
+      document.documentElement.classList.remove('dc-scroll-locked');
       document.body.style.overflow = '';
-    }, 300);
+      bookCloseTimer = null;
+    };
+    if (reducedMotion()) { done(); } else { bookCloseTimer = setTimeout(done, 300); }
+    var back = bookOpener && document.contains(bookOpener) ? bookOpener : document.querySelector('[data-book-open]');
+    if (back) back.focus({ preventScroll: true });
   }
   window.openBookingModal = openBookingModal;
   window.closeBookingModal = closeBookingModal;
@@ -539,19 +522,37 @@ layout: default
     var modal = document.getElementById('bookingModal');
     if (!modal) return;
 
+    Array.prototype.forEach.call(document.querySelectorAll('[data-book-open]'), function(btn) {
+      btn.addEventListener('click', openBookingModal);
+    });
     modal.addEventListener('click', function(e) {
       if (e.target === modal) closeBookingModal();
     });
     document.addEventListener('keydown', function(e) {
-      if (e.key === 'Escape') closeBookingModal();
+      if (!isBookOpen()) return;
+      if (e.key === 'Escape') { e.preventDefault(); closeBookingModal(); return; }
+      if (e.key !== 'Tab') return;
+      var items = bookFocusables(modal);
+      if (!items.length) { e.preventDefault(); return; }
+      var first = items[0], last = items[items.length - 1];
+      if (!modal.contains(document.activeElement)) { e.preventDefault(); first.focus(); return; }
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    });
+    document.addEventListener('focusin', function(e) {
+      if (isBookOpen() && !modal.contains(e.target)) {
+        var items = bookFocusables(modal);
+        if (items[0]) items[0].focus();
+      }
     });
 
     var serviceBtns = document.querySelectorAll('.vjs-book-service-btn');
     var serviceInput = document.getElementById('serviceTypeInput');
     serviceBtns.forEach(function(btn) {
       btn.addEventListener('click', function() {
-        serviceBtns.forEach(function(b) { b.classList.remove('selected'); });
+        serviceBtns.forEach(function(b) { b.classList.remove('selected'); b.setAttribute('aria-pressed', 'false'); });
         btn.classList.add('selected');
+        btn.setAttribute('aria-pressed', 'true');
         if (serviceInput) serviceInput.value = btn.dataset.val;
       });
     });

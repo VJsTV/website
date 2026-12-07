@@ -6,178 +6,62 @@ meta_description: "Explore the global index of VJ work. Filter by type, sort by 
 ---
 
 {% include layouts/nav/nav-3.html default_logo="white" %}
+<link rel="stylesheet" href="/assets/css/discover.css">
 
 <div class="vjs-page-header">
   <div class="container">
     <h1 class="vjs-section-title" style="font-size:clamp(2rem,5vw,3.5rem);">Projects</h1>
     <div class="vjs-accent-line"></div>
-    <h2 style="font-family:'Barlow Condensed',sans-serif; font-size:1.05rem; font-weight:400; color:var(--vjs-text-muted); max-width:600px; margin:0;">The global index of VJ work. Filter by type, technology, and location.</h2>
+    <h2 style="font-family:'Barlow Condensed',sans-serif; font-size:1.05rem; font-weight:400; color:var(--vjs-text-muted); max-width:600px; margin:0;">The global index of VJ work. Filter by type, technology, and country.</h2>
   </div>
 </div>
 
+{%- assign excluded_projects = "time-tilings-stuk-pablo-valbuena|visions-of-america-ameriques-refik-anadol|rawtekk-heres-to-them-denial-of-service|pii-expansion-arquitectonica-zaragoza" -%}
+{%- assign sorted_projects = site.projects | sort: "year" | reverse -%}
+{%- assign fp_type = "" -%}{%- assign fp_tech = "" -%}{%- assign fp_country = "" -%}{%- assign n_projects = 0 -%}
+{%- capture grid_html -%}
+{%- for project in sorted_projects -%}
+  {%- if excluded_projects contains project.name -%}{%- continue -%}{%- endif -%}
+  {%- assign n_projects = n_projects | plus: 1 -%}
+  {%- capture c_type -%}{% include discover/canon.html values=project.project_type sep="||" group="project_types" %}{%- endcapture -%}
+  {%- capture c_tech -%}{% include discover/canon.html values=project.technologies group="tools" %}{%- endcapture -%}
+  {%- capture c_country -%}{% include discover/canon.html values=project.location sep="||" group="places" place="true" %}{%- endcapture -%}
+  {%- assign s_type = "" -%}{%- assign s_tech = "" -%}{%- assign s_country = "" -%}
+  {%- assign _l = c_type | strip | split: "||" -%}{%- assign p_type = _l | first -%}{%- for l in _l -%}{%- assign sl = l | slugify -%}{%- assign s_type = s_type | append: " " | append: sl -%}{%- assign fp_type = fp_type | append: sl | append: "::" | append: l | append: "||" -%}{%- endfor -%}
+  {%- assign _l = c_tech | strip | split: "||" -%}{%- for l in _l -%}{%- assign sl = l | slugify -%}{%- assign s_tech = s_tech | append: " " | append: sl -%}{%- assign fp_tech = fp_tech | append: sl | append: "::" | append: l | append: "||" -%}{%- endfor -%}
+  {%- assign _l = c_country | strip | split: "||" -%}{%- assign p_place = _l | join: " / " -%}{%- for l in _l -%}{%- assign sl = l | slugify -%}{%- assign s_country = s_country | append: " " | append: sl -%}{%- assign fp_country = fp_country | append: sl | append: "::" | append: l | append: "||" -%}{%- endfor -%}
+  {%- capture p_meta -%}{{ project.artist }}{% if p_place != "" %} · {{ p_place }}{% endif %}{% if project.year %} · {{ project.year }}{% endif %}{%- endcapture -%}
+  {%- assign p_img = project.image | default: project.thumb_url -%}
+  {%- if project.vimeo_id or project.video_url -%}{%- assign p_video = "true" -%}{%- else -%}{%- assign p_video = "" -%}{%- endif -%}
+  <li class="dc-item vjs-project-item" data-year="{{ project.year }}" data-f-type="{{ s_type | strip }}" data-f-tech="{{ s_tech | strip }}" data-f-country="{{ s_country | strip }}">
+    {% include cards/discover-card.html kind="project" url=project.url title=project.title type=p_type meta=p_meta img=p_img vimeo=project.vimeo_id note="No thumbnail" video=p_video %}
+  </li>
+{%- endfor -%}
+{%- endcapture -%}
+
+{%- capture facets_html -%}
+{% include discover/facet.html key="type" label="Type" pairs=fp_type %}
+{% include discover/facet.html key="tech" label="Technology" pairs=fp_tech %}
+{% include discover/facet.html key="country" label="Country" pairs=fp_country %}
+{%- endcapture -%}
+
 <section class="vjs-section">
-  <div class="container">
+  <div class="container dc-container">
+    {% include discover/toolbar.html id="projects" noun="projects" total=n_projects facets=facets_html sort="true" %}
 
-    <!-- DROPDOWN FILTERS -->
-    <div class="vjs-filter-dropdowns" style="max-width:1100px; margin:0 auto;">
+    <ul class="dc-grid" id="projects-grid">
+      {{ grid_html }}
+    </ul>
 
-      <button class="vjs-filter-reset" onclick="resetProjFilters()">Reset</button>
-
-      <div class="vjs-filter-group">
-        <span class="vjs-filter-drop-label">Type</span>
-        <select class="vjs-filter-select" id="proj-type-select" onchange="applyProjFilters()">
-          <option value="all">All Types</option>
-          {% assign pt_list = "" %}
-          {% for project in site.projects %}
-            {% unless pt_list contains project.project_type %}
-              {% assign pt_list = pt_list | append: project.project_type | append: "||" %}
-            {% endunless %}
-          {% endfor %}
-          {% assign pt_arr = pt_list | split: "||" | sort %}
-          {% for t in pt_arr %}{% if t != "" %}<option value="{{ t | downcase | replace: ' ', '-' }}">{{ t }}</option>{% endif %}{% endfor %}
-        </select>
-      </div>
-
-      <div class="vjs-filter-group">
-        <span class="vjs-filter-drop-label">Tech</span>
-        <select class="vjs-filter-select" id="proj-tech-select" onchange="applyProjFilters()">
-          <option value="all">All Technologies</option>
-          {% assign tech_list = "" %}
-          {% for project in site.projects %}
-            {% for t in project.technologies %}
-              {% unless tech_list contains t %}
-                {% assign tech_list = tech_list | append: t | append: "||" %}
-              {% endunless %}
-            {% endfor %}
-          {% endfor %}
-          {% assign tech_arr = tech_list | split: "||" | sort %}
-          {% for t in tech_arr %}{% if t != "" %}<option value="{{ t | downcase }}">{{ t }}</option>{% endif %}{% endfor %}
-        </select>
-      </div>
-
-      <div class="vjs-filter-group">
-        <span class="vjs-filter-drop-label">Location</span>
-        <select class="vjs-filter-select" id="proj-loc-select" onchange="applyProjFilters()">
-          <option value="all">All Locations</option>
-          {% assign loc_list = "" %}
-          {% for project in site.projects %}
-            {% assign loc = project.location | default: "" %}
-            {% unless loc_list contains loc %}
-              {% assign loc_list = loc_list | append: loc | append: "||" %}
-            {% endunless %}
-          {% endfor %}
-          {% assign loc_arr = loc_list | split: "||" | sort %}
-          {% for l in loc_arr %}{% if l != "" %}<option value="{{ l | downcase }}">{{ l }}</option>{% endif %}{% endfor %}
-        </select>
-      </div>
-
-      <div class="vjs-filter-right">
-        <span class="vjs-filter-drop-label">Sort</span>
-        <button class="vjs-filter-btn active" data-sort="latest">Latest</button>
-        <button class="vjs-filter-btn" data-sort="oldest">Oldest</button>
-        <div class="vjs-layout-btn-group">
-          <button class="vjs-layout-btn active" id="btn-grid-p" onclick="setProjLayout('grid')" title="Grid">
-            <svg width="13" height="13" viewBox="0 0 14 14" fill="currentColor"><rect x="0" y="0" width="6" height="6"/><rect x="8" y="0" width="6" height="6"/><rect x="0" y="8" width="6" height="6"/><rect x="8" y="8" width="6" height="6"/></svg> Grid
-          </button>
-          <button class="vjs-layout-btn" id="btn-list-p" onclick="setProjLayout('list')" title="List">
-            <svg width="13" height="13" viewBox="0 0 14 14" fill="currentColor"><rect x="0" y="0" width="4" height="4"/><rect x="6" y="1" width="8" height="2"/><rect x="0" y="5" width="4" height="4"/><rect x="6" y="6" width="8" height="2"/><rect x="0" y="10" width="4" height="4"/><rect x="6" y="11" width="8" height="2"/></svg> List
-          </button>
-        </div>
-      </div>
-
+    <div id="projects-empty" class="dc-empty" hidden>
+      <p>No projects match these filters.</p>
+      <button type="button" class="dc-empty-reset" data-facet-reset="projects">Reset filters</button>
     </div>
-
-    <div class="vjs-filter-count" id="projects-count" style="max-width:1100px; margin-left:auto; margin-right:auto;">
-      <strong>{{ site.projects | size }}</strong> Projects
-    </div>
-
-    <div id="projects-grid" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:2px; background:var(--vjs-border); border:1px solid var(--vjs-border); max-width:1100px; margin:0 auto;">
-      {% assign excluded_projects = "time-tilings-stuk-pablo-valbuena|visions-of-america-ameriques-refik-anadol|rawtekk-heres-to-them-denial-of-service|pii-expansion-arquitectonica-zaragoza" %}
-      {% assign sorted_projects = site.projects | sort: "year" | reverse %}
-      {% for project in sorted_projects %}
-      {% unless excluded_projects contains project.name %}
-      {% assign tech_str = project.technologies | join: "," | downcase %}
-      <div class="vjs-project-item"
-           data-type="{{ project.project_type | downcase | replace: ' ', '-' }}"
-           data-tech="{{ tech_str }}"
-           data-location="{{ project.location | downcase }}"
-           data-year="{{ project.year }}">
-        {% include cards/project-card.html project=project %}
-      </div>
-      {% endunless %}
-      {% endfor %}
-    </div>
-
-    <div id="projects-no-results" style="display:none; text-align:center; padding:4rem; color:var(--vjs-text-muted); font-family:'Barlow Condensed',sans-serif; font-size:1rem; letter-spacing:0.1em;">
-      No projects match this filter. <button type="button" onclick="resetProjFilters();" style="color:var(--vjs-ultraviolet); background:none; border:0; padding:0; font:inherit; cursor:pointer;">Reset</button>
-    </div>
-
   </div>
 </section>
 
 {% include vjstv-footer.html %}
 
-<script>
-function applyProjFilters() {
-  var type = document.getElementById('proj-type-select').value;
-  var tech = document.getElementById('proj-tech-select').value;
-  var loc  = document.getElementById('proj-loc-select').value;
-
-  ['proj-type-select','proj-tech-select','proj-loc-select'].forEach(function(id){
-    var el = document.getElementById(id);
-    if (el) el.classList.toggle('active', el.value !== 'all');
-  });
-
-  var items = document.querySelectorAll('.vjs-project-item');
-  var visible = 0;
-  items.forEach(function(item) {
-    var t  = item.dataset.type     || '';
-    var te = item.dataset.tech     || '';
-    var l  = item.dataset.location || '';
-    var mt = type === 'all' || t  === type;
-    var mte= tech === 'all' || te.indexOf(tech) !== -1;
-    var ml = loc  === 'all' || l  === loc;
-    if (mt && mte && ml) { item.style.display = ''; visible++; }
-    else                 { item.style.display = 'none'; }
-  });
-  var cnt = document.getElementById('projects-count');
-  var nr  = document.getElementById('projects-no-results');
-  if (cnt) cnt.innerHTML = '<strong>' + visible + '</strong> Project' + (visible !== 1 ? 's' : '');
-  if (nr)  nr.style.display = visible === 0 ? 'block' : 'none';
-}
-
-function resetProjFilters() {
-  document.getElementById('proj-type-select').value = 'all';
-  document.getElementById('proj-tech-select').value = 'all';
-  document.getElementById('proj-loc-select').value  = 'all';
-  ['proj-type-select','proj-tech-select','proj-loc-select'].forEach(function(id){
-    var el = document.getElementById(id);
-    if (el) el.classList.remove('active');
-  });
-  applyProjFilters();
-}
-
-document.querySelectorAll('[data-sort]').forEach(function(btn) {
-  btn.addEventListener('click', function() {
-    document.querySelectorAll('[data-sort]').forEach(function(b){ b.classList.remove('active'); });
-    btn.classList.add('active');
-    var grid  = document.getElementById('projects-grid');
-    var items = Array.from(grid.querySelectorAll('.vjs-project-item'));
-    items.sort(function(a, b) {
-      var ya = parseInt(a.dataset.year || 0), yb = parseInt(b.dataset.year || 0);
-      return btn.dataset.sort === 'latest' ? yb - ya : ya - yb;
-    });
-    items.forEach(function(el){ grid.appendChild(el); });
-  });
-});
-
-function setProjLayout(mode) {
-  var grid = document.getElementById('projects-grid');
-  var bg   = document.getElementById('btn-grid-p');
-  var bl   = document.getElementById('btn-list-p');
-  if (mode === 'list') { grid.classList.add('vjs-layout-list'); bl.classList.add('active'); bg.classList.remove('active'); }
-  else                 { grid.classList.remove('vjs-layout-list'); bg.classList.add('active'); bl.classList.remove('active'); }
-}
-
-// Vimeo thumbnails are loaded globally by the site-wide vjsLoadVimeoThumbs() script.
-</script>
+<script src="/assets/js/vjs-facets.js"></script>
+<script>VJSFacets.directory('projects', ['project', 'projects']);</script>
+<!-- Vimeo thumbnails are loaded by the site-wide vjsLoadVimeoThumbs() script. -->

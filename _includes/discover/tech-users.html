@@ -1,0 +1,76 @@
+{%- comment -%}
+  Technology pages: "Confirmed users" are computed from VJs TV records
+  (artists' technologies, projects' technologies, studios' equipment) that
+  normalise to this tool via _data/facet_aliases.yml (`tools` +
+  `technology_records`). "Typical audience" is the tool profile's generic
+  `used_by` text, shown separately and never linked as if it were a credit.
+{%- endcomment -%}
+{%- assign _ulabels = "||" -%}
+{%- for _pair in site.data.facet_aliases.technology_records -%}
+  {%- if _pair[1] == page.name -%}{%- assign _ulabels = _ulabels | append: _pair[0] | append: "||" -%}{%- endif -%}
+{%- endfor -%}
+{%- assign _ua = "" | split: "" -%}{%- assign _upr = "" | split: "" -%}{%- assign _ust = "" | split: "" -%}
+{%- if _ulabels != "||" -%}
+  {%- for _ur in site.vjs -%}
+    {%- capture _uc -%}{% include discover/canon.html values=_ur.technologies group="tools" %}{%- endcapture -%}
+    {%- assign _ucl = _uc | strip | split: "||" -%}
+    {%- for _ux in _ucl -%}{%- capture _uxk -%}||{{ _ux | downcase }}||{%- endcapture -%}{%- if _ulabels contains _uxk -%}{%- assign _ua = _ua | push: _ur -%}{%- break -%}{%- endif -%}{%- endfor -%}
+  {%- endfor -%}
+  {%- for _ur in site.projects -%}
+    {%- capture _uc -%}{% include discover/canon.html values=_ur.technologies group="tools" %}{%- endcapture -%}
+    {%- assign _ucl = _uc | strip | split: "||" -%}
+    {%- for _ux in _ucl -%}{%- capture _uxk -%}||{{ _ux | downcase }}||{%- endcapture -%}{%- if _ulabels contains _uxk -%}{%- assign _upr = _upr | push: _ur -%}{%- break -%}{%- endif -%}{%- endfor -%}
+  {%- endfor -%}
+  {%- for _ur in site.studios -%}
+    {%- capture _uc -%}{% include discover/canon.html values=_ur.equipment group="tools" %}{%- endcapture -%}
+    {%- assign _ucl = _uc | strip | split: "||" -%}
+    {%- for _ux in _ucl -%}{%- capture _uxk -%}||{{ _ux | downcase }}||{%- endcapture -%}{%- if _ulabels contains _uxk -%}{%- assign _ust = _ust | push: _ur -%}{%- break -%}{%- endif -%}{%- endfor -%}
+  {%- endfor -%}
+{%- endif -%}
+{%- assign _utotal = _ua.size | plus: _upr.size | plus: _ust.size -%}
+<section class="vjs-sidebar-card dc-confirmed" aria-labelledby="dc-confirmed-heading">
+  <h2 class="vjs-sidebar-card-heading" id="dc-confirmed-heading" style="color:var(--vjs-cyan);">Confirmed users</h2>
+  {%- if _utotal == 0 %}
+  <p class="dc-note">No confirmed users on VJs TV yet: no artist, project or studio record on the site lists {{ page.title }}.</p>
+  {%- else %}
+  <p class="dc-note">Artists, projects and studios on VJs TV whose records list {{ page.title }}.</p>
+  {%- if _ua.size > 0 %}
+  <h3 class="dc-sidebar-sub">Artists ({{ _ua.size }})</h3>
+  {%- for a in _ua %}
+  <a href="{{ a.url }}" class="vjs-relation-item dc-credit-row">
+    <div class="vjs-relation-avatar" aria-hidden="true" style="background:linear-gradient(135deg,rgba(0,249,255,0.3),rgba(0,212,255,0.15));">{{ a.title | truncate: 2, '' }}</div>
+    <div><div class="vjs-relation-name">{{ a.title }}</div><div class="vjs-relation-meta">{{ a.location }}</div></div>
+  </a>
+  {%- endfor %}
+  {%- endif %}
+  {%- if _upr.size > 0 %}
+  <h3 class="dc-sidebar-sub">Projects ({{ _upr.size }})</h3>
+  {%- for p in _upr %}
+  <a href="{{ p.url }}" class="vjs-relation-item dc-credit-row">
+    <div class="vjs-relation-avatar" aria-hidden="true" style="background:linear-gradient(135deg,rgba(255,0,170,0.35),rgba(157,0,255,0.2));">{{ p.title | truncate: 2, '' }}</div>
+    <div><div class="vjs-relation-name">{{ p.title }}</div><div class="vjs-relation-meta">{{ p.artist }}{% if p.year %} · {{ p.year }}{% endif %}</div></div>
+  </a>
+  {%- endfor %}
+  {%- endif %}
+  {%- if _ust.size > 0 %}
+  <h3 class="dc-sidebar-sub">Studios ({{ _ust.size }})</h3>
+  {%- for s in _ust %}
+  <a href="{{ s.url }}" class="vjs-relation-item dc-credit-row">
+    <div class="vjs-relation-avatar" aria-hidden="true">{{ s.title | truncate: 2, '' }}</div>
+    <div><div class="vjs-relation-name">{{ s.title }}</div><div class="vjs-relation-meta">{{ s.location }}</div></div>
+  </a>
+  {%- endfor %}
+  {%- endif %}
+  {%- endif %}
+</section>
+{%- if page.used_by and page.used_by.size > 0 %}
+<section class="vjs-sidebar-card dc-audience" aria-labelledby="dc-audience-heading">
+  <h2 class="vjs-sidebar-card-heading" id="dc-audience-heading">Typical audience</h2>
+  <ul class="dc-plain-list">
+    {%- for name in page.used_by %}
+    <li>{{ name }}</li>
+    {%- endfor %}
+  </ul>
+  <p class="dc-note">From the tool profile. A general description of who uses it, not verified VJs TV credits.</p>
+</section>
+{%- endif %}

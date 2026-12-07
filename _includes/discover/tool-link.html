@@ -1,0 +1,19 @@
+{%- comment -%}
+  A tool / technology credit, linked to its VJs TV technology record when the
+  raw value normalises (facet_aliases.yml `tools`) to a label listed in
+  `technology_records`; plain text otherwise. The raw wording is kept.
+  Params: raw, class (extra classes for the link/span)
+{%- endcomment -%}
+{%- assign _tr = include.raw | strip -%}
+{%- capture _tc -%}{% include discover/canon.html values=_tr sep="||" group="tools" %}{%- endcapture -%}
+{%- assign _tcl = _tc | strip | split: "||" -%}
+{%- assign _turl = "" -%}
+{%- for _t in _tcl -%}
+  {%- assign _tk = _t | downcase -%}
+  {%- assign _trec = site.data.facet_aliases.technology_records[_tk] -%}
+  {%- if _trec -%}
+    {%- assign _tdoc = site.technology | where: "name", _trec | first -%}
+    {%- if _tdoc -%}{%- assign _turl = _tdoc.url -%}{%- break -%}{%- endif -%}
+  {%- endif -%}
+{%- endfor -%}
+{%- if _turl != "" and _turl != page.url -%}<a class="dc-credit {{ include.class }}" href="{{ _turl }}">{{ _tr }}</a>{%- else -%}<span class="dc-credit-plain {{ include.class }}">{{ _tr }}</span>{%- endif -%}
