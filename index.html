@@ -37,6 +37,20 @@ meta_description: "VJs TV is a directory and video channel for VJ culture. Watch
 .vjs-schedule-panel:not(.open) { visibility: hidden; transition: transform 0.25s, visibility 0s 0.25s; }
 .vjs-schedule-panel.open { visibility: visible; }
 .vw-sched-panel .vjs-schedule-panel-close { min-width: 44px; min-height: 44px; font-size: 1.4rem; color: #c9c9e6; }
+/* 44px strip so every strip control (schedule button, links, stats) is a 44x44 target */
+.vjs-live-strip.vw-strip { height: 44px !important; }
+.vw-strip .vjs-strip-stat { line-height: 44px; min-height: 44px; }
+.vw-strip .vjs-live-strip-right { padding: 0 6px 0 0; gap: 2px; }
+.vw-strip button.vw-sched-btn {
+  width: 44px !important; height: 44px !important; min-width: 44px; padding: 0 !important;
+  color: #c9c9e6; flex-shrink: 0;
+}
+.vw-strip button.vw-sched-btn svg { width: 18px !important; height: 18px !important; color: #c9c9e6; }
+.vw-strip button.vw-sched-btn:hover svg, .vw-strip button.vw-sched-btn.active svg { color: #00f9ff; }
+@media (max-width: 768px) {
+  .vw-strip .vjs-live-strip-label { font-size: 0.62rem !important; }
+  .vw-strip .vw-strip-link { font-size: 0.66rem; padding: 0 8px; }
+}
 .vw-sched-group {
   font-family: 'Barlow Condensed', sans-serif; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.14em;
   text-transform: uppercase; color: #c9c9e6; padding: 12px 18px 6px; margin: 0;
@@ -188,7 +202,18 @@ meta_description: "VJs TV is a directory and video channel for VJ culture. Watch
   var panel = document.getElementById('vjs-schedule-panel');
   var btn = document.getElementById('vjs-schedule-btn');
   var closeBtn = document.getElementById('vw-sched-close');
+  var strip = document.getElementById('vw-strip');
+  function place() {
+    /* sit directly under the strip (44px now) or under the fixed nav once scrolled */
+    var top = strip.getBoundingClientRect().bottom;
+    var nav = document.querySelector('.navbar');
+    if (nav && /fixed|sticky/.test(getComputedStyle(nav).position)) top = Math.max(top, nav.getBoundingClientRect().bottom);
+    top = Math.max(0, Math.round(top));
+    panel.style.top = top + 'px';
+    panel.style.maxHeight = 'calc(100vh - ' + top + 'px)';
+  }
   function setOpen(open, restoreFocus) {
+    if (open) place();
     panel.classList.toggle('open', open);
     btn.classList.toggle('active', open);
     btn.setAttribute('aria-expanded', open ? 'true' : 'false');

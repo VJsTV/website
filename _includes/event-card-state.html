@@ -1,11 +1,29 @@
 {%- comment -%}
-  Event card for /events. Dates render at build time; the status chip is
-  filled on load from assets/js/vjs-event-state.js (event timezone aware).
+  Event card for /events and the programmatic event lists. Dates and a
+  build-date status render at build time (JS-off fallback); on load the
+  status is recomputed by assets/js/vjs-event-state.js in the event's
+  timezone. The Liquid below mirrors classify(): running / scheduled / ended.
   include.event  the event
 {%- endcomment -%}
 {%- assign _ev = include.event -%}
 {%- assign _loc_parts = _ev.location | split: ", " -%}
 {%- assign _end = _ev.end_date | default: _ev.date -%}
+{%- assign _today_n = site.time | date: "%Y%m%d" | plus: 0 -%}
+{%- assign _start_n = _ev.date | date: "%Y%m%d" | plus: 0 -%}
+{%- assign _end_n = _end | date: "%Y%m%d" | plus: 0 -%}
+{%- if _start_n > _today_n -%}
+  {%- assign _bstate = "scheduled" -%}{%- assign _blabel = "Upcoming" -%}
+{%- elsif _end_n < _today_n -%}
+  {%- assign _bstate = "ended" -%}{%- assign _blabel = "Ended" -%}
+{%- else -%}
+  {%- assign _bstate = "running" -%}
+  {%- assign _d0 = _ev.date | date: "%Y-%m-%d" | date: "%s" | plus: 0 -%}
+  {%- assign _d1 = _end | date: "%Y-%m-%d" | date: "%s" | plus: 0 -%}
+  {%- assign _dt = site.time | date: "%Y-%m-%d" | date: "%s" | plus: 0 -%}
+  {%- assign _dcount = _d1 | minus: _d0 | divided_by: 86400 | plus: 1 -%}
+  {%- assign _didx = _dt | minus: _d0 | divided_by: 86400 | plus: 1 -%}
+  {%- if _dcount > 1 -%}{%- capture _blabel -%}Day {{ _didx }} of {{ _dcount }}{%- endcapture -%}{%- else -%}{%- assign _blabel = "Today" -%}{%- endif -%}
+{%- endif -%}
 <div class="ev-item"
      data-start="{{ _ev.date | date: '%Y-%m-%d' }}"
      data-end="{{ _end | date: '%Y-%m-%d' }}"
@@ -18,11 +36,12 @@
      data-studios="{{ _ev.studios | join: '|' | downcase }}"
      data-title="{{ _ev.title | downcase | escape }}"
      data-stream-status="{{ _ev.stream_status }}"
-     data-replay="{% if _ev.replay_url %}1{% endif %}">
-  <a href="{{ _ev.url }}" class="ev-card">
+     data-replay="{% if _ev.replay_url %}1{% endif %}"
+     data-build-state="{{ _bstate }}">
+  <a href="{{ _ev.url }}" class="ev-card{% if _bstate == 'ended' %} ev-card--ended{% endif %}">
     <div class="ev-card-head">
       <span class="ev-card-date">{% include event-date-range.html event=_ev %}</span>
-      <span class="ev-status" data-ev-status hidden></span>
+      <span class="ev-status ev-status--{{ _bstate }}" data-ev-status>{{ _blabel }}</span>
     </div>
     <div class="ev-card-body">
       <h3 class="ev-card-title">{{ _ev.title }}</h3>

@@ -250,6 +250,29 @@ test("home stats count countries from the structured artist `country` field, not
   assert.doesNotMatch(html, /id="stat-sponsors">0</, "no zero partner stat");
 });
 
+test("programmatic event lists use the shared state card (by-country/by-type were labelled by build date only)", (t) => {
+  const card = read("_includes/cards/event-card.html");
+  assert.match(card, /event-card-state\.html/);
+  assert.match(card, /vjs-event-state\.js/);
+  assert.match(card, /Running now/);
+  assert.doesNotMatch(card, /vjs-event-past-badge|"now" \| date/, "no stale build-date-only Past badge");
+  assert.match(read("_includes/event-card-state.html"), /data-build-state/);
+  const f = siteFile("events/by-type/festival/index.html");
+  if (!fs.existsSync(f)) return t.skip("_site not built");
+  const html = fs.readFileSync(f, "utf8");
+  assert.equal((html.match(/vjs-event-state\.js/g) || []).length, 1, "module loaded once per page");
+  assert.match(html, /data-ev-status>(Upcoming|Ended|Day \d+ of \d+|Today)</, "JS-off fallback status rendered");
+  const states = [...html.matchAll(/data-build-state="(\w+)"/g)].map((m) => m[1]);
+  assert.ok(states.length > 0);
+  assert.ok(states.every((s) => ["running", "scheduled", "ended"].includes(s)));
+});
+
+test("home strip schedule button has a 44x44 target", () => {
+  const src = read("index.html");
+  assert.match(src, /\.vjs-live-strip\.vw-strip \{ height: 44px !important; \}/);
+  assert.match(src, /button\.vw-sched-btn \{[^}]*width: 44px !important; height: 44px !important;/);
+});
+
 test("live page has no LIVE BROADCAST badge or pulsing live dot", () => {
   const src = read("live/index.html");
   assert.doesNotMatch(src, /LIVE BROADCAST/);

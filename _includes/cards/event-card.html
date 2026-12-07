@@ -1,29 +1,77 @@
-{% assign today_str = "now" | date: "%Y-%m-%d" %}
-{% assign event_str = include.event.date | date: "%Y-%m-%d" %}
-{% if event_str >= today_str %}
-{% assign is_upcoming = true %}
-{% else %}
-{% assign is_upcoming = false %}
-{% endif %}
-<a href="{{ include.event.url }}" class="text-decoration-none">
-  <div class="vjs-card" style="{% unless is_upcoming %}opacity:0.7;{% endunless %}">
-    <div class="vjs-card-img-placeholder" style="background: linear-gradient(135deg, rgba(0,212,255,0.{% if is_upcoming %}25{% else %}12{% endif %}) 0%, rgba(123,47,255,0.{% if is_upcoming %}2{% else %}1{% endif %}) 100%); height:180px;">
-      <div style="text-align:center;">
-        <div style="font-family:'Orbitron',sans-serif; font-size:2.5rem; font-weight:700; color: var(--vjs-electric-blue); opacity:{% if is_upcoming %}0.8{% else %}0.4{% endif %}; line-height:1;">{{ include.event.date | date: "%d" }}</div>
-        <div style="font-family:'Orbitron',sans-serif; font-size:0.7rem; text-transform:uppercase; letter-spacing:0.2em; color: var(--vjs-text-muted);">{{ include.event.date | date: "%b %Y" }}</div>
-      </div>
-    </div>
-    <div class="vjs-card-body">
-      {% if is_upcoming %}<div class="vjs-event-upcoming-badge">Upcoming</div>{% else %}<div class="vjs-event-past-badge">Past</div>{% endif %}
-      <div style="margin-bottom:0.4rem;"><span class="vjs-tag vjs-tag-blue">{{ include.event.event_type }}</span></div>
-      <h4 class="vjs-card-title">{{ include.event.title }}</h4>
-      <p class="vjs-card-text" style="font-size:0.8rem; margin-bottom:0.25rem;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:0.8em; height:0.8em; display:inline-block; vertical-align:middle; margin-right:4px;"><path d="M12 2c-4 0-7 3-7 8 0 3 2 5 5 7 2 1 3 2 2 4-.5 1-1 1-2 1-4 0-5 2-5 2h12s-1-2-5-2c-1 0-2 0-2-1-1-2 0-3 2-4 3-2 5-4 5-7 0-5-3-8-7-8Z"/></svg> {{ include.event.location }}</p>
-      {% if include.event.time %}<p class="vjs-card-text" style="font-size:0.8rem; color: var(--vjs-electric-blue);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:0.8em; height:0.8em; display:inline-block; vertical-align:middle; margin-right:4px;"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> {{ include.event.time }}</p>{% endif %}
-      {% if include.event.artists %}
-      <div style="margin-top:0.5rem;">
-        {% for name in include.event.artists limit:2 %}<span class="vjs-tag vjs-tag-purple">{{ name }}</span>{% endfor %}
-      </div>
-      {% endif %}
-    </div>
-  </div>
-</a>
+{%- comment -%}
+  Event card used by the programmatic event lists (/events/by-country/,
+  /events/by-type/ via _layouts/programmatic-list.html).
+  Renders the shared state card (_includes/event-card-state.html): dates and
+  a build-date status without JS. Once per page it loads
+  assets/js/vjs-event-state.js, which recomputes each status in the event's
+  timezone and regroups the cards into Running now / Upcoming / Past.
+  include.event  the event
+{%- endcomment -%}
+{%- unless _vjs_event_card_assets -%}
+{%- assign _vjs_event_card_assets = true -%}
+<link rel="stylesheet" href="{{ '/assets/css/events-watch.css' | relative_url }}">
+<script src="{{ '/assets/js/vjs-event-state.js' | relative_url }}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var S = window.VJSEventState;
+  if (!S) return;
+  var now = new Date();
+  var GROUPS = [
+    { key: 'running', title: 'Running now', cls: 'ev-group-title--running' },
+    { key: 'upcoming', title: 'Upcoming', cls: '' },
+    { key: 'past', title: 'Past', cls: '' }
+  ];
+  var MAP = { live: 'running', running: 'running', scheduled: 'upcoming', ended: 'past', unknown: 'upcoming' };
+  var grids = [];
+  Array.prototype.forEach.call(document.querySelectorAll('.ev-item[data-build-state]'), function (item) {
+    var st = S.classify({
+      date: item.dataset.start, end_date: item.dataset.end, timezone: item.dataset.tz,
+      stream_status: item.dataset.streamStatus
+    }, now);
+    item.dataset.state = st.state;
+    item.dataset.group = MAP[st.state] || 'upcoming';
+    var chip = item.querySelector('[data-ev-status]');
+    if (chip) {
+      chip.className = 'ev-status ev-status--' + st.state;
+      chip.textContent = st.state === 'running' ? (st.dayCount > 1 ? 'Day ' + st.dayIndex + ' of ' + st.dayCount : 'Today') : st.short;
+      chip.hidden = false;
+    }
+    var card = item.querySelector('.ev-card');
+    if (card) card.classList.toggle('ev-card--ended', st.state === 'ended');
+    if (grids.indexOf(item.parentNode) === -1) grids.push(item.parentNode);
+  });
+  /* /events has its own grouped layout; only regroup flat lists. */
+  grids.forEach(function (grid) {
+    if (grid.closest('#running-section, #upcoming-section, #past-section')) return;
+    var items = Array.prototype.slice.call(grid.querySelectorAll(':scope > .ev-item'));
+    if (!items.length) return;
+    var frag = document.createDocumentFragment();
+    GROUPS.forEach(function (g) {
+      var list = items.filter(function (i) { return i.dataset.group === g.key; });
+      if (!list.length) return;
+      list.sort(function (a, b) {
+        var c = a.dataset.start < b.dataset.start ? -1 : a.dataset.start > b.dataset.start ? 1 : 0;
+        return g.key === 'past' ? -c : c;
+      });
+      var sec = document.createElement('section');
+      sec.className = 'ev-group';
+      sec.setAttribute('data-ev-group', g.key);
+      var id = 'ev-group-' + g.key + '-' + grids.indexOf(grid);
+      sec.setAttribute('aria-labelledby', id);
+      sec.innerHTML = '<div class="ev-group-head"><h2 class="ev-group-title ' + g.cls + '" id="' + id + '">' + g.title +
+        '</h2><span class="ev-group-line"></span><span class="ev-group-count">' + list.length +
+        (list.length === 1 ? ' event' : ' events') + '</span></div>';
+      var g2 = document.createElement('div');
+      g2.className = 'ev-grid';
+      list.forEach(function (i) { g2.appendChild(i); });
+      sec.appendChild(g2);
+      frag.appendChild(sec);
+    });
+    grid.parentNode.insertBefore(frag, grid);
+    /* keep the emptied grid (it holds this stylesheet/script), just hide it */
+    grid.style.display = 'none';
+  });
+});
+</script>
+{%- endunless -%}
+{% include event-card-state.html event=include.event %}
