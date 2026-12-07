@@ -14,6 +14,19 @@ turnstile_site_key: ""
 # locally as no-ops — conversion data will NOT be recorded.
 # To enable: set plausible_domain to the domain registered in your Plausible account.
 plausible_domain: "vjstv.com"
+# World Map basemap (countries/index.html). Must be keyless: never put an API
+# key or token in this URL, it ships to every browser. Default is the
+# OpenStreetMap standard tile layer (light use, attribution required; see
+# https://operations.osmfoundation.org/policies/tiles/). To switch provider,
+# change url/attribution/subdomains here. The tile host must stay allowed by
+# img-src in _headers and worker/index.js (currently "https:").
+# dark: true darkens the tiles with a CSS filter to match the site palette.
+map_tiles:
+  url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+  subdomains: ""
+  max_zoom: 19
+  dark: true
 permalink: "/:title"
 
 include:
