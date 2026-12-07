@@ -29,7 +29,7 @@ projects:
 
 Their *Momentum* series — kinetic light sculptures that manipulate the perception of time and motion — and *Synchronicity*, an installation exploring the emergent behaviour of synchronised oscillators, demonstrate the range of UVA's practice: from the intimate to the architectural, from gallery to arena.
 
-Their permanent installation *Volume* transforms the V&A's John Madejski Garden into a responsive field of sound and light.
+Their 2006 installation *Volume*, made with one point six, filled the V&A's John Madejski Garden with a responsive field of light and sound before touring internationally.
 
 UVA's live performance portfolio includes visuals and stage design for **Massive Attack**, **Chemical Brothers**, and **U2**. Their technical infrastructure — custom C++ and OpenGL software, bespoke LED systems, spatial audio integration — is entirely in-house, giving them creative control over every aspect of the work.
 
