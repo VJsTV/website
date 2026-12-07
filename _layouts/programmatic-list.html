@@ -70,25 +70,30 @@ layout: default
       </div>
     {% endif %}
 
-    {%- comment -%} Cross-links to related programmatic / canonical pages {%- endcomment -%}
+    {%- comment -%} Cross-links to related programmatic / canonical pages. Sibling hubs
+      are only generated when they have records, so each cross-link is shown only
+      when its target page exists in this build. {%- endcomment -%}
     <div style="margin-top:60px; padding-top:30px; border-top:1px solid rgba(255,255,255,0.08);">
       <div class="vjs-section-label" style="margin-bottom:14px;">Related</div>
       <div style="display:flex; flex-wrap:wrap; gap:10px;">
         {% if page.kind == "artists_by_country" %}
           <a href="/artists/" class="vjs-tag vjs-tag-purple">All Artists</a>
-          <a href="/events/by-country/{{ page.slug }}/" class="vjs-tag vjs-tag-blue">Events in {{ page.value }}</a>
+          {%- capture _xurl -%}/events/by-country/{{ page.slug }}/{%- endcapture -%}{%- assign _xpage = site.pages | where: "url", _xurl | first -%}
+          {% if _xpage %}<a href="/events/by-country/{{ page.slug }}/" class="vjs-tag vjs-tag-blue">Events in {{ page.value }}</a>{% endif %}
           <a href="/countries" class="vjs-tag vjs-tag-cyan">Browse all countries</a>
         {% elsif page.kind == "artists_by_technology" %}
           <a href="/artists/" class="vjs-tag vjs-tag-purple">All Artists</a>
           <a href="/technology/" class="vjs-tag vjs-tag-cyan">All Technology</a>
         {% elsif page.kind == "events_by_country" %}
           <a href="/events/" class="vjs-tag vjs-tag-blue">All Events</a>
-          <a href="/artists/by-country/{{ page.slug }}/" class="vjs-tag vjs-tag-purple">Artists in {{ page.value }}</a>
+          {%- capture _xurl -%}/artists/by-country/{{ page.slug }}/{%- endcapture -%}{%- assign _xpage = site.pages | where: "url", _xurl | first -%}
+          {% if _xpage %}<a href="/artists/by-country/{{ page.slug }}/" class="vjs-tag vjs-tag-purple">Artists in {{ page.value }}</a>{% endif %}
         {% elsif page.kind == "events_by_type" %}
           <a href="/events/" class="vjs-tag vjs-tag-blue">All Events</a>
         {% elsif page.kind == "tech_projects" %}
           <a href="{{ page.tech_url }}" class="vjs-tag vjs-tag-cyan">{{ page.value }} overview</a>
-          <a href="/artists/by-technology/{{ page.slug }}/" class="vjs-tag vjs-tag-purple">Artists using {{ page.value }}</a>
+          {%- capture _xurl -%}/artists/by-technology/{{ page.slug }}/{%- endcapture -%}{%- assign _xpage = site.pages | where: "url", _xurl | first -%}
+          {% if _xpage %}<a href="/artists/by-technology/{{ page.slug }}/" class="vjs-tag vjs-tag-purple">Artists using {{ page.value }}</a>{% endif %}
           <a href="/technology/" class="vjs-tag vjs-tag-cyan">All Technology</a>
         {% endif %}
       </div>
