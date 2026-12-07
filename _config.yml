@@ -88,3 +88,10 @@ exclude:
   - wrangler.jsonc
   - wrangler.json
   - .gitignore
+  # repo tooling, not site content (was published under /tests, /scripts, /docs, /worker)
+  - tests
+  - scripts
+  - docs
+  - worker
+  - package.json
+  - package-lock.json
