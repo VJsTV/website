@@ -305,7 +305,12 @@ layout: default
         {%- if page.collection == "events" and page.country_slug -%}{%- assign _has_browse = true -%}{%- endif -%}
         {%- if page.collection == "events" and page.event_type_slug -%}{%- assign _has_browse = true -%}{%- endif -%}
         {%- if page.collection == "projects" and page.matched_tech_slugs.size > 0 -%}{%- assign _has_browse = true -%}{%- endif -%}
-        {%- if page.collection == "technology" and page.title_slug -%}{%- assign _has_browse = true -%}{%- endif -%}
+        {%- if page.collection == "technology" and page.title_slug -%}
+          {%- assign _tech_hubs = site.pages | where: "slug", page.title_slug -%}
+          {%- assign _artist_hub = _tech_hubs | where: "kind", "artists_by_technology" | first -%}
+          {%- assign _project_hub = _tech_hubs | where: "kind", "tech_projects" | first -%}
+          {%- if _artist_hub or _project_hub -%}{%- assign _has_browse = true -%}{%- endif -%}
+        {%- endif -%}
         {% if _has_browse %}
         <div class="vjs-sidebar-card">
           <h2 class="vjs-sidebar-card-heading" style="color:var(--vjs-electric-blue);">Browse</h2>
@@ -333,8 +338,8 @@ layout: default
                 {% if _t %}<a href="/technology/{{ tslug }}/projects/" class="vjs-tag vjs-tag-cyan">{{ _t.title }} projects</a>{% endif %}
               {% endfor %}
             {% elsif page.collection == "technology" %}
-              <a href="/technology/{{ page.title_slug }}/projects/" class="vjs-tag vjs-tag-cyan">Projects with {{ page.title }}</a>
-              <a href="/artists/by-technology/{{ page.title_slug }}/" class="vjs-tag vjs-tag-purple">Artists using {{ page.title }}</a>
+              {% if _project_hub %}<a href="{{ _project_hub.url | relative_url }}" class="vjs-tag vjs-tag-cyan">Projects with {{ page.title }}</a>{% endif %}
+              {% if _artist_hub %}<a href="{{ _artist_hub.url | relative_url }}" class="vjs-tag vjs-tag-purple">Artists using {{ page.title }}</a>{% endif %}
             {% endif %}
           </div>
         </div>
