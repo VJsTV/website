@@ -177,6 +177,9 @@ export async function handle(request, env) {
         success: true,
         issue_number: issue.data.number,
         issue_url: issue.data.html_url,
+        // false: the inbox email failed, so the team has no way to reply.
+        // The client must ask the submitter to email us quoting the ref.
+        contact_saved: contact.sent,
       }, 201, request, env);
     }
     return json({ success: false, error: "Failed to create submission. Please try again." }, 502, request, env);
@@ -306,6 +309,9 @@ async function handlePack(request, env, data) {
         submission_type: "pack",
         issue_number: issue.data.number,
         issue_url: issue.data.html_url,
+        // false: the inbox email failed, so the team has no way to reply.
+        // The client must ask the submitter to email us quoting the ref.
+        contact_saved: contact.sent,
       }, 201, request, env);
     }
     return json({ success: false, error: "Failed to create submission. Please try again." }, 502, request, env);

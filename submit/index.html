@@ -68,7 +68,7 @@ meta_description: "Submit your visual performance projects or VJ loop packs to V
             <div class="vjs-sf-field">
               <label class="vjs-sf-label" for="f-artist">Artist / Collective Name <span class="vjs-sf-req">(required)</span></label>
               <p class="vjs-sf-error" id="f-artist-error" hidden></p>
-              <input type="text" class="vjs-sf-input" id="f-artist" name="artist" autocomplete="name" placeholder="VJ Kai / Flux Collective" required data-msg="Enter your artist or collective name">
+              <input type="text" class="vjs-sf-input" id="f-artist" name="artist" autocomplete="off" placeholder="VJ Kai / Flux Collective" required data-msg="Enter your artist or collective name">
             </div>
             <div class="vjs-sf-field">
               <label class="vjs-sf-label" for="f-project-title">Project Title <span class="vjs-sf-req">(required)</span></label>
@@ -163,7 +163,7 @@ meta_description: "Submit your visual performance projects or VJ loop packs to V
         </form>
         <div id="project-success" class="vjs-sf-success" tabindex="-1" aria-labelledby="project-success-title" hidden>
           <h3 id="project-success-title">Project received</h3>
-          <p>Thank you. We review every submission within 5–10 business days and will reply by email.<span data-ref></span></p>
+          <p data-reply-copy>Thank you. We review every submission within 5–10 business days and will reply by email.<span data-ref></span></p>
           <p><a href="/submit/">Make another submission</a></p>
         </div>
         </section>
@@ -196,7 +196,7 @@ meta_description: "Submit your visual performance projects or VJ loop packs to V
             <div class="vjs-sf-field">
               <label class="vjs-sf-label" for="p-artist">Artist / Collective <span class="vjs-sf-req">(required)</span></label>
               <p class="vjs-sf-error" id="p-artist-error" hidden></p>
-              <input type="text" class="vjs-sf-input" id="p-artist" name="artist" autocomplete="name" required data-msg="Enter your artist or collective name">
+              <input type="text" class="vjs-sf-input" id="p-artist" name="artist" autocomplete="off" required data-msg="Enter your artist or collective name">
             </div>
           </div>
 
@@ -299,7 +299,7 @@ meta_description: "Submit your visual performance projects or VJ loop packs to V
         </form>
         <div id="pack-success" class="vjs-sf-success" tabindex="-1" aria-labelledby="pack-success-title" hidden>
           <h3 id="pack-success-title">Loop pack received</h3>
-          <p>Thank you. We will watch your preview reel and reply by email within 5–10 business days. Please don't send the pack files until we ask: if we'd like to list it, we'll arrange delivery and confirm the specs with you first.<span data-ref></span></p>
+          <p data-reply-copy>Thank you. We will watch your preview reel and reply by email within 5–10 business days. Please don't send the pack files until we ask: if we'd like to list it, we'll arrange delivery and confirm the specs with you first.<span data-ref></span></p>
           <p><a href="/submit/">Make another submission</a></p>
         </div>
         </section>
@@ -468,6 +468,17 @@ meta_description: "Submit your visual performance projects or VJ loop packs to V
       statusEl.textContent = '';
       var ref = success.querySelector('[data-ref]');
       if (ref && result.issue_number) ref.textContent = ' Reference: #' + result.issue_number + '.';
+      if (result.contact_saved === false) {
+        var msg = success.querySelector('[data-reply-copy]');
+        var n = result.issue_number ? '#' + result.issue_number : 'your submission';
+        msg.textContent = '';
+        msg.appendChild(document.createTextNode('We received your submission' + (result.issue_number ? ' (' + n + ')' : '') + ' but couldn\u2019t store your contact address. Please email '));
+        var a = document.createElement('a');
+        a.href = 'mailto:submit@vjstv.com?subject=' + encodeURIComponent('Contact for ' + n);
+        a.textContent = 'submit@vjstv.com';
+        msg.appendChild(a);
+        msg.appendChild(document.createTextNode(' and quote ' + n + ' so we can reply.'));
+      }
       form.hidden = true;
       summary.hidden = true;
       success.hidden = false;
@@ -515,6 +526,9 @@ meta_description: "Submit your visual performance projects or VJ loop packs to V
           var qs = [];
           if (t === 'pack') qs.push('type=pack');
           if (result.issue_number) qs.push('ref=' + encodeURIComponent(result.issue_number));
+          // The inbox email failed: the team has no way to reply, so the
+          // confirmation page must ask the submitter to email us instead.
+          if (result.contact_saved === false) qs.push('contact=0');
           var next = '/thank-you/submit/' + (qs.length ? '?' + qs.join('&') : '');
           statusEl.textContent = 'Submission received. Loading confirmation…';
           try {

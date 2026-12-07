@@ -33,7 +33,11 @@ export function maskName(name) {
 //   name - the contact person's full name; it goes only into the private
 //          inbox email, next to the full address.
 // Returns { sent, label, line }:
-//   sent  - true when the inbox email was handed to SEB (or no address given)
+//   sent  - true when the inbox email was handed to SEB (or no address given).
+//           Handlers return it to the client as `contact_saved`; when false
+//           the issue is still filed (masked, needs-contact) and the client
+//           must ask the submitter to email the inbox quoting the reference,
+//           because the full address was not stored anywhere.
 //   label - "needs-contact" when the send failed, otherwise null
 //   line  - the "**Email:** ..." markdown line for the public issue
 export async function sendFullContact(env, email, opts) {

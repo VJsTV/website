@@ -34,18 +34,19 @@ meta_description: "Buy and download professional VJ loop packs. Thousands of sea
 
   <!-- FILTER BAR -->
   <div class="vjs-mp-filter-bar">
-    <div class="vjs-mp-filter-inner">
-      <button class="vjs-mp-filter-btn active" data-filter="all">ALL</button>
-      <button class="vjs-mp-filter-btn" data-filter="free">FREE</button>
-      <button class="vjs-mp-filter-btn" data-filter="paid">PAID</button>
-      <button class="vjs-mp-filter-btn" data-filter="Glitch">GLITCH</button>
-      <button class="vjs-mp-filter-btn" data-filter="Abstract">ABSTRACT</button>
-      <button class="vjs-mp-filter-btn" data-filter="Ambient">AMBIENT</button>
-      <button class="vjs-mp-filter-btn" data-filter="Club">CLUB</button>
-      <button class="vjs-mp-filter-btn" data-filter="Urban">URBAN</button>
-      <button class="vjs-mp-filter-btn" data-filter="Dome">DOME</button>
+    <div class="vjs-mp-filter-inner" role="group" aria-label="Filter packs">
+      <button type="button" class="vjs-mp-filter-btn active" data-filter="all" aria-pressed="true">ALL</button>
+      <button type="button" class="vjs-mp-filter-btn" data-filter="free" aria-pressed="false">FREE</button>
+      <button type="button" class="vjs-mp-filter-btn" data-filter="paid" aria-pressed="false">PAID</button>
+      <button type="button" class="vjs-mp-filter-btn" data-filter="Glitch" aria-pressed="false">GLITCH</button>
+      <button type="button" class="vjs-mp-filter-btn" data-filter="Abstract" aria-pressed="false">ABSTRACT</button>
+      <button type="button" class="vjs-mp-filter-btn" data-filter="Ambient" aria-pressed="false">AMBIENT</button>
+      <button type="button" class="vjs-mp-filter-btn" data-filter="Club" aria-pressed="false">CLUB</button>
+      <button type="button" class="vjs-mp-filter-btn" data-filter="Urban" aria-pressed="false">URBAN</button>
+      <button type="button" class="vjs-mp-filter-btn" data-filter="Dome" aria-pressed="false">DOME</button>
     </div>
     <div class="vjs-mp-pack-count-label"><span id="mpVisibleCount">{{ site.loop_packs | size }}</span> packs</div>
+    <p id="mpFilterStatus" class="vjs-visually-hidden" role="status" aria-live="polite" aria-atomic="true"></p>
   </div>
 
   <!-- PACKS GRID -->
@@ -103,7 +104,7 @@ meta_description: "Buy and download professional VJ loop packs. Thousands of sea
   <!-- EMPTY STATE -->
   <div class="vjs-mp-empty" id="mpEmpty" style="display:none;">
     <div>No packs match this filter.</div>
-    <button class="vjs-mp-filter-btn" onclick="mpSetFilter('all')">SHOW ALL</button>
+    <button type="button" class="vjs-mp-filter-btn" id="mpShowAll">SHOW ALL</button>
   </div>
 
   <!-- SUBMIT CTA -->
@@ -126,10 +127,16 @@ meta_description: "Buy and download professional VJ loop packs. Thousands of sea
   var countLabel = document.getElementById('mpVisibleCount');
   var emptyState = document.getElementById('mpEmpty');
 
-  function mpSetFilter(f) {
+  var filterBtns = document.querySelectorAll('.vjs-mp-filter-inner .vjs-mp-filter-btn');
+  var statusEl = document.getElementById('mpFilterStatus');
+  var showAll = document.getElementById('mpShowAll');
+
+  function mpSetFilter(f, announce) {
     activeFilter = f;
-    document.querySelectorAll('.vjs-mp-filter-btn').forEach(function(b) {
-      b.classList.toggle('active', b.dataset.filter === f);
+    filterBtns.forEach(function(b) {
+      var on = b.dataset.filter === f;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
     var visible = 0;
     cards.forEach(function(card) {
@@ -142,14 +149,29 @@ meta_description: "Buy and download professional VJ loop packs. Thousands of sea
     });
     if (countLabel) countLabel.textContent = visible;
     if (emptyState) emptyState.style.display = visible === 0 ? 'block' : 'none';
+    if (statusEl && announce !== false) {
+      statusEl.textContent = visible === 0
+        ? 'No packs match this filter. Use the Show All button below the grid to see every pack.'
+        : 'Showing ' + visible + (visible === 1 ? ' pack.' : ' packs.');
+    }
   }
 
   window.mpSetFilter = mpSetFilter;
 
-  document.querySelectorAll('.vjs-mp-filter-btn').forEach(function(btn) {
+  filterBtns.forEach(function(btn) {
     btn.addEventListener('click', function() {
       mpSetFilter(this.dataset.filter || 'all');
     });
   });
+
+  // Empty-state recovery: show everything and return focus to the ALL
+  // filter (the empty state, which held focus, is now hidden).
+  if (showAll) {
+    showAll.addEventListener('click', function() {
+      mpSetFilter('all');
+      var allBtn = document.querySelector('.vjs-mp-filter-inner [data-filter="all"]');
+      if (allBtn) allBtn.focus();
+    });
+  }
 })();
 </script>

@@ -166,6 +166,7 @@ describe("/api/submit — project (unchanged behaviour)", function () {
     assert.equal(seb.sent.length, 1, "one inbox email");
     assert.equal(seb.sent[0].to, "submit@vjstv.com");
     assert.equal(seb.sent[0].from, "noreply@vjstv.com");
+    assert.equal((await res.json()).contact_saved, true);
     assert.match(mimeHtml(seb.sent[0].raw), /Contact email: flux@example\.com/);
     assert.match(mimeHtml(seb.sent[0].raw), /Project: Neural Rave/);
   });
@@ -184,11 +185,16 @@ describe("/api/submit — project (unchanged behaviour)", function () {
     assert.equal(issue.body.indexOf("flux@example.com"), -1);
     assert.match(issue.body, /f\*\*\*@e\*\*\*\.com \(full address NOT delivered/);
     assert.deepEqual(issue.labels, ["submission", "live-visuals", "needs-contact"]);
+    // R19: the client must be told the address was not stored.
+    const body = await res.json();
+    assert.equal(body.success, true);
+    assert.equal(body.contact_saved, false);
   });
 
-  test("project email: missing SEB binding -> needs-contact, address still masked", async function () {
+  test("project email: missing SEB binding -> needs-contact, address still masked, contact_saved:false", async function () {
     const res = await handle(post(VALID_PROJECT), baseEnv());
     assert.equal(res.status, 201);
+    assert.equal((await res.json()).contact_saved, false);
     const issue = issuePayload();
     assert.equal(issue.body.indexOf("flux@example.com"), -1);
     assert.ok(issue.labels.indexOf("needs-contact") !== -1);
@@ -268,8 +274,9 @@ describe("/api/submit — loop pack", function () {
     assert.equal(issue.title, "[Loop Pack] Neon Geometry Vol. 1 – Flux Collective");
     assert.ok(issue.labels.indexOf("submission") !== -1);
     assert.ok(issue.labels.indexOf("loop-pack") !== -1);
-    // No email binding in tests: flagged so a maintainer follows up.
+    // No email binding here: flagged, and the client is told (R19).
     assert.ok(issue.labels.indexOf("needs-contact") !== -1);
+    assert.equal(body.contact_saved, false);
     assert.match(issue.body, /## Loop Pack Submission/);
     assert.match(issue.body, /\*\*Clip Count:\*\* 24/);
     assert.match(issue.body, /\*\*Frame Rate:\*\* 30/);
@@ -290,6 +297,7 @@ describe("/api/submit — loop pack", function () {
     assert.equal(res.status, 201);
     const issue = issuePayload();
     assert.deepEqual(issue.labels, ["submission", "loop-pack"]);
+    assert.equal((await res.json()).contact_saved, true);
     assert.equal(issue.body.indexOf("jane.doe@example.com"), -1);
     assert.equal(seb.sent.length, 1);
     assert.equal(seb.sent[0].to, "submit@vjstv.com");
@@ -452,6 +460,15 @@ describe("/submit page", function () {
     assert.match(packForm, /<legend class="vjs-sf-legend">Pricing Intent <span class="vjs-sf-req">\(required\)<\/span><\/legend>/);
   });
 
+  test("R20: artist/collective fields do not autofill the personal name", function () {
+    ["f-artist", "p-artist"].forEach(function (id) {
+      const m = html.match(new RegExp('<input[^>]*id="' + id + '"[^>]*>'));
+      assert.ok(m, id);
+      assert.equal(attrs(m[0]).autocomplete, "off", id);
+    });
+    assert.doesNotMatch(html, /name="artist"[^>]*autocomplete="name"/);
+  });
+
   test("pack form posts every server-required pack field", function () {
     PACK_REQUIRED.forEach(function (name) {
       assert.ok(packForm.indexOf('name="' + name + '"') !== -1, "pack field " + name);
@@ -490,7 +507,20 @@ describe("/thank-you/submit", function () {
     assert.match(ty, /id="ty-title">Your project is in the queue\.<\/h1>/);
     assert.match(ty, /get\('type'\) === 'pack'/);
     assert.match(ty, /'Your loop pack is in the queue\.'/);
-    assert.match(ty, /window\.vjsTrack\('submit_complete', \{ source: 'submit-page' \}\);/);
+  });
+
+  test("R22: submit_complete carries the form type from ?type", function () {
+    assert.match(ty, /window\.vjsTrack\('submit_complete', \{\s*source: 'submit-page',\s*type: new URLSearchParams\(location\.search\)\.get\('type'\) === 'pack' \? 'pack' : 'project'\s*\}\);/);
+  });
+
+  test("R19: contact=0 replaces 'we'll reply by email' with an honest instruction", function () {
+    assert.match(ty, /params\.get\('contact'\) !== '0'/);
+    assert.match(ty, /but couldn\\u2019t store your contact address\. Please email /);
+    assert.match(ty, /a\.textContent = 'submit@vjstv\.com';/);
+    assert.match(ty, /' and quote ' \+ n \+ ' so we can reply\.'/);
+    const submit = read("submit/index.html");
+    assert.match(submit, /if \(result\.contact_saved === false\) qs\.push\('contact=0'\);/);
+    assert.match(submit, /if \(result\.contact_saved === false\) \{[\s\S]*?couldn\\u2019t store your contact address[\s\S]*?submit@vjstv\.com/);
   });
 });
 
@@ -504,8 +534,21 @@ describe("marketplace", function () {
   });
   test("filter recovery (Paid -> zero -> Show All) is intact", function () {
     assert.match(html, /data-filter="paid"/);
-    assert.match(html, /onclick="mpSetFilter\('all'\)">SHOW ALL<\/button>/);
+    assert.match(html, /<button type="button" class="vjs-mp-filter-btn" id="mpShowAll">SHOW ALL<\/button>/);
     assert.match(html, /emptyState\.style\.display = visible === 0 \? 'block' : 'none'/);
+    assert.match(html, /showAll\.addEventListener\('click', function\(\) \{\s*mpSetFilter\('all'\);[\s\S]*?allBtn\.focus\(\)/);
+  });
+  test("M1: filter buttons expose state with aria-pressed in a labelled group", function () {
+    assert.match(html, /<div class="vjs-mp-filter-inner" role="group" aria-label="Filter packs">/);
+    const btns = html.match(/<button type="button" class="vjs-mp-filter-btn[^"]*" data-filter="[^"]+" aria-pressed="(true|false)">/g) || [];
+    assert.equal(btns.length, 9);
+    assert.equal(btns.filter(function (b) { return /aria-pressed="true"/.test(b); }).length, 1);
+    assert.match(html, /b\.setAttribute\('aria-pressed', on \? 'true' : 'false'\);/);
+  });
+  test("M2: result count and empty state are announced politely", function () {
+    assert.match(html, /<p id="mpFilterStatus" class="vjs-visually-hidden" role="status" aria-live="polite" aria-atomic="true"><\/p>/);
+    assert.match(html, /'No packs match this filter\. Use the Show All button below the grid to see every pack\.'/);
+    assert.match(read("marketplace/index.html"), /<link rel="stylesheet" href="\/assets\/css\/forms\.css">/, "visually-hidden class available");
   });
 });
 
@@ -569,7 +612,15 @@ describe("pack page previews and reel", function () {
   test("no '+N more' button and no scroll to unrelated content", function () {
     assert.doesNotMatch(src, /\| minus: 4 \}\} more/);
     assert.doesNotMatch(src, /scrollIntoView/);
-    assert.match(src, /\{\{ preview_count \}\} of \{\{ page\.clip_count \}\} clips have still previews; \{% if page\.preview_video_url %\}the rest are in the preview reel\./);
+    // R23: describe only what is verifiable about the reel.
+    assert.match(src, /\{\{ preview_count \}\} of \{\{ page\.clip_count \}\} clips have still previews\.\{% if page\.preview_video_url %\} The preview reel shows a montage from the pack\.\{% endif %\}/);
+    assert.doesNotMatch(src, /the rest are in the preview reel/);
+  });
+  test("R21: free packs do not promise an instant download (double opt-in)", function () {
+    assert.match(src, /\{% if page\.price == 0 %\}Download link emailed after you confirm your address\{% else %\}Instant download\{% endif %\} · Commercial use · No DRM/);
+    const md = read("_loop_packs/vjstv-loops-01.md");
+    assert.doesNotMatch(md, /Instant download/);
+    assert.match(md, /"Download link emailed after you confirm your address"/);
   });
   test("still previews are buttons with aria-pressed that swap the main preview", function () {
     assert.match(src, /<button type="button" class="vjs-pk-preview-btn" aria-pressed="false"/);

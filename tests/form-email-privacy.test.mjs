@@ -153,6 +153,7 @@ describe("/api/booking", function () {
     const seb = fakeSEB();
     const res = await handleBooking(post("/api/booking", BOOKING), env({ SEB: seb }));
     assert.equal(res.status, 201);
+    assert.equal((await res.clone().json()).contact_saved, true, "contact_saved");
     const iss = issue();
     assertNoFullEmail(iss, "sam.booker@example.com");
     assert.equal(iss.title, "[BOOKING REQUEST] VJ Kai – Sam O.");
@@ -175,6 +176,7 @@ describe("/api/booking", function () {
   test("studio profile keeps its label; failed send adds needs-contact", async function () {
     const res = await handleBooking(post("/api/booking", Object.assign({}, BOOKING, { profile_type: "studio" })), env({ SEB: fakeSEB(true) }));
     assert.equal(res.status, 201);
+    assert.equal((await res.clone().json()).contact_saved, false, "contact_saved");
     const iss = issue();
     assertNoFullEmail(iss, "sam.booker@example.com");
     assert.equal(iss.title, "[STUDIO ENQUIRY] VJ Kai – Sam O.");
@@ -185,6 +187,7 @@ describe("/api/booking", function () {
   test("missing SEB binding -> needs-contact, still masked", async function () {
     const res = await handleBooking(post("/api/booking", BOOKING), env());
     assert.equal(res.status, 201);
+    assert.equal((await res.clone().json()).contact_saved, false, "contact_saved");
     const iss = issue();
     assertNoFullEmail(iss, "sam.booker@example.com");
     assert.ok(iss.labels.indexOf("needs-contact") !== -1);
@@ -206,6 +209,7 @@ describe("/api/partner", function () {
     const seb = fakeSEB();
     const res = await handlePartner(post("/api/partner", PARTNER), env({ SEB: seb }));
     assert.equal(res.status, 201);
+    assert.equal((await res.clone().json()).contact_saved, true, "contact_saved");
     const iss = issue();
     assertNoFullEmail(iss, "pat@acme.example");
     assert.equal(iss.title, "SPONSORS & PARTNERS – Acme Visuals");
@@ -237,6 +241,7 @@ describe("/api/partner", function () {
     calls = [];
     const res = await handlePartner(post("/api/partner", PARTNER), env({ SEB: fakeSEB(true) }));
     assert.equal(res.status, 201);
+    assert.equal((await res.clone().json()).contact_saved, false, "contact_saved");
     assert.deepEqual(issue().labels, ["partnership", "needs-contact"]);
   });
 
@@ -257,6 +262,7 @@ describe("/api/report", function () {
     const seb = fakeSEB();
     const res = await handleReport(post("/api/report", REPORT), env({ SEB: seb }));
     assert.equal(res.status, 201);
+    assert.equal((await res.clone().json()).contact_saved, true, "contact_saved");
     const iss = issue();
     assertNoFullEmail(iss, "rae@example.com");
     assert.equal(iss.title, "[Report] Neural Rave – Rae M.");
@@ -283,6 +289,7 @@ describe("/api/report", function () {
   test("failed send -> needs-contact, still masked", async function () {
     const res = await handleReport(post("/api/report", REPORT), env({ SEB: fakeSEB(true) }));
     assert.equal(res.status, 201);
+    assert.equal((await res.clone().json()).contact_saved, false, "contact_saved");
     const iss = issue();
     assertNoFullEmail(iss, "rae@example.com");
     assert.deepEqual(iss.labels, ["report", "needs-contact"]);

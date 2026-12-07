@@ -67,7 +67,7 @@ layout: default
             </li>
             {% endfor %}
           </ul>
-          <p class="vjs-pk-preview-note" id="pk-preview-note">{{ preview_count }} of {{ page.clip_count }} clips have still previews; {% if page.preview_video_url %}the rest are in the preview reel.{% else %}the rest are not previewed here yet.{% endif %}</p>
+          <p class="vjs-pk-preview-note" id="pk-preview-note">{{ preview_count }} of {{ page.clip_count }} clips have still previews.{% if page.preview_video_url %} The preview reel shows a montage from the pack.{% endif %}</p>
         </div>
         {% endif %}
       </div>
@@ -143,7 +143,7 @@ layout: default
           {% endif %}
           <div class="vjs-mp-guarantee">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:0.85em;height:0.85em;vertical-align:middle;margin-right:4px;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-            Instant download · Commercial use · No DRM
+            {% if page.price == 0 %}Download link emailed after you confirm your address{% else %}Instant download{% endif %} · Commercial use · No DRM
           </div>
         </div>
       </div>

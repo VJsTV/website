@@ -39,8 +39,31 @@ permalink: /thank-you/submit/
 </script>
 <script>
 (function() {
+  // The inbox email failed (contact=0): we cannot reply, so say so and ask
+  // the submitter to email us quoting the reference.
+  var params = new URLSearchParams(location.search);
+  if (params.get('contact') !== '0') return;
+  var ref = (params.get('ref') || '').replace(/[^0-9]/g, '');
+  var n = ref ? '#' + ref : 'your submission';
+  var body = document.getElementById('ty-body');
+  body.textContent = '';
+  body.appendChild(document.createTextNode('We received your submission' + (ref ? ' (' + n + ')' : '') + ' but couldn\u2019t store your contact address. Please email '));
+  var a = document.createElement('a');
+  a.href = 'mailto:submit@vjstv.com?subject=' + encodeURIComponent('Contact for ' + n);
+  a.textContent = 'submit@vjstv.com';
+  a.style.color = '#00f9ff';
+  body.appendChild(a);
+  body.appendChild(document.createTextNode(' and quote ' + n + ' so we can reply.'));
+  body.setAttribute('role', 'alert');
+})();
+</script>
+<script>
+(function() {
   if (typeof window.vjsTrack === 'function') {
-    window.vjsTrack('submit_complete', { source: 'submit-page' });
+    window.vjsTrack('submit_complete', {
+      source: 'submit-page',
+      type: new URLSearchParams(location.search).get('type') === 'pack' ? 'pack' : 'project'
+    });
   }
 })();
 </script>

@@ -32,5 +32,5 @@ what_you_get:
   - "Seamless loops, ready for Resolume, VDMX & TouchDesigner"
   - "VJs TV Commercial License included"
   - "Free forever — no account required"
-  - "Instant download"
+  - "Download link emailed after you confirm your address"
 ---

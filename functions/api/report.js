@@ -78,7 +78,7 @@ export async function handle(request, env) {
   try {
     const issue = await createIssue(env, issueTitle, issueBody, labels);
     if (issue.ok) {
-      return json({ success: true, issue_number: issue.data.number }, 201, request, env);
+      return json({ success: true, issue_number: issue.data.number, contact_saved: contact.sent }, 201, request, env);
     }
     return json({ success: false, error: "Failed to file report. Please try again." }, 502, request, env);
   } catch (err) {

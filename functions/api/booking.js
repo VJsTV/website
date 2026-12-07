@@ -124,7 +124,7 @@ export async function handle(request, env) {
       `)
     );
 
-    return json({ success: true, issue_number: issue.data.number }, 201, request, env);
+    return json({ success: true, issue_number: issue.data.number, contact_saved: contact.sent }, 201, request, env);
   } catch (err) {
     return json({ success: false, error: "Server error. Please try again later." }, 500, request, env);
   }
