@@ -1,0 +1,36 @@
+{%- comment -%}
+  Shared Discover toolbar: facets, sort (optional), grid/list, active chips,
+  Clear all and a live result count. Wired by VJSFacets.directory().
+  Params: id (prefix), noun (plural, e.g. "artists"), total, facets (captured
+  facet.html output), sort ("true" for Latest/Oldest).
+{%- endcomment -%}
+<div class="dc-filters" id="{{ include.id }}-filters">
+  <div class="dc-filter-row">
+    <div class="dc-facets" role="group" aria-label="Filter {{ include.noun }}">
+      {{ include.facets }}
+    </div>
+    <div class="dc-view">
+      {%- if include.sort == "true" %}
+      <span class="dc-view-label" id="{{ include.id }}-sort-label">Sort</span>
+      <div class="dc-btn-group" role="group" aria-labelledby="{{ include.id }}-sort-label">
+        <button type="button" class="vjs-filter-btn active" data-sort="latest" aria-pressed="true">Latest</button>
+        <button type="button" class="vjs-filter-btn" data-sort="oldest" aria-pressed="false">Oldest</button>
+      </div>
+      {%- endif %}
+      <div class="dc-btn-group" role="group" aria-label="Layout">
+        <button type="button" class="vjs-layout-btn active" data-view="grid" aria-pressed="true">
+          <svg aria-hidden="true" width="13" height="13" viewBox="0 0 14 14" fill="currentColor"><rect x="0" y="0" width="6" height="6"/><rect x="8" y="0" width="6" height="6"/><rect x="0" y="8" width="6" height="6"/><rect x="8" y="8" width="6" height="6"/></svg> Grid
+        </button>
+        <button type="button" class="vjs-layout-btn" data-view="list" aria-pressed="false">
+          <svg aria-hidden="true" width="13" height="13" viewBox="0 0 14 14" fill="currentColor"><rect x="0" y="0" width="4" height="4"/><rect x="6" y="1" width="8" height="2"/><rect x="0" y="5" width="4" height="4"/><rect x="6" y="6" width="8" height="2"/><rect x="0" y="10" width="4" height="4"/><rect x="6" y="11" width="8" height="2"/></svg> List
+        </button>
+      </div>
+    </div>
+  </div>
+  <div class="dc-active" data-facet-active hidden>
+    <span class="dc-active-label" id="{{ include.id }}-active-label">Active filters</span>
+    <ul class="dc-chips" data-facet-chips aria-labelledby="{{ include.id }}-active-label"></ul>
+    <button type="button" class="dc-clear" data-facet-clear>Clear all</button>
+  </div>
+  <p class="dc-count" id="{{ include.id }}-count" role="status" aria-live="polite"><strong>{{ include.total }}</strong> {{ include.noun }}</p>
+</div>

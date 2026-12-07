@@ -1,0 +1,55 @@
+# Country normalisation for the World Map (countries/index.html) and any page
+# that counts records per country. Logic mirrored in assets/js/vjs-geo.js and
+# checked by tests/countries.test.mjs.
+#
+# How a record is placed:
+#   1. Take `country` if set, else `location`.
+#   2. Drop anything from the first "(" on, then split on " / " (multi-base).
+#   3. For each part take the text after the last comma, lowercase it, remove
+#      ".", ")" and ";" and trim. That is the lookup key used below.
+#   4. Key in `non_country` -> that bucket (not a country).
+#      Else `aliases[key]` (or the key itself) must name an entry in
+#      _data/country_centroids.yml, otherwise the record is "unknown".
+#   5. Several parts naming different places -> "multi" (multiple bases).
+#
+# Keys are lowercase with periods removed. Only spellings that occur in the
+# content are listed; add new ones here rather than editing records.
+
+aliases:
+  uk: United Kingdom
+  usa: United States
+  "españa": Spain
+  polska: Poland
+  nederland: Netherlands
+  uae: United Arab Emirates
+
+# key -> bucket. Buckets are shown separately and never counted as countries.
+non_country:
+  online: online
+  remote: online
+  virtual: online
+  international: international
+  worldwide: international
+  global: international
+  various: international
+  various international venues: international
+  europe: international
+  unknown: unknown
+  "n/a": unknown
+  tba: unknown
+  etc: unknown
+
+# Display order and wording for the non-country buckets.
+buckets:
+  - key: online
+    label: "Online / remote"
+    note: "Records listed as online or remote, with no physical base."
+  - key: international
+    label: "International / various venues"
+    note: "Touring work, or records listed as international, global or at various venues."
+  - key: multi
+    label: "Multiple bases"
+    note: "Records that name more than one place, such as \"London, UK / Berlin, Germany\"."
+  - key: unknown
+    label: "Location not specified"
+    note: "No location given, or one we can't match to a country yet."

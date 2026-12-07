@@ -6,15 +6,7 @@ meta_description: "Discover visual artists and VJs from around the world. Filter
 ---
 
 {% include layouts/nav/nav-3.html default_logo="white" %}
-
-<style>
-.vjs-artists-count {
-  font-family:'Barlow Condensed',sans-serif; font-size:0.65rem; font-weight:700;
-  letter-spacing:0.18em; text-transform:uppercase; color:#333;
-  margin-bottom:20px; max-width:1100px; margin-left:auto; margin-right:auto;
-}
-.vjs-artists-count strong { color:var(--vjs-ultraviolet); }
-</style>
+<link rel="stylesheet" href="/assets/css/discover.css">
 
 <div class="vjs-page-header">
   <div class="container">
@@ -24,158 +16,51 @@ meta_description: "Discover visual artists and VJs from around the world. Filter
   </div>
 </div>
 
+{%- comment -%}
+  One pass over the records: render the cards (captured) and collect
+  normalised facet values ("slug::Label||") via _data/facet_aliases.yml.
+{%- endcomment -%}
+{%- assign fp_style = "" -%}{%- assign fp_tech = "" -%}{%- assign fp_country = "" -%}
+{%- capture grid_html -%}
+{%- for artist in site.vjs -%}
+  {%- capture c_style -%}{% include discover/canon.html values=artist.visual_style sep=", " group="styles" %}{%- endcapture -%}
+  {%- capture c_tech -%}{% include discover/canon.html values=artist.technologies group="tools" %}{%- endcapture -%}
+  {%- assign a_country = artist.country | default: artist.location -%}
+  {%- capture c_country -%}{% include discover/canon.html values=a_country sep="||" group="places" place="true" %}{%- endcapture -%}
+  {%- assign s_style = "" -%}{%- assign s_tech = "" -%}{%- assign s_country = "" -%}
+  {%- assign _l = c_style | strip | split: "||" -%}{%- for l in _l -%}{%- assign sl = l | slugify -%}{%- assign s_style = s_style | append: " " | append: sl -%}{%- assign fp_style = fp_style | append: sl | append: "::" | append: l | append: "||" -%}{%- endfor -%}
+  {%- assign _l = c_tech | strip | split: "||" -%}{%- for l in _l -%}{%- assign sl = l | slugify -%}{%- assign s_tech = s_tech | append: " " | append: sl -%}{%- assign fp_tech = fp_tech | append: sl | append: "::" | append: l | append: "||" -%}{%- endfor -%}
+  {%- assign _l = c_country | strip | split: "||" -%}{%- for l in _l -%}{%- assign sl = l | slugify -%}{%- assign s_country = s_country | append: " " | append: sl -%}{%- assign fp_country = fp_country | append: sl | append: "::" | append: l | append: "||" -%}{%- endfor -%}
+  {%- assign a_style1 = artist.visual_style | split: ", " | first -%}
+  {%- capture a_meta -%}{{ artist.location | default: a_country }}{% if a_style1 %} · {{ a_style1 }}{% endif %}{%- endcapture -%}
+  <li class="dc-item vjs-artist-item" data-f-style="{{ s_style | strip }}" data-f-tech="{{ s_tech | strip }}" data-f-country="{{ s_country | strip }}">
+    {% include cards/discover-card.html kind="artist" url=artist.url title=artist.title type="Artist" meta=a_meta img=artist.image note="No verified portrait" %}
+  </li>
+{%- endfor -%}
+{%- endcapture -%}
+
+{%- capture facets_html -%}
+{% include discover/facet.html key="style" label="Style" pairs=fp_style %}
+{% include discover/facet.html key="tech" label="Technology" pairs=fp_tech %}
+{% include discover/facet.html key="country" label="Country" pairs=fp_country %}
+{%- endcapture -%}
+
 <section class="vjs-section">
-  <div class="container">
+  <div class="container dc-container">
+    {% include discover/toolbar.html id="artists" noun="artists" total=site.vjs.size facets=facets_html %}
 
-    <!-- DROPDOWN FILTER ROW -->
-    <div class="vjs-filter-dropdowns" style="max-width:1100px; margin:0 auto;">
+    <ul class="dc-grid" id="artists-grid">
+      {{ grid_html }}
+    </ul>
 
-      <button class="vjs-filter-reset" onclick="resetDropFilters()">Reset</button>
-
-      <div class="vjs-filter-group">
-        <span class="vjs-filter-drop-label">Style</span>
-        <select class="vjs-filter-select" id="style-select" onchange="applyDropFilters()">
-          <option value="all">All Styles</option>
-          {% assign styles = "" %}
-          {% assign style_list = "" %}
-          {% for artist in site.vjs %}
-            {% assign raw = artist.visual_style | split: ", " %}
-            {% for s in raw %}
-              {% unless style_list contains s %}
-                {% assign style_list = style_list | append: s | append: "||" %}
-              {% endunless %}
-            {% endfor %}
-          {% endfor %}
-          {% assign style_arr = style_list | split: "||" | sort %}
-          {% for s in style_arr %}{% if s != "" %}
-          <option value="{{ s | downcase }}">{{ s }}</option>
-          {% endif %}{% endfor %}
-        </select>
-      </div>
-
-      <div class="vjs-filter-group">
-        <span class="vjs-filter-drop-label">Tech</span>
-        <select class="vjs-filter-select" id="tech-select" onchange="applyDropFilters()">
-          <option value="all">All Technologies</option>
-          {% assign tech_list = "" %}
-          {% for artist in site.vjs %}
-            {% for t in artist.technologies %}
-              {% unless tech_list contains t %}
-                {% assign tech_list = tech_list | append: t | append: "||" %}
-              {% endunless %}
-            {% endfor %}
-          {% endfor %}
-          {% assign tech_arr = tech_list | split: "||" | sort %}
-          {% for t in tech_arr %}{% if t != "" %}
-          <option value="{{ t | downcase }}">{{ t }}</option>
-          {% endif %}{% endfor %}
-        </select>
-      </div>
-
-      <div class="vjs-filter-group">
-        <span class="vjs-filter-drop-label">Country</span>
-        <select class="vjs-filter-select" id="country-select" onchange="applyDropFilters()">
-          <option value="all">All Countries</option>
-          {% assign country_list = "" %}
-          {% for artist in site.vjs %}
-            {% assign c = artist.country | default: "" %}
-            {% if c != "" %}
-              {% unless country_list contains c %}
-                {% assign country_list = country_list | append: c | append: "||" %}
-              {% endunless %}
-            {% endif %}
-          {% endfor %}
-          {% assign country_arr = country_list | split: "||" | sort %}
-          {% for c in country_arr %}{% if c != "" %}
-          <option value="{{ c | downcase }}">{{ c }}</option>
-          {% endif %}{% endfor %}
-        </select>
-      </div>
-
-      <div class="vjs-filter-right">
-        <button class="vjs-layout-btn active" id="btn-grid-a" onclick="setArtistLayout('grid')" title="Grid">
-          <svg width="13" height="13" viewBox="0 0 14 14" fill="currentColor"><rect x="0" y="0" width="6" height="6"/><rect x="8" y="0" width="6" height="6"/><rect x="0" y="8" width="6" height="6"/><rect x="8" y="8" width="6" height="6"/></svg> Grid
-        </button>
-        <button class="vjs-layout-btn" id="btn-list-a" onclick="setArtistLayout('list')" title="List">
-          <svg width="13" height="13" viewBox="0 0 14 14" fill="currentColor"><rect x="0" y="0" width="4" height="4"/><rect x="6" y="1" width="8" height="2"/><rect x="0" y="5" width="4" height="4"/><rect x="6" y="6" width="8" height="2"/><rect x="0" y="10" width="4" height="4"/><rect x="6" y="11" width="8" height="2"/></svg> List
-        </button>
-      </div>
-
+    <div id="artists-empty" class="dc-empty" hidden>
+      <p>No artists match these filters.</p>
+      <button type="button" class="dc-empty-reset" data-facet-reset="artists">Reset filters</button>
     </div>
-
-    <div class="vjs-artists-count" id="artists-count">
-      <strong>{{ site.vjs | size }}</strong> Artists
-    </div>
-
-    <div class="vjs-nts-grid" id="artists-grid" style="max-width:1100px; margin:0 auto;">
-      {% for artist in site.vjs %}
-      {% assign country = artist.country | default: artist.location %}
-      <div class="vjs-artist-item"
-           data-style="{{ artist.visual_style | downcase }}"
-           data-tech="{{ artist.technologies | join: ',' | downcase }}"
-           data-country="{{ country | downcase }}">
-        {% include cards/artist-card.html artist=artist %}
-      </div>
-      {% endfor %}
-    </div>
-
-    <div id="artists-no-results" style="display:none; text-align:center; padding:4rem; color:var(--vjs-text-muted); font-family:'Barlow Condensed',sans-serif; font-size:1rem; letter-spacing:0.1em;">
-      No artists match this filter. <a href="#" onclick="resetDropFilters(); return false;" style="color:var(--vjs-ultraviolet);">Reset</a>
-    </div>
-
   </div>
 </section>
 
 {% include vjstv-footer.html %}
 
-<script>
-function applyDropFilters() {
-  var style   = document.getElementById('style-select').value;
-  var tech    = document.getElementById('tech-select').value;
-  var country = document.getElementById('country-select').value;
-
-  ['style-select','tech-select','country-select'].forEach(function(id){
-    var el = document.getElementById(id);
-    el.classList.toggle('active', el.value !== 'all');
-  });
-
-  var items = document.querySelectorAll('.vjs-artist-item');
-  var visible = 0;
-  items.forEach(function(item) {
-    var s = item.dataset.style  || '';
-    var t = item.dataset.tech   || '';
-    var c = item.dataset.country|| '';
-    var ms = style   === 'all' || s.indexOf(style)   !== -1;
-    var mt = tech    === 'all' || t.indexOf(tech)    !== -1;
-    var mc = country === 'all' || c.indexOf(country) !== -1;
-    if (ms && mt && mc) { item.style.display = ''; visible++; }
-    else                { item.style.display = 'none'; }
-  });
-
-  var count = document.getElementById('artists-count');
-  var noRes = document.getElementById('artists-no-results');
-  if (count) count.innerHTML = '<strong>' + visible + '</strong> Artist' + (visible !== 1 ? 's' : '');
-  if (noRes) noRes.style.display = visible === 0 ? 'block' : 'none';
-}
-
-function resetDropFilters() {
-  document.getElementById('style-select').value   = 'all';
-  document.getElementById('tech-select').value    = 'all';
-  document.getElementById('country-select').value = 'all';
-  ['style-select','tech-select','country-select'].forEach(function(id){
-    document.getElementById(id).classList.remove('active');
-  });
-  applyDropFilters();
-}
-
-function setArtistLayout(mode) {
-  var grid = document.getElementById('artists-grid');
-  var bg   = document.getElementById('btn-grid-a');
-  var bl   = document.getElementById('btn-list-a');
-  if (mode === 'list') { grid.classList.add('vjs-layout-list'); bl.classList.add('active'); bg.classList.remove('active'); }
-  else                 { grid.classList.remove('vjs-layout-list'); bg.classList.add('active'); bl.classList.remove('active'); }
-}
-
-var ro = new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('is-visible');ro.unobserve(e.target);}});},{threshold:.1});
-document.querySelectorAll('.vjs-reveal').forEach(function(el){ro.observe(el);});
-</script>
+<script src="/assets/js/vjs-facets.js"></script>
+<script>VJSFacets.directory('artists', ['artist', 'artists']);</script>

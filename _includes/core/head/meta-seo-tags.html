@@ -22,6 +22,8 @@
 {% unless seo_title contains "VJs TV" %}
   {% assign seo_title = seo_title | append: " | VJs TV" %}
 {% endunless %}
+{%- capture _ttl_sfx -%}{% include discover/title-disambig.html %}{%- endcapture -%}
+{%- if _ttl_sfx != "" -%}{%- assign _ttl_rep = _ttl_sfx | append: " | VJs TV" -%}{%- assign seo_title = seo_title | replace_first: " | VJs TV", _ttl_rep -%}{%- endif %}
 {% assign seo_description = page.meta_description | default: page.description %}
 {% unless seo_description %}
   {% if page.collection == "vjs" %}

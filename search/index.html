@@ -7,46 +7,163 @@ meta_description: "Search across all VJ artists, projects, events, studios, and 
 
 {% include layouts/nav/nav-3.html default_logo="white" %}
 
+<style>
+  /* [hidden] must win over the !important display rules below (R0). */
+  .vjs-search-page [hidden],
+  .vjs-search-page .vjs-filter-btn[hidden] { display: none !important; }
+  .vjs-search-lede { font-family: 'Barlow Condensed', sans-serif; font-size: 1.05rem; color: #c9c9e6; max-width: 600px; margin: 0; }
+  .vjs-search-page .vjs-search-form { max-width: 700px; margin: 0 auto 1.5rem; }
+  .vjs-search-page .vjs-search-label { display: block; margin-bottom: 8px; font-family: 'Barlow Condensed', sans-serif; font-size: 0.85rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #c9c9e6; }
+  .vjs-search-page .vjs-search-input-wrap { display: flex; margin: 0; border: 1px solid #6b6b8a; }
+  .vjs-search-page .vjs-search-input { flex: 1; min-width: 0; min-height: 48px; padding: 12px 16px; border: 0; font-size: 1.1rem; color: #fff !important; -webkit-text-fill-color: #fff; }
+  .vjs-search-page .vjs-search-input::placeholder { color: #a3a3c8; }
+  .vjs-search-page .vjs-search-input::-webkit-search-cancel-button { display: none; }
+  .vjs-search-page .vjs-search-clear,
+  .vjs-search-page .vjs-search-reset { min-height: 44px; padding: 0 14px; border: 0; border-left: 1px solid var(--vjs-border); background: #111120; color: #e8e8f8; font-family: 'Barlow Condensed', sans-serif; font-weight: 600; font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; white-space: nowrap; }
+  .vjs-search-page .vjs-search-clear:hover,
+  .vjs-search-page .vjs-search-reset:hover { color: #00f9ff; }
+  .vjs-search-page .vjs-search-filters { justify-content: center; flex-wrap: wrap; gap: 8px; margin: 0 auto 2rem; }
+  .vjs-search-page .vjs-filter-btn { min-height: 44px; color: #c9c9e6; font-size: 0.85rem; display: inline-block !important; line-height: 1.2 !important; padding: 12px 16px !important; text-decoration: none; }
+  .vjs-search-page .vjs-filter-btn[aria-pressed="true"] { background: rgba(0,249,255,0.12); border-color: #00f9ff; color: #fff; }
+  .vjs-search-page .vjs-filter-count { color: #b8b8d8; font-weight: 500; display: inline !important; font-size: inherit !important; vertical-align: baseline !important; position: static !important; top: auto !important; line-height: inherit; }
+  .vjs-search-page .vjs-search-summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 1rem; }
+  .vjs-search-page .vjs-search-summary[hidden] { display: none; }
+  .vjs-search-page .vjs-search-results-label { margin: 0; font-family: 'Barlow Condensed', sans-serif; font-size: 1rem; font-weight: 600; letter-spacing: 0.04em; text-transform: none; color: #e8e8f8; }
+  .vjs-search-page .vjs-search-reset { border: 1px solid var(--vjs-border); }
+  .vjs-search-page .vjs-search-results { list-style: none; margin: 0; padding: 0; }
+  .vjs-search-page .vjs-search-result + .vjs-search-result .vjs-search-result-item { border-top: none; }
+  .vjs-search-page .vjs-search-result-item { gap: 1rem; align-items: flex-start; border-bottom: 1px solid var(--vjs-border); }
+  .vjs-search-page .vjs-search-result-body { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
+  .vjs-search-page .vjs-search-result-title { font-family: 'Barlow Condensed', sans-serif; font-size: 1.15rem; overflow-wrap: anywhere; margin: 0; }
+  .vjs-search-page .vjs-search-result-meta { color: #c9c9e6; font-size: 0.9rem; overflow-wrap: anywhere; }
+  .vjs-search-page .vjs-search-result-desc { color: #b8b8d8; font-size: 0.9rem; line-height: 1.45; overflow-wrap: anywhere; }
+  .vjs-search-page .vjs-search-result-arrow { color: #b8b8d8; font-size: 1.2rem; align-self: center; }
+  .vjs-search-page .vjs-search-type { flex-shrink: 0; width: 104px; padding: 3px 8px; border: 1px solid; text-align: center; font-family: 'Barlow Condensed', sans-serif; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #e8e8f8; }
+  .vjs-search-page .vjs-search-type--artist { border-color: #b066ff; }
+  .vjs-search-page .vjs-search-type--project { border-color: #ffb020; }
+  .vjs-search-page .vjs-search-type--event { border-color: #00d4ff; }
+  .vjs-search-page .vjs-search-type--studio { border-color: #7cf29a; }
+  .vjs-search-page .vjs-search-type--technology { border-color: #00f9ff; }
+  .vjs-search-page .vjs-search-state { text-align: center; padding: 2.5rem 1rem; color: #c9c9e6; font-family: 'Barlow Condensed', sans-serif; font-size: 1.05rem; }
+  .vjs-search-page .vjs-search-state[hidden] { display: none; }
+  .vjs-search-page .vjs-search-state-title { color: #fff; font-size: 1.25rem; font-weight: 700; margin-bottom: 0.5rem; }
+  .vjs-search-page .vjs-search-state-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 1rem; }
+  .vjs-search-page .vjs-search-state h2 { font-size: 0.85rem !important; letter-spacing: 0.16em; text-transform: uppercase; color: #b8b8d8 !important; margin: 1.5rem 0 0.25rem; }
+  .vjs-search-page .vjs-spinner { display: inline-block; width: 18px; height: 18px; margin-right: 8px; vertical-align: -3px; border: 2px solid #222238; border-top-color: #00f9ff; border-radius: 50%; animation: vjs-spin 0.8s linear infinite; }
+  @keyframes vjs-spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .vjs-search-page .vjs-spinner { animation: none; border-color: #00f9ff; } }
+  @media (max-width: 575.98px) {
+    .vjs-search-page .vjs-search-result-item { flex-wrap: wrap; gap: 0.5rem 1rem; }
+    .vjs-search-page .vjs-search-type { width: auto; }
+    .vjs-search-page .vjs-search-result-body { flex-basis: 100%; }
+    .vjs-search-page .vjs-search-result-arrow { display: none; }
+  }
+</style>
+
 <div class="vjs-page-header">
   <div class="container">
     <h1 class="vjs-section-title" style="font-size:clamp(2rem,5vw,3.5rem);">Search</h1>
     <div class="vjs-accent-line"></div>
-    <h2 style="font-family:'Barlow Condensed',sans-serif; font-size:1.05rem; font-weight:400; color:var(--vjs-text-muted); max-width:600px; margin:0;">Search across artists, projects, events, studios, and technology.</h2>
+    <p class="vjs-search-lede">Search across artists, projects, events, studios, and technology.</p>
   </div>
 </div>
 
-<section class="vjs-section">
+<section class="vjs-section vjs-search-page" aria-labelledby="vjs-search-label">
   <div class="container">
 
-    <div class="vjs-search-input-wrap" style="border:1px solid rgba(255,255,255,0.14);">
-      <input type="text" id="vjs-search" class="vjs-search-input" placeholder="Type to search... e.g. Berlin, TouchDesigner, Projection Mapping" autocomplete="off" autofocus />
+    {%- comment -%}
+      URL contract: ?q= (legacy ?query= also read) and ?type=. Without
+      JavaScript the form still submits ?q= here. With JavaScript, results come
+      from /search.json (the same index used everywhere), filter as you type,
+      and the URL is kept in sync with history.replaceState so Back restores
+      the query, type filter and scroll position.
+    {%- endcomment -%}
+    <form class="vjs-search-form" role="search" action="/search/" method="get" id="vjs-search-form">
+      <label for="vjs-search" class="vjs-search-label" id="vjs-search-label">Search VJs TV</label>
+      <div class="vjs-search-input-wrap">
+        <input type="search" id="vjs-search" name="q" class="vjs-search-input"
+          placeholder="e.g. Berlin, TouchDesigner, projection mapping"
+          autocomplete="off" enterkeyhint="search" aria-describedby="vjs-search-hint"
+          aria-controls="vjs-results" />
+        <button type="button" class="vjs-search-clear" id="vjs-search-clear" hidden>Clear search</button>
+      </div>
+      <p id="vjs-search-hint" class="vjs-visually-hidden">Results update as you type.</p>
+      <noscript><button type="submit" class="vjs-filter-btn">Search</button></noscript>
+    </form>
+
+    <!-- TYPE FILTER -->
+    <div class="vjs-filter-bar vjs-search-filters" role="group" aria-label="Filter results by type">
+      <button type="button" class="vjs-filter-btn active" data-cat-filter="all" aria-pressed="true">All <span class="vjs-filter-count" data-count-for="all"></span></button>
+      <button type="button" class="vjs-filter-btn" data-cat-filter="artist" aria-pressed="false">Artists <span class="vjs-filter-count" data-count-for="artist"></span></button>
+      <button type="button" class="vjs-filter-btn" data-cat-filter="project" aria-pressed="false">Projects <span class="vjs-filter-count" data-count-for="project"></span></button>
+      <button type="button" class="vjs-filter-btn" data-cat-filter="event" aria-pressed="false">Events <span class="vjs-filter-count" data-count-for="event"></span></button>
+      <button type="button" class="vjs-filter-btn" data-cat-filter="studio" aria-pressed="false">Studios <span class="vjs-filter-count" data-count-for="studio"></span></button>
+      <button type="button" class="vjs-filter-btn" data-cat-filter="technology" aria-pressed="false">Technology <span class="vjs-filter-count" data-count-for="technology"></span></button>
     </div>
 
-    <!-- CATEGORY FILTER -->
-    <div class="vjs-filter-bar" style="justify-content:center; margin-bottom:2.5rem;">
-      <button class="vjs-filter-btn active" data-cat-filter="all">All</button>
-      <button class="vjs-filter-btn" data-cat-filter="artist">Artists</button>
-      <button class="vjs-filter-btn" data-cat-filter="project">Projects</button>
-      <button class="vjs-filter-btn" data-cat-filter="event">Events</button>
-      <button class="vjs-filter-btn" data-cat-filter="studio">Studios</button>
-      <button class="vjs-filter-btn" data-cat-filter="technology">Technology</button>
-    </div>
+    <div id="vjs-search-status" class="vjs-visually-hidden" role="status" aria-live="polite" aria-atomic="true"></div>
 
-    <div id="vjs-results-label" class="vjs-search-results-label" style="display:none;"></div>
-    <div id="vjs-results"></div>
-    <div id="vjs-no-results" style="display:none; text-align:center; padding:3rem; color:var(--vjs-text-muted); font-family:'Space Grotesk',sans-serif;">
-      No results found. Try a different search term.
-    </div>
+    <div id="vjs-results-region" aria-busy="false">
+      <!-- LOADING -->
+      <div id="vjs-search-loading" class="vjs-search-state" hidden>
+        <span class="vjs-spinner" aria-hidden="true"></span>Loading results&hellip;
+      </div>
 
-    <div id="vjs-search-prompt" style="text-align:center; padding:3rem; color:var(--vjs-text-muted); font-family:'Space Grotesk',sans-serif;">
-      <div style="font-size:2rem; margin-bottom:1rem; opacity:0.4;">&#9673;</div>
-      <p>Start typing to search the entire VJs TV network.</p>
-      <div style="display:flex; flex-wrap:wrap; gap:0.5rem; justify-content:center; margin-top:1.5rem;">
-        <button class="vjs-filter-btn" onclick="triggerSearch('TouchDesigner')">TouchDesigner</button>
-        <button class="vjs-filter-btn" onclick="triggerSearch('Berlin')">Berlin</button>
-        <button class="vjs-filter-btn" onclick="triggerSearch('Projection Mapping')">Projection Mapping</button>
-        <button class="vjs-filter-btn" onclick="triggerSearch('AI')">AI Visuals</button>
-        <button class="vjs-filter-btn" onclick="triggerSearch('London')">London</button>
+      <!-- ERROR -->
+      <div id="vjs-search-error" class="vjs-search-state" hidden>
+        <p class="vjs-search-state-title">Search is unavailable right now.</p>
+        <p>The search index could not be loaded. Check your connection and try again.</p>
+        <div class="vjs-search-state-actions">
+          <button type="button" class="vjs-filter-btn" id="vjs-search-retry">Retry</button>
+          <a class="vjs-filter-btn" href="/artists">Browse artists</a>
+          <a class="vjs-filter-btn" href="/events">Browse events</a>
+        </div>
+      </div>
+
+      <!-- RESULTS -->
+      <div class="vjs-search-summary" id="vjs-results-summary" hidden>
+        <p id="vjs-results-label" class="vjs-search-results-label"></p>
+        <button type="button" class="vjs-search-reset" id="vjs-reset-filter" hidden>Show all types</button>
+      </div>
+      <ul id="vjs-results" class="vjs-search-results" aria-labelledby="vjs-results-label"></ul>
+
+      <!-- NO RESULTS -->
+      <div id="vjs-no-results" class="vjs-search-state" hidden>
+        <p class="vjs-search-state-title" id="vjs-no-results-text">No results.</p>
+        <p>Check the spelling, try a shorter term, or browse instead.</p>
+        <div class="vjs-search-state-actions">
+          <button type="button" class="vjs-filter-btn" id="vjs-no-results-reset" hidden>Show all types</button>
+          <button type="button" class="vjs-filter-btn" id="vjs-no-results-clear">Clear search</button>
+        </div>
+        <h2>Browse Discover</h2>
+        <div class="vjs-search-state-actions">
+          <a class="vjs-filter-btn" href="/artists">Artists</a>
+          <a class="vjs-filter-btn" href="/projects">Projects</a>
+          <a class="vjs-filter-btn" href="/studios">Studios</a>
+          <a class="vjs-filter-btn" href="/technology">Technology</a>
+          <a class="vjs-filter-btn" href="/events">Events</a>
+        </div>
+      </div>
+
+      <!-- EMPTY (no query yet) -->
+      <div id="vjs-search-prompt" class="vjs-search-state">
+        <p class="vjs-search-state-title">Start typing to search the entire VJs TV network.</p>
+        <h2>Popular searches</h2>
+        <div class="vjs-search-state-actions">
+          <a class="vjs-filter-btn" href="/search/?q=TouchDesigner" data-suggest="TouchDesigner">TouchDesigner</a>
+          <a class="vjs-filter-btn" href="/search/?q=Berlin" data-suggest="Berlin">Berlin</a>
+          <a class="vjs-filter-btn" href="/search/?q=projection+mapping" data-suggest="projection mapping">Projection mapping</a>
+          <a class="vjs-filter-btn" href="/search/?q=festival" data-suggest="festival">Festivals</a>
+          <a class="vjs-filter-btn" href="/search/?q=London" data-suggest="London">London</a>
+        </div>
+        <h2>Browse by type</h2>
+        <div class="vjs-search-state-actions">
+          <a class="vjs-filter-btn" href="/artists">Artists</a>
+          <a class="vjs-filter-btn" href="/projects">Projects</a>
+          <a class="vjs-filter-btn" href="/events">Events</a>
+          <a class="vjs-filter-btn" href="/studios">Studios</a>
+          <a class="vjs-filter-btn" href="/technology">Technology</a>
+        </div>
       </div>
     </div>
 
@@ -55,93 +172,191 @@ meta_description: "Search across all VJ artists, projects, events, studios, and 
 
 {% include vjstv-footer.html %}
 
+<script src="/assets/js/vjs-search.js"></script>
 <script>
-var searchData = [
-  {% for artist in site.vjs %}
-  { type:'artist', title:{{ artist.title | jsonify }}, url:{{ artist.url | jsonify }}, location:{{ artist.location | default: "" | jsonify }}, desc:{{ artist.visual_style | default: "" | jsonify }}, tags:{{ artist.technologies | join: ', ' | jsonify }}, icon:'&#9673;', color:'rgba(123,47,255,0.2)' },
-  {% endfor %}
-  {% for project in site.projects %}
-  { type:'project', title:{{ project.title | jsonify }}, url:{{ project.url | jsonify }}, location:{{ project.location | default: "" | jsonify }}, desc:{{ project.project_type | default: "" | jsonify }}, tags:{{ project.artist | default: "" | jsonify }}, icon:'&#9654;', color:'rgba(255,0,255,0.15)' },
-  {% endfor %}
-  {% for event in site.events %}
-  { type:'event', title:{{ event.title | jsonify }}, url:{{ event.url | jsonify }}, location:{{ event.location | default: "" | jsonify }}, desc:{{ event.event_type | default: "" | jsonify }}, tags:{{ event.date | date: "%B %d, %Y" | jsonify }}, icon:'&#128198;', color:'rgba(0,212,255,0.12)' },
-  {% endfor %}
-  {% for studio in site.studios %}
-  { type:'studio', title:{{ studio.title | jsonify }}, url:{{ studio.url | jsonify }}, location:{{ studio.location | default: "" | jsonify }}, desc:{{ studio.specialization | default: "" | jsonify }}, tags:'', icon:'&#127748;', color:'rgba(255,60,172,0.12)' },
-  {% endfor %}
-  {% for tech in site.technology %}
-  { type:'technology', title:{{ tech.title | jsonify }}, url:{{ tech.url | jsonify }}, location:'', desc:{{ tech.category | default: "" | jsonify }}, tags:{{ tech.description | truncate: 80 | jsonify }}, icon:'&#9883;', color:'rgba(0,245,212,0.1)' },
-  {% endfor %}
-];
+(function () {
+  'use strict';
+  var S = window.VJSSearch;
+  var INDEX_URL = '/search.json';
+  var items = null;          // null until /search.json has loaded
+  var phase = 'loading';     // loading | ready | error
 
-var typeLabels = { artist:'Artist', project:'Project', event:'Event', studio:'Studio', technology:'Technology' };
-var typeColors = { artist:'var(--vjs-ultraviolet)', project:'var(--vjs-magenta)', event:'var(--vjs-electric-blue)', studio:'var(--vjs-pink)', technology:'var(--vjs-cyan)' };
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 
-var activeCat = 'all';
-var currentQuery = '';
+  var BASE_TITLE = document.title;
+  var $ = function (id) { return document.getElementById(id); };
+  var input = $('vjs-search'), form = $('vjs-search-form'), clearBtn = $('vjs-search-clear');
+  var region = $('vjs-results-region'), list = $('vjs-results'), summary = $('vjs-results-summary');
+  var label = $('vjs-results-label'), resetBtn = $('vjs-reset-filter'), status = $('vjs-search-status');
+  var loading = $('vjs-search-loading'), errorBox = $('vjs-search-error'), retryBtn = $('vjs-search-retry');
+  var noRes = $('vjs-no-results'), noResTxt = $('vjs-no-results-text');
+  var noResReset = $('vjs-no-results-reset'), noResClear = $('vjs-no-results-clear');
+  var prompt = $('vjs-search-prompt');
+  var filterBtns = Array.prototype.slice.call(document.querySelectorAll('[data-cat-filter]'));
 
-function score(item, q) {
-  var text = [item.title, item.location, item.desc, item.tags].join(' ').toLowerCase();
-  var terms = q.toLowerCase().split(/\s+/).filter(Boolean);
-  return terms.every(function(t){ return text.indexOf(t) !== -1; });
-}
+  var state = S.parseState(location.search);
+  var pendingScroll = (history.state && history.state.vjsSearch && history.state.scrollY) || 0;
+  var announceTimer = null, urlTimer = null;
 
-function renderResults(query) {
-  var results = document.getElementById('vjs-results');
-  var noRes   = document.getElementById('vjs-no-results');
-  var label   = document.getElementById('vjs-results-label');
-  var prompt  = document.getElementById('vjs-search-prompt');
-
-  if(!query) {
-    results.innerHTML=''; noRes.style.display='none'; label.style.display='none';
-    prompt.style.display='block'; return;
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
   }
-  prompt.style.display='none';
+  function clip(s, n) { s = String(s || ''); return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s; }
 
-  var filtered = searchData.filter(function(item) {
-    var catMatch = activeCat==='all' || item.type===activeCat;
-    return catMatch && score(item, query);
+  function writeUrl(immediate) {
+    clearTimeout(urlTimer);
+    var go = function () {
+      var url = location.pathname + S.buildQueryString(state) + location.hash;
+      try { history.replaceState({ vjsSearch: true, q: state.q, type: state.type, scrollY: window.scrollY }, '', url); } catch (e) {}
+    };
+    if (immediate) go(); else urlTimer = setTimeout(go, 250);
+  }
+  function announce(text, immediate) {
+    clearTimeout(announceTimer);
+    var go = function () { status.textContent = text; };
+    if (immediate) go(); else announceTimer = setTimeout(go, 600);
+  }
+
+  function renderItem(item) {
+    var meta = [];
+    if (item.location) meta.push(esc(item.location));
+    if (item.type === 'event' && item.date) meta.push('<time datetime="' + esc(item.date) + '">' + esc(item.date) + '</time>');
+    if (item.artist) meta.push(esc(item.artist));
+    if (item.developer) meta.push(esc(item.developer));
+    var desc = clip(item.desc, 160);
+    return '<li class="vjs-search-result">'
+      + '<a href="' + esc(item.url) + '" class="vjs-search-result-item">'
+      + '<span class="vjs-search-type vjs-search-type--' + esc(item.type) + '">' + esc(S.TYPE_LABELS[item.type] || item.type) + '</span>'
+      + '<span class="vjs-search-result-body">'
+      + '<span class="vjs-search-result-title">' + esc(item.title) + '</span>'
+      + (meta.length ? '<span class="vjs-search-result-meta">' + meta.join(' &middot; ') + '</span>' : '')
+      + (desc ? '<span class="vjs-search-result-desc">' + esc(desc) + '</span>' : '')
+      + '</span>'
+      + '<span class="vjs-search-result-arrow" aria-hidden="true">&rsaquo;</span>'
+      + '</a></li>';
+  }
+
+  function show(which) {
+    loading.hidden = which !== 'loading';
+    errorBox.hidden = which !== 'error';
+    prompt.hidden = which !== 'empty';
+    noRes.hidden = which !== 'none';
+    summary.hidden = !(which === 'results' || which === 'none');
+    if (which !== 'results') list.innerHTML = '';
+    region.setAttribute('aria-busy', which === 'loading' ? 'true' : 'false');
+  }
+
+  function render(opts) {
+    opts = opts || {};
+    var q = state.q;
+    clearBtn.hidden = !q;
+    document.title = S.pageTitle(BASE_TITLE, q);
+    var out = items ? S.search(items, q, state.type) : null;
+
+    filterBtns.forEach(function (b) {
+      var t = b.getAttribute('data-cat-filter');
+      var on = t === state.type;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      var c = b.querySelector('[data-count-for]');
+      if (c) c.textContent = (q && out) ? '(' + out.counts[t] + ')' : '';
+    });
+
+    if (!q) { show('empty'); if (phase !== 'error') announce('', true); return; }
+    if (phase === 'loading') { show('loading'); announce('Loading results…', true); return; }
+    if (phase === 'error') { show('error'); announce('Search is unavailable. Retry to load results.', true); return; }
+
+    var sentence = S.describe(out.results.length, q, state.type);
+    label.textContent = sentence;
+    resetBtn.hidden = state.type === 'all';
+    if (out.results.length) {
+      list.innerHTML = out.results.map(renderItem).join('');
+      show('results');
+    } else {
+      noResTxt.textContent = sentence;
+      noResReset.hidden = state.type === 'all' || out.counts.all === 0;
+      if (!noResReset.hidden) noResReset.textContent = 'Remove type filter (' + out.counts.all + ' results)';
+      show('none');
+    }
+    var extra = (state.type !== 'all' && out.counts.all !== out.results.length) ? ' ' + out.counts.all + ' across all types.' : '';
+    announce(sentence + extra, !!opts.immediate);
+  }
+
+  function setQuery(q, opts) { state.q = (q || '').trim(); render(opts); writeUrl(opts && opts.immediate); }
+  function setType(t) { state.type = S.normalizeType(t); render({ immediate: true }); writeUrl(true); }
+
+  function loadIndex() {
+    phase = 'loading';
+    render({ immediate: true });
+    fetch(INDEX_URL, { credentials: 'same-origin' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (data) {
+        if (!Array.isArray(data)) throw new Error('Bad index');
+        items = data;
+        phase = 'ready';
+        render({ immediate: true });
+        if (pendingScroll) {
+          var y = pendingScroll; pendingScroll = 0;
+          window.requestAnimationFrame(function () { window.scrollTo(0, y); });
+        }
+      })
+      .catch(function () {
+        phase = 'error';
+        render({ immediate: true });
+      });
+  }
+
+  // Initial state from the URL (?q=, legacy ?query=, ?type=).
+  input.value = state.q;
+  if (location.search) writeUrl(true);
+  if (!state.q && !('ontouchstart' in window)) {
+    try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); }
+  }
+  loadIndex();
+
+  input.addEventListener('input', function () { setQuery(input.value); });
+  form.addEventListener('submit', function (e) { e.preventDefault(); setQuery(input.value, { immediate: true }); });
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && input.value) { e.preventDefault(); input.value = ''; setQuery('', { immediate: true }); }
   });
 
-  label.style.display='block';
-  label.textContent = filtered.length + ' result' + (filtered.length!==1?'s':'') + ' for "' + query + '"';
+  function clearSearch() {
+    input.value = '';
+    state.type = 'all';
+    setQuery('', { immediate: true });
+    announce('Search cleared.', true);
+    input.focus();
+  }
+  clearBtn.addEventListener('click', clearSearch);
+  noResClear.addEventListener('click', clearSearch);
+  resetBtn.addEventListener('click', function () { setType('all'); filterBtns[0].focus(); });
+  noResReset.addEventListener('click', function () { setType('all'); filterBtns[0].focus(); });
+  retryBtn.addEventListener('click', function () { loadIndex(); });
 
-  if(filtered.length===0) { results.innerHTML=''; noRes.style.display='block'; return; }
-  noRes.style.display='none';
-
-  results.innerHTML = filtered.map(function(item) {
-    return '<a href="'+item.url+'" class="vjs-search-result-item">'
-      + '<div class="vjs-search-result-icon" style="background:'+item.color+';">'+item.icon+'</div>'
-      + '<div class="vjs-search-result-body">'
-      + '<div class="vjs-search-result-title">'+item.title+'</div>'
-      + '<div class="vjs-search-result-meta">'
-      + '<span style="color:'+typeColors[item.type]+'; font-family:\'Orbitron\',sans-serif; font-size:0.6rem; text-transform:uppercase; letter-spacing:0.12em; margin-right:0.75rem;">'+typeLabels[item.type]+'</span>'
-      + (item.location ? item.location+' &middot; ' : '')
-      + item.desc
-      + (item.tags ? ' &middot; '+item.tags : '')
-      + '</div></div>'
-      + '<span style="color:var(--vjs-text-muted); font-size:1rem;">&rsaquo;</span>'
-      + '</a>';
-  }).join('');
-}
-
-function triggerSearch(q) {
-  document.getElementById('vjs-search').value = q;
-  currentQuery = q;
-  renderResults(q);
-}
-
-document.getElementById('vjs-search').addEventListener('input', function() {
-  currentQuery = this.value.trim();
-  renderResults(currentQuery);
-});
-
-document.querySelectorAll('[data-cat-filter]').forEach(function(btn) {
-  btn.addEventListener('click', function() {
-    document.querySelectorAll('[data-cat-filter]').forEach(function(b){ b.classList.remove('active'); });
-    btn.classList.add('active');
-    activeCat = btn.dataset.catFilter;
-    renderResults(currentQuery);
+  filterBtns.forEach(function (btn) {
+    btn.addEventListener('click', function () { setType(btn.getAttribute('data-cat-filter')); });
   });
-});
+
+  Array.prototype.forEach.call(document.querySelectorAll('[data-suggest]'), function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      input.value = a.getAttribute('data-suggest');
+      setQuery(input.value, { immediate: true });
+      input.focus();
+    });
+  });
+
+  // Remember scroll position so Back from a result lands where you were.
+  list.addEventListener('click', function (e) { if (e.target.closest('a')) writeUrl(true); });
+  window.addEventListener('pagehide', function () { writeUrl(true); });
+
+  // Back/forward cache: the DOM is intact, but re-sync in case the URL moved.
+  window.addEventListener('pageshow', function (e) {
+    if (!e.persisted) return;
+    var s = S.parseState(location.search);
+    if (s.q !== state.q || s.type !== state.type) { state = s; input.value = s.q; render({ immediate: true }); }
+  });
+})();
 </script>

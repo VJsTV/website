@@ -1,0 +1,36 @@
+# Canonical countries for the World Map, keyed by lowercase name.
+# lat/lng are standard approximate geographic centres (Google DSPL
+# countries.csv values, rounded), used only to place one marker per country.
+# A country must be listed here to be counted as a country; records whose
+# country isn't listed fall into the "Location not specified" bucket so the
+# gap is visible. Add a country here (and an alias in geo_aliases.yml if the
+# content spells it differently) when new content needs it.
+
+australia:            { name: "Australia", lat: -25.2744, lng: 133.7751 }
+austria:              { name: "Austria", lat: 47.5162, lng: 14.5501 }
+belgium:              { name: "Belgium", lat: 50.5039, lng: 4.4699 }
+brazil:               { name: "Brazil", lat: -14.2350, lng: -51.9253 }
+canada:               { name: "Canada", lat: 56.1304, lng: -106.3468 }
+china:                { name: "China", lat: 35.8617, lng: 104.1954 }
+czech republic:       { name: "Czech Republic", lat: 49.8175, lng: 15.4730 }
+finland:              { name: "Finland", lat: 61.9241, lng: 25.7482 }
+france:               { name: "France", lat: 46.2276, lng: 2.2137 }
+germany:              { name: "Germany", lat: 51.1657, lng: 10.4515 }
+greece:               { name: "Greece", lat: 39.0742, lng: 21.8243 }
+india:                { name: "India", lat: 20.5937, lng: 78.9629 }
+indonesia:            { name: "Indonesia", lat: -0.7893, lng: 113.9213 }
+italy:                { name: "Italy", lat: 41.8719, lng: 12.5674 }
+japan:                { name: "Japan", lat: 36.2048, lng: 138.2529 }
+mexico:               { name: "Mexico", lat: 23.6345, lng: -102.5528 }
+netherlands:          { name: "Netherlands", lat: 52.1326, lng: 5.2913 }
+poland:               { name: "Poland", lat: 51.9194, lng: 19.1451 }
+russia:               { name: "Russia", lat: 61.5240, lng: 105.3188 }
+south africa:         { name: "South Africa", lat: -30.5595, lng: 22.9375 }
+south korea:          { name: "South Korea", lat: 35.9078, lng: 127.7669 }
+spain:                { name: "Spain", lat: 40.4637, lng: -3.7492 }
+switzerland:          { name: "Switzerland", lat: 46.8182, lng: 8.2275 }
+taiwan:               { name: "Taiwan", lat: 23.6978, lng: 120.9605 }
+turkey:               { name: "Turkey", lat: 38.9637, lng: 35.2433 }
+united arab emirates: { name: "United Arab Emirates", lat: 23.4241, lng: 53.8478 }
+united kingdom:       { name: "United Kingdom", lat: 55.3781, lng: -3.4360 }
+united states:        { name: "United States", lat: 37.0902, lng: -95.7129 }

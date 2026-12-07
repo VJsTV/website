@@ -1,0 +1,40 @@
+{%- comment -%}
+  Searchable facet (disclosure + labelled search + checkbox list).
+  Params:
+    key    short facet id used in the URL (?key=slug,slug) and data-f-<key> on items
+    label  visible facet name ("Technology")
+    pairs  "slug::Label||slug::Label||..." collected from the records (duplicates allowed)
+  Behaviour lives in assets/js/vjs-facets.js (VJSFacets.mount).
+{%- endcomment -%}
+{%- assign _fk = include.key -%}
+{%- assign _pairs = include.pairs | split: "||" | sort -%}
+{%- assign _fseen = "|" -%}
+<div class="dc-facet" data-facet="{{ _fk }}" data-facet-label="{{ include.label | escape }}">
+  <button type="button" class="dc-facet-toggle" id="dc-{{ _fk }}-btn" data-facet-toggle aria-expanded="false" aria-controls="dc-{{ _fk }}-panel">
+    <span class="dc-facet-name">{{ include.label }}</span>
+    <span class="dc-facet-badge" data-facet-badge hidden>0</span>
+    <svg class="dc-facet-caret" aria-hidden="true" viewBox="0 0 12 12" width="10" height="10"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+  </button>
+  <div class="dc-facet-panel" id="dc-{{ _fk }}-panel" data-facet-panel hidden>
+    <label class="dc-facet-search-label" for="dc-{{ _fk }}-q">Search {{ include.label | downcase }}</label>
+    <input type="search" class="dc-facet-search" id="dc-{{ _fk }}-q" data-facet-search autocomplete="off" spellcheck="false" aria-controls="dc-{{ _fk }}-list" aria-describedby="dc-{{ _fk }}-hint">
+    <p class="dc-facet-hint" id="dc-{{ _fk }}-hint" data-facet-hint aria-live="polite"></p>
+    <fieldset class="dc-facet-list" id="dc-{{ _fk }}-list">
+      <legend class="dc-sr-only">{{ include.label }} options</legend>
+      {%- for _p in _pairs -%}
+        {%- assign _ps = _p | split: "::" -%}
+        {%- assign _slug = _ps[0] | strip -%}
+        {%- if _slug == "" -%}{%- continue -%}{%- endif -%}
+        {%- capture _sk -%}|{{ _slug }}|{%- endcapture -%}
+        {%- if _fseen contains _sk -%}{%- continue -%}{%- endif -%}
+        {%- assign _fseen = _fseen | append: _slug | append: "|" -%}
+        {%- assign _lab = _ps[1] | strip %}
+      <div class="dc-opt" data-facet-option data-label="{{ _lab | escape }}">
+        <input type="checkbox" id="dc-{{ _fk }}-{{ forloop.index }}" value="{{ _slug }}">
+        <label for="dc-{{ _fk }}-{{ forloop.index }}"><span class="dc-opt-label">{{ _lab }}</span> <span class="dc-opt-count" data-facet-count></span></label>
+      </div>
+      {%- endfor %}
+      <p class="dc-facet-none" data-facet-none hidden>No {{ include.label | downcase }} matches that search.</p>
+    </fieldset>
+  </div>
+</div>

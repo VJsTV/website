@@ -1,0 +1,19 @@
+{%- comment -%}
+  A credited name, linked when a VJs TV record exists (case-insensitive title
+  match, through `entities` in _data/facet_aliases.yml); plain text otherwise.
+  Params: name, prefer ("studio" to look in studios before artists)
+{%- endcomment -%}
+{%- assign _en = include.name | strip -%}
+{%- assign _ek = _en | downcase -%}
+{%- assign _ea = site.data.facet_aliases.entities[_ek] -%}
+{%- if _ea -%}{%- assign _ek = _ea | downcase -%}{%- endif -%}
+{%- assign _eurl = "" -%}
+{%- if include.prefer == "studio" -%}{%- assign _ecolls = "studios,vjs" | split: "," -%}{%- else -%}{%- assign _ecolls = "vjs,studios" | split: "," -%}{%- endif -%}
+{%- for _ec in _ecolls -%}
+  {%- if _eurl != "" -%}{%- break -%}{%- endif -%}
+  {%- for _ed in site[_ec] -%}
+    {%- assign _edt = _ed.title | downcase -%}
+    {%- if _edt == _ek -%}{%- assign _eurl = _ed.url -%}{%- break -%}{%- endif -%}
+  {%- endfor -%}
+{%- endfor -%}
+{%- if _eurl != "" and _eurl != page.url -%}<a class="dc-credit" href="{{ _eurl }}">{{ _en }}</a>{%- else -%}<span class="dc-credit-plain">{{ _en }}</span>{%- endif -%}

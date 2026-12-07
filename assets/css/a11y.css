@@ -1,0 +1,408 @@
+/* ================================================================
+   VJs TV — shared shell accessibility layer
+   Loaded after style.css / vjstv.css from _includes/core/styles/styles.html.
+   Covers: visually-hidden utility, focus visibility for theme "plain"
+   buttons, the 44px hamburger + labelled mobile drawer, the desktop
+   Discover / More disclosures, and reduced-motion guards for the shell.
+   ================================================================ */
+
+.vjs-visually-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0 0 0 0) !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+/* ---------- Site-wide keyboard focus ring ----------
+   style.css sets `:focus { outline: 0 }`, `button:focus { outline: none
+   !important }` and `button.plain:focus { outline: 0 }`, and vjstv.css had
+   several `outline: none` rules — together they hid the keyboard focus ring
+   on buttons and most form fields. This file is linked after style.css, so
+   it wins the !important tie. Only :focus-visible is styled: mouse :focus
+   keeps its existing (cosmetic) look. */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible,
+[tabindex]:not([tabindex="-1"]):focus-visible,
+[role="button"]:focus-visible {
+  outline: 2px solid #00f9ff !important;
+  outline-offset: 3px !important;
+}
+.vjs-shell-nav .nav-link:focus-visible { outline-offset: -3px !important; }
+
+/* ---------- Site-wide form baseline ----------
+   style.css gives labels #404040 (~2:1 on #050505) and text inputs
+   `border: 0; color: #606060; border-radius: 1.25rem` via
+   input[type=text] etc., which beats .vjs-form-input — fields rendered
+   borderless with grey text. Labels: #c9c9e6 (12.6:1). Field boundary:
+   #6b6b8a (3.97:1, WCAG 1.4.11). Element-qualified selectors outrank
+   style.css's input[type=…] while staying below the :focus rules
+   (e.g. .vjs-form-input:focus { border-color: #fff }). */
+label:not(.custom-control-label) { color: #c9c9e6; }
+input.vjs-form-input,
+select.vjs-form-input,
+textarea.vjs-form-input,
+textarea.vjs-form-textarea,
+input.form-control,
+select.form-control,
+textarea.form-control {
+  border: 1px solid #6b6b8a;
+}
+input.vjs-form-input,
+select.vjs-form-input,
+textarea.vjs-form-input,
+textarea.vjs-form-textarea {
+  color: #fff;
+  border-radius: 0;
+}
+
+/* ---------- Skip link ----------
+   vjstv.css slides it in from top:-100% on :focus, but style.css's link
+   focus colour turned its text #848abd on cyan (~2:1), the 0.2s slide
+   left it off-screen for a moment, and the full-screen preloader
+   (z-index 9999999) sat above it. Show it instantly on focus, top-left,
+   above the sticky header and preloader, 44px tall, #00f9ff on #050505. */
+a.skip-to-content {
+  position: fixed !important;
+  top: 8px !important;
+  left: 8px !important;
+  z-index: 2147483000 !important;
+  display: inline-flex !important;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px !important;
+  background: #050505 !important;
+  color: #00f9ff !important;
+  border: 2px solid #00f9ff;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none !important;
+  transform: translateY(-300%);
+  transition: none !important;
+}
+a.skip-to-content:focus,
+a.skip-to-content:focus-visible {
+  transform: none;
+  color: #00f9ff !important;
+  background: #050505 !important;
+}
+
+/* WCAG 2.4.11 Focus Not Obscured: keep focused / scrolled-to targets clear
+   of the sticky header and, where it shows, the fixed bottom nav
+   (#vjs-mobile-nav). scripts.js measures both bars and sets
+   --vjs-top-bar / --vjs-bottom-bar on <html> (load, resize), so a restyled
+   bottom nav needs no change here; the fallbacks cover the no-JS case.
+   Chromium does not scroll an element that is already inside the viewport
+   but under a fixed bar, so scripts.js also nudges keyboard-focused
+   elements clear of both bars (instant scroll: reduced-motion safe). */
+html { scroll-padding-top: calc(var(--vjs-top-bar, 44px) + 16px); }
+@media (max-width: 768px) {
+  html { scroll-padding-bottom: calc(var(--vjs-bottom-bar, 72px) + 16px); }
+}
+/* End-of-page room so the last footer links can scroll clear of the fixed
+   bottom nav; height computed in scripts.js (only the shortfall, 0 when the
+   bottom nav is hidden or the footer already pads itself). */
+.content-wrapper::after {
+  content: "";
+  display: block;
+  height: var(--vjs-end-spacer, 0px);
+  /* No transition: the reduced-motion rule (transition-duration .01ms on *)
+     would otherwise animate this height, and a re-measure mid-transition
+     reads a stale scrollHeight and doubles the spacer. */
+  transition: none !important;
+}
+
+/* On phones/tablets the header's contents are 44px tall (44px targets) but
+   vjstv.css lays the bar out at 40px, so it overlapped the first 4px of the
+   content below (e.g. the home ticker links). Match the box to its content. */
+@media (max-width: 991.98px) {
+  .navbar.vjs-shell-nav { height: 44px !important; }
+  /* Home ticker count links were 32px tall inside the 28px strip, so 2.5px
+     sat under the sticky header when focused. Fit them to the strip. */
+  .vjs-live-strip .vjs-strip-stat { line-height: 28px !important; }
+}
+
+/* ---------- Search control (separate from the menu groups) ---------- */
+.vjs-shell-nav .vjs-search-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 40px;
+  padding: 0 10px;
+  justify-content: center;
+  font-family: 'Barlow Condensed', sans-serif !important;
+  font-size: 0.72rem !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.06em !important;
+  line-height: 1 !important;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.8) !important;
+  text-decoration: none !important;
+  border-left: 1px solid #222238;
+}
+.vjs-shell-nav .vjs-search-link:hover,
+.vjs-shell-nav .vjs-search-link[aria-current] { color: #fff !important; }
+.vjs-shell-nav .vjs-search-link[aria-current] { box-shadow: inset 0 -2px 0 #00f9ff; }
+.vjs-shell-nav .vjs-search-link:focus-visible { outline-offset: -3px !important; }
+@media (max-width: 991.98px) {
+  .vjs-shell-nav .vjs-search-link { min-height: 44px; border-left: 0; }
+}
+@media (max-width: 575.98px) {
+  .vjs-shell-nav .vjs-search-link-text {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+    overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
+  }
+}
+
+/* ---------- Hamburger: 44 x 44 tap target, 22px glyph ---------- */
+.navbar button.hamburger.vjs-hamburger {
+  display: inline-flex !important;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  width: 44px !important;
+  height: 44px !important;
+  padding: 0 !important;
+  margin-right: -11px;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.navbar button.hamburger.vjs-hamburger:before,
+.navbar button.hamburger.vjs-hamburger span,
+.navbar button.hamburger.vjs-hamburger:after {
+  width: 22px !important;
+  height: 2px !important;
+  margin: 0 !important;
+  background: #fff !important;
+}
+.navbar button.hamburger.vjs-hamburger span { margin: 4px 0 !important; }
+.navbar button.hamburger.vjs-hamburger.active:before { transform: translateY(6px) rotate(45deg); }
+.navbar button.hamburger.vjs-hamburger.active:after { transform: translateY(-6px) rotate(-45deg); }
+
+/* ---------- Desktop primary row ---------- */
+.vjs-shell-nav .vjs-desktop-nav { gap: 2px; }
+.vjs-shell-nav .vjs-nav-disclosure { position: relative; }
+.vjs-shell-nav .vjs-nav-disclosure-btn {
+  background: transparent !important;
+  border: 0 !important;
+  cursor: pointer;
+  display: inline-flex !important;
+  align-items: center;
+  gap: 6px;
+}
+.vjs-shell-nav .vjs-nav-disclosure-btn[aria-expanded="true"] { color: #fff !important; }
+.vjs-shell-nav .vjs-nav-disclosure-btn.is-current { color: #fff !important; box-shadow: inset 0 -2px 0 #00f9ff; }
+.vjs-nav-panel a[aria-current] { color: #00f9ff !important; }
+.vjs-nav-caret {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 0.15s ease;
+}
+.vjs-nav-disclosure-btn[aria-expanded="true"] .vjs-nav-caret { transform: translateY(1px) rotate(-135deg); }
+.vjs-shell-nav .nav-link[aria-current] { color: #fff !important; box-shadow: inset 0 -2px 0 #00f9ff; }
+.vjs-nav-panel {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 10002;
+  min-width: 200px;
+  margin: 0;
+  padding: 6px 0;
+  list-style: none;
+  background: #111120;
+  border: 1px solid #222238;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+}
+.vjs-nav-panel--end { left: auto; right: 0; }
+.vjs-nav-panel a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #e8e8f8 !important;
+  text-decoration: none !important;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, color 0.15s ease !important;
+}
+.vjs-nav-panel a:hover { background: rgba(0, 249, 255, 0.08); color: #fff !important; }
+.vjs-nav-panel a:focus-visible { outline-offset: -3px !important; }
+
+/* ---------- Mobile drawer ---------- */
+html.vjs-drawer-open,
+html.vjs-drawer-open body { overflow: hidden !important; }
+
+.vjs-drawer-close {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px !important;
+  border: 1px solid #6b6b8a !important;
+  background: transparent;
+  color: #fff !important;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 0.85rem !important;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.vjs-drawer-close:hover { border-color: #00f9ff !important; }
+.vjs-drawer-close-x { font-size: 1.3rem; line-height: 1; }
+@media (max-width: 991.98px) {
+  .vjs-mobile-drawer-header .vjs-drawer-close { top: 10px; right: 10px; }
+  .vjs-mobile-drawer-header { padding-top: 64px !important; }
+}
+
+.vjs-mobile-drawer-search { gap: 0; }
+.vjs-mobile-drawer-search input[type="search"] {
+  min-height: 44px;
+  font-size: 1rem !important;
+  color: #fff !important;
+  -webkit-text-fill-color: #fff;
+}
+/* Nav search placeholders (drawer form + _drop-search.html used by other
+   headers): #a3a3c8, 8.4:1 on #050505. style.css sets .form-control
+   placeholders to #606060 (~3:1). */
+.vjs-mobile-drawer-search input[type="search"]::placeholder,
+.vjs-shell-nav input::placeholder,
+.search-dropdown input::placeholder { color: #a3a3c8 !important; opacity: 1; }
+/* R2: the form spans the drawer width; the input takes all remaining
+   space and the submit is a 44px icon button (accessible name "Search"). */
+@media (max-width: 991.98px) {
+  .navbar-collapse.offcanvas-nav { padding-left: 16px !important; padding-right: 16px !important; }
+  .vjs-mobile-drawer-header { padding-left: 0 !important; padding-right: 0 !important; }
+  .vjs-mobile-drawer-header .vjs-drawer-close { right: 0 !important; }
+}
+.vjs-mobile-drawer-brand-wrap .vjs-mobile-drawer-search {
+  align-self: stretch;
+  width: 100% !important;
+}
+.vjs-mobile-drawer-search input[type="search"] {
+  flex: 1 1 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+}
+.vjs-drawer-search-submit {
+  flex: 0 0 44px;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #6b6b8a;
+  border-left: 0;
+  background: #00f9ff;
+  color: #050505;
+  cursor: pointer;
+}
+
+.vjs-drawer-groups { padding: 8px 20px 16px; }
+.vjs-drawer-list { list-style: none; margin: 0; padding: 0; }
+.vjs-drawer-heading {
+  margin: 16px 0 4px !important;
+  font-family: 'Barlow Condensed', sans-serif !important;
+  font-size: 0.78rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #b8b8d8 !important;
+}
+.vjs-drawer-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #e8e8f8 !important;
+  text-decoration: none !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+.vjs-drawer-link:hover { color: #00f9ff !important; }
+.vjs-drawer-link:focus-visible { outline-offset: -2px !important; }
+.vjs-drawer-list--spaced { margin-top: 12px; }
+.vjs-drawer-groups .vjs-mobile-submit-link {
+  justify-content: center;
+  margin: 6px 0 !important;
+  width: 100% !important;
+  padding: 0 16px !important;
+  font-family: 'Barlow Condensed', sans-serif !important;
+  font-size: 1.05rem !important;
+  letter-spacing: 0.06em !important;
+  background: #fff;
+  color: #050505 !important;
+  border-bottom: 0;
+}
+.vjs-drawer-groups .vjs-mobile-submit-link:hover { background: #00f9ff; color: #050505 !important; }
+.vjs-mobile-drawer-social a {
+  min-width: 44px;
+  min-height: 44px;
+  color: #b8b8d8 !important;
+}
+
+/* ---------- Footer bar wrap (shell-wide overflow guard) ----------
+   .vjstv-footer-bar only wraps below 600px, so from ~601-840px its single
+   row (copyright + 4 legal links) made every page scroll sideways
+   (scrollWidth 840 at 768). Let it wrap at every width. */
+.vjstv-footer-bar { flex-wrap: wrap; row-gap: 6px; }
+
+/* ---------- Closed off-canvas panels (R-N1) ----------
+   .offcanvas-info (theme info panel, still used by other header variants)
+   is parked off-screen to the right and only hidden by style.css, which
+   loads async; the mobile .offcanvas-nav drawer is display:none when
+   closed (vjstv.css). Hide both from layout/AT whenever closed, from the
+   first paint, so neither can extend scrollWidth or take focus. */
+.offcanvas-info:not(.open) { visibility: hidden; }
+@media (max-width: 991.98px) {
+  .navbar-collapse.offcanvas-nav:not(.open) { display: none !important; }
+}
+
+/* ---------- No JavaScript ----------
+   #vjs-preloader and .content-wrapper{opacity:0} are only cleared by JS
+   (_layouts/default.html / core/styles/styles.html). Without scripting the
+   page would stay covered, so show content directly. */
+@media (scripting: none) {
+  #vjs-preloader { display: none !important; }
+  .content-wrapper { opacity: 1 !important; }
+}
+
+/* ---------- Reduced motion (shell) ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .vjs-loader-logo,
+  .vjs-loader-bar-fill { animation: none !important; }
+  .navbar-collapse.offcanvas-nav,
+  .navbar button.hamburger:before,
+  .navbar button.hamburger span,
+  .navbar button.hamburger:after,
+  .vjs-nav-caret,
+  .page-loading,
+  .content-wrapper { transition: none !important; }
+}

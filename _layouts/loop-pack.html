@@ -2,6 +2,7 @@
 layout: default
 ---
 {% include layouts/nav/nav-3.html default_logo="white" %}
+<link rel="stylesheet" href="/assets/css/forms.css">
 
 <div class="vjs-mp-detail-page">
 
@@ -21,36 +22,54 @@ layout: default
 
       <!-- LEFT: THUMB + PREVIEW -->
       <div class="vjs-mp-hero-thumb">
-        <div class="vjs-mp-thumb-art" style="background: linear-gradient(135deg, {{ page.gradient }});{% if page.thumbnail %} background-image: url('{{ page.thumbnail }}'); background-size: cover; background-position: center;{% endif %}">
+        {% assign preview_count = page.clip_previews | size %}
+        <div class="vjs-mp-thumb-art" id="pk-main-preview" style="background: linear-gradient(135deg, {{ page.gradient }});{% if page.thumbnail %} background-image: url('{{ page.thumbnail }}'); background-size: cover; background-position: center;{% endif %}">
           <div class="vjs-mp-thumb-grid-overlay"></div>
-            {% if page.preview_video_url %}
-            <video class="vjs-mp-thumb-video" autoplay muted loop playsinline preload="metadata" poster="{{ page.video_poster | default: '' }}">
-              <source src="{{ page.preview_video_url }}" type="video/mp4">
-            </video>
-            {% endif %}
-          <div class="vjs-mp-thumb-play-icon">
+          {% if page.preview_video_url %}
+          {% comment %} No autoplay attribute: playback starts from JS only when
+             prefers-reduced-motion is not set, and the button below pauses it. {% endcomment %}
+          <video class="vjs-mp-thumb-video" id="pk-reel" muted loop playsinline preload="metadata"
+                 aria-describedby="pk-reel-desc"{% if page.video_poster %} poster="{{ page.video_poster }}"{% endif %}>
+            <source src="{{ page.preview_video_url }}" type="video/mp4">
+          </video>
+          {% else %}
+          <div class="vjs-mp-thumb-play-icon" aria-hidden="true" style="cursor:default;">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
               <circle cx="12" cy="12" r="10"/>
               <polygon points="10,8 16,12 10,16" fill="currentColor" stroke="none"/>
             </svg>
           </div>
-          <div class="vjs-mp-thumb-clip-badge">{{ page.clip_count }} CLIPS</div>
-          <div class="vjs-mp-thumb-res-badge">{{ page.resolution }}</div>
+          {% endif %}
+          <img class="vjs-pk-main-img" id="pk-main-still" alt="" hidden>
+          <div class="vjs-mp-thumb-clip-badge" style="z-index:1;">{{ page.clip_count }} CLIPS</div>
+          <div class="vjs-mp-thumb-res-badge" style="z-index:1;">{{ page.resolution }}</div>
         </div>
 
-        <!-- PREVIEW CLIPS ROW -->
-        <div class="vjs-mp-preview-row">
-          {% for i in (1..4) %}
-          {% assign preview_img = page.clip_previews[forloop.index0] %}
-          <div class="vjs-mp-preview-clip" style="background: linear-gradient({{ i | times: 45 }}deg, {{ page.gradient }}); position:relative; overflow:hidden;">
-            {% if preview_img %}
-            <img src="{{ preview_img }}" alt="Clip {{ i | prepend: '0' | slice: -2, 2 }}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;">
-            {% endif %}
-            <div class="vjs-mp-preview-clip-num" style="position:relative;z-index:1;">{{ i | prepend: '0' | slice: -2, 2 }}</div>
-          </div>
-          {% endfor %}
-          <button class="vjs-mp-preview-more" onclick="document.getElementById('vjs-whats-included').scrollIntoView({behavior:'smooth',block:'start'})">+{{ page.clip_count | minus: 4 }} more</button>
+        {% if page.preview_video_url %}
+        <div class="vjs-pk-reel">
+          <p class="vjs-pk-preview-note" id="pk-reel-desc">Preview reel: muted, looping montage of clips from {{ page.title }}. It does not play automatically if your device is set to reduce motion.</p>
+          <button type="button" class="vjs-pk-reel-btn" id="pk-reel-toggle" aria-controls="pk-reel">Play preview reel</button>
         </div>
+        {% endif %}
+
+        <!-- STILL PREVIEWS -->
+        {% if preview_count > 0 %}
+        <div class="vjs-pk-previews">
+          <h2 class="vjs-visually-hidden" id="pk-previews-title">Still previews</h2>
+          <ul class="vjs-pk-preview-list" aria-labelledby="pk-previews-title">
+            {% for src in page.clip_previews %}
+            <li>
+              <button type="button" class="vjs-pk-preview-btn" aria-pressed="false" data-src="{{ src }}" data-n="{{ forloop.index }}" style="background: linear-gradient({{ forloop.index | times: 45 }}deg, {{ page.gradient }});">
+                <img src="{{ src }}" alt="" loading="lazy">
+                <span class="vjs-pk-preview-num" aria-hidden="true">{{ forloop.index | prepend: '0' | slice: -2, 2 }}</span>
+                <span class="vjs-visually-hidden">Show still preview {{ forloop.index }} of {{ preview_count }} in the main preview</span>
+              </button>
+            </li>
+            {% endfor %}
+          </ul>
+          <p class="vjs-pk-preview-note" id="pk-preview-note">{{ preview_count }} of {{ page.clip_count }} clips have still previews.{% if page.preview_video_url %} The preview reel shows a montage from the pack.{% endif %}</p>
+        </div>
+        {% endif %}
       </div>
 
       <!-- RIGHT: PACK INFO -->
@@ -113,7 +132,7 @@ layout: default
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:1em;height:1em;vertical-align:middle;margin-right:6px;"><path d="M12 3v14M5 11l7 7 7-7"/><path d="M4 20h16"/></svg>
             GET FOR FREE
           </a>
-          <p style="font-family:'Barlow Condensed',sans-serif;font-size:0.68rem;color:#666;margin:8px 0 0;letter-spacing:0.06em;text-transform:uppercase;">Free with email — download link sent instantly</p>
+          <p class="vjs-pk-free-note">Free with email: confirm your address and we send the download link.</p>
           {% else %}
           <a href="/buy/?slug={{ page.name | uri_escape }}&price={{ page.price_display | uri_escape }}"
              class="vjs-mp-btn-primary"
@@ -124,7 +143,7 @@ layout: default
           {% endif %}
           <div class="vjs-mp-guarantee">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:0.85em;height:0.85em;vertical-align:middle;margin-right:4px;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-            Instant download · Commercial use · No DRM
+            {% if page.price == 0 %}Download link emailed after you confirm your address{% else %}Instant download{% endif %} · Commercial use · No DRM
           </div>
         </div>
       </div>
@@ -137,6 +156,15 @@ layout: default
     <div class="vjs-mp-section-inner">
       <h2 class="vjs-mp-section-title">What's Included</h2>
       <ul class="vjs-mp-included-list">
+        {% comment %} Spec lines render from the pack's front matter (single source of truth). {% endcomment %}
+        {% capture spec_items %}{{ page.clip_count }} clips|{{ page.resolution }} at {{ page.fps }}fps|{{ page.formats | join: " / " }} files{% endcapture %}
+        {% assign spec_items = spec_items | split: "|" %}
+        {% for item in spec_items %}
+        <li class="vjs-mp-included-item" data-spec>
+          <svg viewBox="0 0 24 24" fill="none" stroke="#39ff14" stroke-width="2" aria-hidden="true" style="width:0.9em;height:0.9em;flex-shrink:0;margin-top:2px;"><polyline points="20 6 9 17 4 12"/></svg>
+          {{ item }}
+        </li>
+        {% endfor %}
         {% for item in page.what_you_get %}
         <li class="vjs-mp-included-item">
           <svg viewBox="0 0 24 24" fill="none" stroke="#39ff14" stroke-width="2" style="width:0.9em;height:0.9em;flex-shrink:0;margin-top:2px;"><polyline points="20 6 9 17 4 12"/></svg>
@@ -177,3 +205,50 @@ layout: default
 {% include seo/breadcrumb-jsonld.html section_title="Marketplace" section_url="/marketplace/" %}
 
 {% include vjstv-footer.html %}
+
+<script>
+(function () {
+  // Preview reel: autoplay only when the user has not asked for reduced motion.
+  var reel = document.getElementById('pk-reel');
+  var toggle = document.getElementById('pk-reel-toggle');
+  var still = document.getElementById('pk-main-still');
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function syncToggle() {
+    if (!toggle || !reel) return;
+    toggle.textContent = reel.paused ? 'Play preview reel' : 'Pause preview reel';
+  }
+  if (reel && toggle) {
+    reel.addEventListener('play', syncToggle);
+    reel.addEventListener('pause', syncToggle);
+    toggle.addEventListener('click', function () {
+      if (still) { still.hidden = true; clearPressed(); }
+      if (reel.paused) { var p = reel.play(); if (p && p.catch) p.catch(function () {}); }
+      else reel.pause();
+    });
+    if (!reduce) { var p = reel.play(); if (p && p.catch) p.catch(function () {}); }
+    syncToggle();
+  }
+
+  // Still previews: buttons with aria-pressed swap the main preview.
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('.vjs-pk-preview-btn'));
+  function clearPressed() {
+    buttons.forEach(function (b) { b.setAttribute('aria-pressed', 'false'); });
+  }
+  buttons.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var wasPressed = btn.getAttribute('aria-pressed') === 'true';
+      clearPressed();
+      if (wasPressed) {
+        still.hidden = true;
+        return;
+      }
+      btn.setAttribute('aria-pressed', 'true');
+      still.src = btn.getAttribute('data-src');
+      still.alt = 'Still preview ' + btn.getAttribute('data-n') + ' of {{ page.title | escape }}';
+      still.hidden = false;
+      if (reel && !reel.paused) reel.pause();
+    });
+  });
+})();
+</script>

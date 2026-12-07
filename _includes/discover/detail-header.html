@@ -1,0 +1,56 @@
+{%- comment -%}
+  Record header for artist / project / studio / technology pages:
+  type · location, title, summary, primary actions; artist portrait or studio
+  image (typographic fallback when the file is missing). Fields that are
+  missing or placeholders ("N/A") are left out rather than shown empty.
+{%- endcomment -%}
+{%- assign _hp = page -%}
+{%- assign _hloc = _hp.location | default: "" | split: " (" | first | strip -%}
+{%- assign _hloc_k = _hloc | downcase -%}
+{%- if site.data.facet_aliases.drop contains _hloc_k -%}{%- assign _hloc = "" -%}{%- endif -%}
+{%- case _hp.collection -%}
+  {%- when "vjs" -%}{%- assign _htype = "Artist" -%}{%- assign _hbook = "Book this artist" -%}
+  {%- when "projects" -%}
+    {%- capture _htc -%}{% include discover/canon.html values=_hp.project_type sep="||" group="project_types" %}{%- endcapture -%}
+    {%- assign _htype = _htc | strip | split: "||" | join: " · " | default: "Project" -%}{%- assign _hbook = "Commission similar work" -%}
+  {%- when "studios" -%}{%- assign _htype = _hp.studio_type | default: "Studio" -%}{%- assign _hbook = "Enquire with this studio" -%}
+  {%- when "technology" -%}{%- assign _htype = _hp.category | default: "Technology" -%}{%- assign _hbook = "" -%}{%- assign _hloc = _hp.developer | default: "" -%}
+{%- endcase -%}
+{%- assign _hmedia = "" -%}
+{%- if _hp.collection == "vjs" -%}{%- assign _hmedia = "portrait" -%}{%- endif -%}
+{%- if _hp.collection == "studios" -%}{%- assign _hmedia = "studio" -%}{%- endif -%}
+<header class="vjs-detail-header dc-detail-header">
+  <div class="vjs-detail-header-inner dc-detail-head{% if _hmedia != '' %} has-media{% endif %}">
+    {%- if _hmedia == "portrait" %}
+    <div class="dc-hero-media dc-hero-media--portrait">{% include discover/portrait.html artist=_hp eager="true" %}</div>
+    {%- elsif _hmedia == "studio" %}
+    {%- capture _hsrc -%}{% include discover/media-src.html src=_hp.image %}{%- endcapture -%}{%- assign _hsrc = _hsrc | strip -%}
+    {%- assign _hw = _hp.title | split: " " -%}
+    <div class="dc-hero-media dc-hero-media--wide">
+      <div class="dc-card-media">
+        {%- comment -%} Fallback is display:none (out of the accessibility tree) while a real image is shown; the img's onerror reveals it. {%- endcomment %}
+        <div class="dc-card-fallback" role="img" aria-label="{{ _hp.title | escape }}: no image on file"{% if _hsrc != "" %} style="display:none"{% endif %}><span class="dc-card-initials" aria-hidden="true">{{ _hw[0] | slice: 0 | upcase }}{% if _hw.size > 1 %}{{ _hw[1] | slice: 0 | upcase }}{% endif %}</span><span class="dc-card-note" aria-hidden="true">No image on file</span></div>
+        {%- if _hsrc != "" %}<img class="dc-card-img" src="{{ _hsrc }}" alt="{{ _hp.title | escape }}" width="480" height="360" fetchpriority="high" decoding="async" onerror="var f=this.previousElementSibling;if(f){f.style.display='';}this.remove();">{% endif %}
+      </div>
+    </div>
+    {%- endif %}
+    <div class="dc-hero-text">
+      <p class="dc-eyebrow"><span>{{ _htype }}</span>{% if _hloc != "" %} <span aria-hidden="true">·</span> <span>{{ _hloc }}</span>{% endif %}</p>
+      <h1 class="vjs-detail-title">{{ _hp.title }}</h1>
+      {%- if _hp.description and _hp.description != "" %}
+      <p class="dc-summary">{{ _hp.description }}</p>
+      {%- endif %}
+      <div class="dc-actions">
+        {%- if _hbook != "" %}
+        <button type="button" class="vjs-book-btn dc-book-btn" data-book-open aria-haspopup="dialog" aria-controls="bookingModal">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:0.9em;height:0.9em;vertical-align:middle;margin-right:7px;flex-shrink:0;"><rect x="3" y="4" width="18" height="18" rx="0"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          {{ _hbook }}
+        </button>
+        {%- endif %}
+        {%- if _hp.website %}
+        <a class="dc-action-link" href="{{ _hp.website }}" target="_blank" rel="noopener">Website: {{ _hp.website | remove: 'https://' | remove: 'http://' | split: '/' | first }} <span aria-hidden="true">↗</span><span class="dc-sr-only"> (opens in a new tab)</span></a>
+        {%- endif %}
+      </div>
+    </div>
+  </div>
+</header>

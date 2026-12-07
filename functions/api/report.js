@@ -3,6 +3,7 @@ import { guardPost } from "../_lib/guard.js";
 import { createIssue } from "../_lib/github.js";
 import { moderateContent } from "../_lib/moderation.js";
 import { isValidEmail } from "../_lib/validation.js";
+import { sendFullContact, maskName } from "../_lib/contact.js";
 
 export async function handle(request, env) {
 
@@ -48,11 +49,23 @@ export async function handle(request, env) {
     ? "\n\n> **AI Moderation:** Needs manual review (moderator unavailable)."
     : "";
 
-  const issueTitle = "[Report] " + projectTitle + " \u2013 " + reporterName;
+  // Public repo: the reporter appears as "Jane D."; the full name goes to
+  // the private inbox with the address (when an address was given).
+  const publicName = maskName(reporterName);
+  const issueTitle = "[Report] " + projectTitle + " \u2013 " + publicName;
+
+  // Public repo: masked address in the issue, full address to the inbox.
+  // The reporter email is optional; with none given nothing is sent.
+  const contact = await sendFullContact(env, reporterEmail, {
+    subject: "Project report: " + projectTitle,
+    heading: "New project report",
+    name: reporterName,
+    details: [["Project", projectTitle]],
+  });
   const issueBody = [
     "## Project Issue Report", "",
-    "**Reporter:** " + reporterName,
-    "**Email:** " + (reporterEmail || "N/A"),
+    "**Reporter:** " + publicName,
+    contact.line,
     "**Project:** " + (projectUrl ? "[" + projectTitle + "](" + projectUrl + ")" : projectTitle),
     "", "### Description", "", description,
     "", "---", "*Reported via vjstv.com project page*" + moderationNote,
@@ -60,11 +73,12 @@ export async function handle(request, env) {
 
   const labels = ["report"];
   if (moderation.needsReview) labels.push("needs-review");
+  if (contact.label) labels.push(contact.label);
 
   try {
     const issue = await createIssue(env, issueTitle, issueBody, labels);
     if (issue.ok) {
-      return json({ success: true, issue_number: issue.data.number }, 201, request, env);
+      return json({ success: true, issue_number: issue.data.number, contact_saved: contact.sent }, 201, request, env);
     }
     return json({ success: false, error: "Failed to file report. Please try again." }, 502, request, env);
   } catch (err) {
