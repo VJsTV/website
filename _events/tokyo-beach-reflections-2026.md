@@ -4,6 +4,7 @@ title: "Tokyo Beach Reflections 2026"
 name: "tokyo-beach-reflections-2026"
 date: 2026-12-24
 end_date: 2026-12-26
+timezone: "Asia/Tokyo"
 time: "17:00–22:00 JST, Dec 24–26"
 location: "Tokyo, Japan"
 event_type: "Installation"

@@ -3,6 +3,8 @@ layout: vjs-detail
 title: "Sónar Barcelona 2026"
 name: "sonar-barcelona-2026"
 date: 2026-06-18
+end_date: 2026-06-20
+timezone: "Europe/Madrid"
 time: "All Day"
 location: "Fira Gran Via, Barcelona, Spain"
 event_type: "Festival"

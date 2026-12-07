@@ -4,6 +4,7 @@ title: "Llum BCN 2027"
 name: "llum-bcn-2027"
 date: 2027-02-05
 end_date: 2027-02-07
+timezone: "Europe/Madrid"
 location: "Barcelona, Spain"
 event_type: "Festival"
 artists:

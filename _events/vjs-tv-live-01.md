@@ -3,6 +3,7 @@ layout: vjs-detail
 title: "VJs TV Live Session 001"
 name: "vjs-tv-live-01"
 date: 2025-04-15
+timezone: "Europe/Berlin"
 time: "20:00 CET"
 location: "Online / Berlin"
 event_type: "Live Stream"

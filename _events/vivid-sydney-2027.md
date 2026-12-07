@@ -4,6 +4,7 @@ title: "Vivid Sydney 2027"
 name: "vivid-sydney-2027"
 date: 2027-05-28
 end_date: 2027-06-19
+timezone: "Australia/Sydney"
 location: "Sydney, Australia"
 event_type: "Festival"
 technologies:

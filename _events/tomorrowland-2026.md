@@ -3,6 +3,7 @@ layout: vjs-detail
 title: "Tomorrowland Belgium 2026"
 name: "tomorrowland-2026"
 date: 2026-07-17
+timezone: "Europe/Brussels"
 time: "All Day"
 location: "Boom, Belgium"
 event_type: "Festival"

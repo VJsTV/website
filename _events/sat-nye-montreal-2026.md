@@ -4,6 +4,7 @@ title: "SAT NYE 2026 (All Night)"
 name: "sat-nye-montreal-2026"
 date: 2026-12-31
 end_date: 2027-01-01
+timezone: "America/Toronto"
 time: "22:00–06:00 EST"
 location: "Montréal, Canada"
 event_type: "Live Performance"

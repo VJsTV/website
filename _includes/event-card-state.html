@@ -1,0 +1,33 @@
+{%- comment -%}
+  Event card for /events. Dates render at build time; the status chip is
+  filled on load from assets/js/vjs-event-state.js (event timezone aware).
+  include.event  the event
+{%- endcomment -%}
+{%- assign _ev = include.event -%}
+{%- assign _loc_parts = _ev.location | split: ", " -%}
+{%- assign _end = _ev.end_date | default: _ev.date -%}
+<div class="ev-item"
+     data-start="{{ _ev.date | date: '%Y-%m-%d' }}"
+     data-end="{{ _end | date: '%Y-%m-%d' }}"
+     data-tz="{{ _ev.timezone }}"
+     data-type="{{ _ev.event_type | downcase }}"
+     data-country="{{ _loc_parts | last | downcase | strip }}"
+     data-city="{% if _loc_parts.size > 1 %}{{ _loc_parts | first | downcase | strip }}{% endif %}"
+     data-location="{{ _ev.location | downcase }}"
+     data-artists="{{ _ev.artists | join: '|' | downcase }}"
+     data-studios="{{ _ev.studios | join: '|' | downcase }}"
+     data-title="{{ _ev.title | downcase | escape }}"
+     data-stream-status="{{ _ev.stream_status }}"
+     data-replay="{% if _ev.replay_url %}1{% endif %}">
+  <a href="{{ _ev.url }}" class="ev-card">
+    <div class="ev-card-head">
+      <span class="ev-card-date">{% include event-date-range.html event=_ev %}</span>
+      <span class="ev-status" data-ev-status hidden></span>
+    </div>
+    <div class="ev-card-body">
+      <h3 class="ev-card-title">{{ _ev.title }}</h3>
+      <p class="ev-card-meta">{{ _ev.location }}{% if _ev.time %} · {{ _ev.time }}{% endif %}</p>
+      <span class="ev-card-type">{{ _ev.event_type }}{% if _ev.artists and _ev.artists.size > 0 %} · {{ _ev.artists | slice: 0, 2 | join: ", " }}{% if _ev.artists.size > 2 %} +{{ _ev.artists.size | minus: 2 }}{% endif %}{% endif %}</span>
+    </div>
+  </a>
+</div>

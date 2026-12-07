@@ -3,6 +3,7 @@ layout: vjs-detail
 title: "MUTEK Visuals Showcase"
 name: "mutek-visuals-showcase"
 date: 2025-06-20
+timezone: "America/Toronto"
 time: "22:00 EST"
 location: "Montreal, Canada"
 event_type: "Festival"

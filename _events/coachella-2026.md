@@ -3,6 +3,8 @@ layout: vjs-detail
 title: "Coachella Valley Music & Arts Festival 2026"
 name: "coachella-2026"
 date: 2026-04-10
+end_date: 2026-04-19
+timezone: "America/Los_Angeles"
 time: "All Day"
 location: "Indio, California, USA"
 event_type: "Festival"

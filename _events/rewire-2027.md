@@ -4,6 +4,7 @@ title: "Rewire 2027"
 name: "rewire-2027"
 date: 2027-04-08
 end_date: 2027-04-11
+timezone: "Europe/Amsterdam"
 location: "The Hague, Netherlands"
 event_type: "Festival"
 artists:

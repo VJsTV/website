@@ -3,6 +3,8 @@ layout: vjs-detail
 title: "Mapping Festival 2026"
 name: "mapping-festival-2026"
 date: 2026-05-07
+end_date: 2026-05-17
+timezone: "Europe/Zurich"
 time: "All Day"
 location: "Geneva, Switzerland"
 event_type: "Festival"

@@ -4,6 +4,7 @@ title: "St. Lucia Festival of Light 2026"
 name: "st-lucia-prague-2026"
 date: 2026-12-11
 end_date: 2026-12-12
+timezone: "Europe/Prague"
 time: "17:00–23:00 CET"
 location: "Prague, Czech Republic"
 event_type: "Festival"

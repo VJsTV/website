@@ -3,6 +3,7 @@ layout: vjs-detail
 title: "Flux @ MUTEK Montreal 2025"
 name: "flux-mutek-2025"
 date: 2025-06-12
+timezone: "America/Toronto"
 time: "22:00 EDT"
 location: "Montreal, Canada"
 event_type: "Festival"

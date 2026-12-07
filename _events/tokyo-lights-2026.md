@@ -3,6 +3,7 @@ layout: vjs-detail
 title: "TOKYO LIGHTS 2026 — 1 Minute Projection Mapping Competition"
 name: "tokyo-lights-2026"
 date: 2026-05-23
+timezone: "Asia/Tokyo"
 time: "Evening"
 location: "Tokyo Metropolitan Government Building, Japan"
 event_type: "Competition"

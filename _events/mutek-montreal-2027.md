@@ -4,6 +4,7 @@ title: "MUTEK Montréal 2027 — Sensitive Waves"
 name: "mutek-montreal-2027"
 date: 2027-08-24
 end_date: 2027-08-29
+timezone: "America/Toronto"
 location: "Montréal, Canada"
 event_type: "Festival"
 website: "https://montreal.mutek.org/en/news/mutek-montreal-edition-28-sensitive-waves"

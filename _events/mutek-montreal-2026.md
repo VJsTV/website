@@ -3,6 +3,8 @@ layout: vjs-detail
 title: "MUTEK Montréal 2026 — Edition 27"
 name: "mutek-montreal-2026"
 date: 2026-08-25
+end_date: 2026-08-30
+timezone: "America/Toronto"
 time: "All Day"
 location: "Quartier des spectacles, Montréal, Canada"
 event_type: "Festival"

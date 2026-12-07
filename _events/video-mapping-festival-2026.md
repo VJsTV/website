@@ -3,6 +3,7 @@ layout: vjs-detail
 title: "Video Mapping Festival 2026"
 name: "video-mapping-festival-2026"
 date: 2026-04-10
+timezone: "Europe/Paris"
 time: "Evening"
 location: "Lille + Hauts-de-France, France"
 event_type: "Festival"

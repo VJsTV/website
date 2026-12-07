@@ -3,6 +3,8 @@ layout: vjs-detail
 title: "Signal Festival Prague 2026"
 name: "signal-festival-2026"
 date: 2026-10-15
+end_date: 2026-10-18
+timezone: "Europe/Prague"
 time: "Evening"
 location: "Prague, Czech Republic"
 event_type: "Festival"

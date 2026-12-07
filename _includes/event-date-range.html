@@ -1,0 +1,21 @@
+{%- comment -%}
+  Inclusive date range for an event, rendered at build time (works without JS).
+  include.event  the event
+  include.long   true for "December 5–8, 2026", otherwise "Dec 5–8, 2026"
+  Mirrors formatRange() in assets/js/vjs-event-state.js.
+{%- endcomment -%}
+{%- if include.long -%}{%- assign _mf = "%B" -%}{%- else -%}{%- assign _mf = "%b" -%}{%- endif -%}
+{%- assign _s = include.event.date -%}
+{%- assign _e = include.event.end_date | default: include.event.date -%}
+{%- assign _sy = _s | date: "%Y" -%}{%- assign _ey = _e | date: "%Y" -%}
+{%- assign _sm = _s | date: "%m" -%}{%- assign _em = _e | date: "%m" -%}
+{%- assign _sd = _s | date: "%-d" -%}{%- assign _ed = _e | date: "%-d" -%}
+{%- if _sy == _ey and _sm == _em and _sd == _ed -%}
+{{ _s | date: _mf }} {{ _sd }}, {{ _sy }}
+{%- elsif _sy == _ey and _sm == _em -%}
+{{ _s | date: _mf }} {{ _sd }}–{{ _ed }}, {{ _sy }}
+{%- elsif _sy == _ey -%}
+{{ _s | date: _mf }} {{ _sd }} – {{ _e | date: _mf }} {{ _ed }}, {{ _sy }}
+{%- else -%}
+{{ _s | date: _mf }} {{ _sd }}, {{ _sy }} – {{ _e | date: _mf }} {{ _ed }}, {{ _ey }}
+{%- endif -%}

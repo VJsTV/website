@@ -3,6 +3,8 @@ layout: vjs-detail
 title: "Athens Digital Arts Festival (ADAF) 2026"
 name: "athens-digital-arts-2026"
 date: 2026-04-03
+end_date: 2026-04-07
+timezone: "Europe/Athens"
 time: "All Day"
 location: "Athens, Greece"
 event_type: "Festival"

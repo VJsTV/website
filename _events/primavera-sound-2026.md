@@ -3,6 +3,8 @@ layout: vjs-detail
 title: "Primavera Sound Barcelona 2026"
 name: "primavera-sound-2026"
 date: 2026-06-03
+end_date: 2026-06-07
+timezone: "Europe/Madrid"
 time: "All Day"
 location: "Parc del Fòrum, Barcelona, Spain"
 event_type: "Festival"

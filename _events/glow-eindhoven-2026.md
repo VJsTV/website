@@ -3,6 +3,8 @@ layout: vjs-detail
 title: "GLOW Eindhoven 2026"
 name: "glow-eindhoven-2026"
 date: 2026-11-07
+end_date: 2026-11-14
+timezone: "Europe/Amsterdam"
 time: "Evening"
 location: "Eindhoven, Netherlands"
 event_type: "Festival"

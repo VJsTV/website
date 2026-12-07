@@ -3,6 +3,7 @@ layout: vjs-detail
 title: "Max Cooper — 3D/AV Live at Cambridge Junction"
 name: "max-cooper-cambridge-2026"
 date: 2026-12-10
+timezone: "Europe/London"
 time: "Doors 19:00 GMT"
 location: "Cambridge, UK"
 event_type: "Live Performance"
