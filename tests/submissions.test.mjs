@@ -18,7 +18,7 @@
 // ---------------------------------------------------------------------------
 import { test, describe, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { register } from "node:module";
@@ -598,6 +598,9 @@ describe("free-loops email gate", function () {
     assert.match(src, /id="free-loops-error-2" class="vjs-sf-msg is-error" role="alert"/);
     assert.match(src, /href="\/privacy">privacy policy<\/a>/);
     assert.match(src, /res\.status === 429/);
+    // No unsupported reach claim: network figures are labelled build-time counts.
+    assert.doesNotMatch(src, /50\+ countries|Used by \{\{/);
+    assert.match(src, /artists in <span data-stat="countries">\{\{ fl_countries \}\}<\/span> countries/);
     // FAQ / gate text uses the readable token, never the #7070a0 muted token.
     assert.doesNotMatch(src, /var\(--vjs-text-muted\)|#7070a0/);
   });
@@ -613,6 +616,24 @@ describe("focus visibility", function () {
     ["submit/index.html", "free-loops/index.html", "marketplace/index.html", "_layouts/loop-pack.html"].forEach(function (f) {
       assert.match(read(f), /<link rel="stylesheet" href="\/assets\/css\/forms\.css">/, f);
     });
+  });
+});
+
+describe("free-loops network figures (build-time)", function () {
+  test("rendered country count equals distinct artist countries (skips without _site)", function (t) {
+    const built = path.join(ROOT, "_site/free-loops/index.html");
+    if (!existsSync(built)) { t.skip("_site not built"); return; }
+    const dir = path.join(ROOT, "_vjs");
+    const countries = new Set();
+    readdirSync(dir).filter(function (f) { return /\.md$/.test(f); }).forEach(function (f) {
+      const m = readFileSync(path.join(dir, f), "utf8").match(/^country:\s*"?([^"\n]*)"?\s*$/m);
+      if (m && m[1].trim() && m[1].trim() !== "International") countries.add(m[1].trim());
+    });
+    const html = readFileSync(built, "utf8");
+    const got = html.match(/<span data-stat="countries">(\d+)<\/span>/);
+    assert.ok(got, "countries stat rendered");
+    assert.equal(Number(got[1]), countries.size);
+    assert.doesNotMatch(html, /50\+ countries/);
   });
 });
 

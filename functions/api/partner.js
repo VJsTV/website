@@ -3,6 +3,7 @@ import { guardPost } from "../_lib/guard.js";
 import { createIssue } from "../_lib/github.js";
 import { moderateContent } from "../_lib/moderation.js";
 import { isValidEmail } from "../_lib/validation.js";
+import { sendFullContact } from "../_lib/contact.js";
 
 export async function handle(request, env) {
 
@@ -39,11 +40,18 @@ export async function handle(request, env) {
       : "");
 
   const issueTitle = "SPONSORS & PARTNERS \u2013 " + (company || fullName);
+
+  // Public repo: masked address in the issue, full address to the inbox.
+  const contact = await sendFullContact(env, email, {
+    subject: "Partnership enquiry: " + (company || fullName),
+    heading: "New partnership enquiry",
+    details: [["Name", fullName], ["Company", company || "N/A"], ["Tier", tier || "Not sure yet"]],
+  });
   const issueBody = [
     "## Partnership Enquiry", "",
     "**Name:** " + fullName,
     "**Company:** " + (company || "N/A"),
-    "**Email:** " + email,
+    contact.line,
     "**Partnership Tier:** " + (tier || "Not sure yet"),
     "", "### Brand & Goals", "", message,
     "", "---", "*Submitted via vjstv.com sponsors page*" + moderationNote,
@@ -51,6 +59,7 @@ export async function handle(request, env) {
 
   const labels = ["partnership"];
   if (moderation.needsReview) labels.push("needs-review");
+  if (contact.label) labels.push(contact.label);
 
   try {
     const issue = await createIssue(env, issueTitle, issueBody, labels);

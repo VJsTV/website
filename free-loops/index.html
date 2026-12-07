@@ -86,7 +86,11 @@ pack_slug: vjstv-loops-01
       Seamlessly looping clips ready for Resolume, TouchDesigner, VDMX, Modul8 — and every other VJ platform. No watermarks, no attribution required, no per-use fees.
     </p>
     <p style="font-family:'Space Grotesk',sans-serif; font-size:0.85rem; color:#b8b8d8; margin:0 auto 2.5rem;">
-      Used by {{ site.vjs | size }}+ artists in our network &middot; {{ site.studios | size }}+ studios &middot; 50+ countries
+      {%- comment -%} Build-time counts from the collections; "International" is not a country. {%- endcomment -%}
+      {%- assign fl_country_list = site.vjs | map: "country" | compact | uniq -%}
+      {%- assign fl_countries = 0 -%}
+      {%- for c in fl_country_list -%}{%- if c != "" and c != "International" -%}{%- assign fl_countries = fl_countries | plus: 1 -%}{%- endif -%}{%- endfor -%}
+      The VJs TV network: <span data-stat="artists">{{ site.vjs | size }}</span> artist profiles &middot; <span data-stat="studios">{{ site.studios | size }}</span> studios &middot; artists in <span data-stat="countries">{{ fl_countries }}</span> countries
     </p>
 
     <!-- EMAIL GATE FORM -->

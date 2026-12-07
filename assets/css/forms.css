@@ -13,7 +13,7 @@
   --sf-input-border: #6b6b8a;   /* 3.97:1 on #050505 (UI component >=3:1) */
   --sf-label: #c9c9e6;          /* 12.6:1 on #000 */
   --sf-hint: #c9c9e6;           /* help text, 12.6:1 on #000 */
-  --sf-placeholder: #8c8cab;    /* 6.1:1 on #000 */
+  --sf-placeholder: #a3a3c8;    /* placeholder, 8.6:1 on #000 */
   --sf-error: #ff9fb3;          /* error text, 10:1 on #000 */
   --sf-error-border: #ff6b8b;   /* error borders */
   --sf-link: #00f9ff;

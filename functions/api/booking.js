@@ -4,6 +4,7 @@ import { createIssue } from "../_lib/github.js";
 import { moderateContent } from "../_lib/moderation.js";
 import { sendEmail, emailTemplate } from "../_lib/email.js";
 import { isValidEmail } from "../_lib/validation.js";
+import { sendFullContact } from "../_lib/contact.js";
 
 export async function handle(request, env) {
 
@@ -60,6 +61,13 @@ export async function handle(request, env) {
 
   const issueTitle = "[" + eyebrow + "] " + (subject || eventName) + " \u2013 " + contactName;
 
+  // Public repo: masked address in the issue, full address to the inbox.
+  const contact = await sendFullContact(env, contactEmail, {
+    subject: eyebrow.charAt(0) + eyebrow.slice(1).toLowerCase() + ": " + (subject || eventName),
+    heading: "New " + profileLabel + " enquiry",
+    details: [["Event / Project", eventName], ["Name", contactName], ["Organisation", organisation || "N/A"]],
+  });
+
   const moderationNote = moderation.needsReview
     ? "\n\n> **AI Moderation:** Needs manual review (moderator unavailable)."
     : (moderation.confidence
@@ -78,7 +86,7 @@ export async function handle(request, env) {
     description || "_No description provided._",
     "", "---", "", "### Booker Details", "",
     "**Name:** " + contactName,
-    "**Email:** " + contactEmail,
+    contact.line,
     "**Organisation:** " + (organisation || "N/A"),
     "", "---",
     "*Submitted via vjstv.com " + profileLabel + " page*" + moderationNote,
@@ -86,6 +94,7 @@ export async function handle(request, env) {
 
   const labels = [issueLabel];
   if (moderation.needsReview) labels.push("needs-review");
+  if (contact.label) labels.push(contact.label);
 
   try {
     const issue = await createIssue(env, issueTitle, issueBody, labels);
