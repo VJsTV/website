@@ -362,6 +362,15 @@ test("booking drawer markup: labelled modal dialog with a text Close button", ()
   assert.match(read("assets/css/discover.css"), /\.vjs-book-overlay\s*\{[^}]*z-index:\s*1000[2-9]/);
 });
 
+test("booking drawer: contact_saved:false shows an alert with the reference and submit@vjstv.com", () => {
+  const layout = read("_layouts/vjs-detail.html");
+  assert.match(layout, /id="bookContactFail" role="alert" tabindex="-1" hidden/);
+  assert.match(layout, /href="mailto:submit@vjstv\.com"/);
+  assert.match(layout, /result\.data\.contact_saved === false/, "only an explicit false triggers it (absent = saved)");
+  assert.match(layout, /couldn(?:’|\\u2019)t store your contact address\. Please email submit@vjstv\.com and quote ' \+ n \+ ' so we can reply\./);
+  assert.match(layout, /fail\.focus\(\)/);
+});
+
 test("technology pages separate computed Confirmed users from Typical audience", () => {
   assert.match(read("_layouts/vjs-detail.html"), /discover\/tech-users\.html/);
   const inc = read("_includes/discover/tech-users.html");

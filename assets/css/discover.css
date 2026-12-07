@@ -323,6 +323,16 @@ h2.vjs-book-panel-title { margin: 0; }
 .vjs-book-service-btn { min-height: 44px; color: #c9c9e6; }
 .vjs-book-service-btn[aria-pressed="true"] { color: #e0a8ff; }
 html.dc-scroll-locked, html.dc-scroll-locked body { overflow: hidden !important; }
+.vjs-book-contact-fail {
+  margin: 24px 28px 36px; padding: 18px 20px; border: 1px solid #ff4dc4; background: rgba(255, 0, 170, 0.08);
+  color: #e8e8f6; font-size: 16px; line-height: 1.55;
+}
+.vjs-book-contact-fail[hidden] { display: none; }
+.vjs-book-contact-fail p { margin: 0 0 12px; }
+.vjs-book-contact-fail p:last-child { margin: 0; }
+.vjs-book-contact-fail a { display: inline-flex; align-items: center; min-height: 44px; color: #00f9ff; text-decoration: underline; text-underline-offset: 3px; }
+.vjs-book-contact-fail:focus { outline: 2px solid #00f9ff; outline-offset: 3px; }
+.vjs-book-contact-fail a:focus-visible { outline: 2px solid #00f9ff; outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) {
   .vjs-book-overlay, .vjs-book-panel, .dc-facet-caret { transition: none !important; }
 }

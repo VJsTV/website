@@ -463,6 +463,12 @@ layout: default
         <div class="vjs-book-success-body">We’ll review your enquiry and reply within 5–10 business days.</div>
         <div class="vjs-book-success-ref" id="bookRef" style="display:none;margin-top:8px;font-size:12px;color:#555;"></div>
       </div>
+
+      <!-- RECEIVED, CONTACT NOT STORED (/api/booking contact_saved:false) -->
+      <div class="vjs-book-contact-fail" id="bookContactFail" role="alert" tabindex="-1" hidden>
+        <p id="bookContactFailText"></p>
+        <p><a href="mailto:submit@vjstv.com" id="bookContactFailMail">Email submit@vjstv.com</a></p>
+      </div>
   </div>
 </div>
 {% endunless %}
@@ -591,6 +597,20 @@ layout: default
           if (result.data.success) {
             if (typeof window.vjsTrack === 'function') {
               window.vjsTrack('booking_sent', { artist: '{{ page.title | escape }}' });
+            }
+            if (result.data.contact_saved === false) {
+              // Filed, but the private inbox email failed: the reply address was not stored.
+              var n = result.data.issue_number ? '#' + result.data.issue_number : '';
+              var fail = document.getElementById('bookContactFail');
+              document.getElementById('bookContactFailText').textContent = n
+                ? 'We received your booking request (' + n + ') but couldn’t store your contact address. Please email submit@vjstv.com and quote ' + n + ' so we can reply.'
+                : 'We received your booking request but couldn’t store your contact address. Please email submit@vjstv.com so we can reply.';
+              document.getElementById('bookContactFailMail').href = 'mailto:submit@vjstv.com' + (n ? '?subject=' + encodeURIComponent('Booking request ' + n) : '');
+              form.hidden = true;
+              form.style.display = 'none';
+              fail.hidden = false;
+              fail.focus();
+              return;
             }
             window.location.href = '/thank-you/booking/' + (result.data.issue_number ? '?ref=' + encodeURIComponent(result.data.issue_number) : '');
             return;
