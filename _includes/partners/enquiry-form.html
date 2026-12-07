@@ -139,6 +139,20 @@
     }
   } catch (e) { syncStatus(); }
 
+  // "Couldn't store your contact address" notice for the role=alert region,
+  // built from DOM nodes: the issue number is digits only, the address fixed.
+  function vjsContactWarning(box, ref, kind) {
+    var addr = 'submit@vjstv.com';
+    box.textContent = '';
+    box.appendChild(document.createTextNode('We received your ' + kind + (ref ? ' (#' + ref + ')' : '') +
+      ' but couldn’t store your contact address. Please email '));
+    var a = document.createElement('a');
+    a.href = 'mailto:' + addr + (ref ? '?subject=' + encodeURIComponent('VJs TV ' + kind + ' #' + ref) : '');
+    a.textContent = addr;
+    box.appendChild(a);
+    box.appendChild(document.createTextNode(ref ? ' and quote #' + ref + ' so we can reply.' : ' so we can reply.'));
+  }
+
   function setError(msg, field) {
     errBox.textContent = msg;
     if (field) { field.setAttribute('aria-invalid', 'true'); field.focus(); }
@@ -188,17 +202,30 @@
       if (!(r.ok && r.data && r.data.success)) throw new Error((r.data && r.data.error) || 'Something went wrong. Please try again.');
       // In-page confirmation first: it is the fallback if the redirect below
       // is blocked or slow, and it is what assistive tech hears either way.
+      // contact_saved === false: the enquiry was filed but the sender's address
+      // could not be stored, so we must not promise an email reply. An absent
+      // field is treated as true.
+      var contactSaved = r.data.contact_saved !== false;
+      var ref = /^\d+$/.test(String(r.data.issue_number || '')) ? String(r.data.issue_number) : '';
+      var tierText = tier || 'a partnership (tier not chosen yet)';
       form.hidden = true;
-      okBox.textContent = 'Thank you. Your enquiry about ' + (tier || 'a partnership (tier not chosen yet)') +
-        ' has been sent. We’ll reply to ' + email + ' within 48 hours.';
+      if (contactSaved) {
+        okBox.textContent = 'Thank you. Your enquiry about ' + tierText +
+          ' has been sent. We’ll reply to ' + email + ' within 48 hours.';
+      } else {
+        okBox.textContent = 'Your enquiry about ' + tierText + ' was received' + (ref ? ' (#' + ref + ')' : '') + '.';
+        vjsContactWarning(errBox, ref, 'enquiry');
+      }
       okBox.setAttribute('tabindex', '-1');
       okBox.focus();
       // Conversion funnel: the thank-you page records partner_sent and echoes the tier.
-      // Only the tier id and source go in the URL (never the name or email).
+      // Only the tier id, source, issue number and contact flag go in the URL
+      // (never the name or email).
       var cur = select.options[select.selectedIndex];
       var tierId = cur ? (cur.getAttribute('data-tier-id') || '') : '';
       var url = '/thank-you/partner/?source=' + encodeURIComponent(form.getAttribute('data-source') || '') +
-        (tierId ? '&tier=' + encodeURIComponent(tierId) : '');
+        (tierId ? '&tier=' + encodeURIComponent(tierId) : '') +
+        (contactSaved ? '' : '&contact=0' + (ref ? '&ref=' + ref : ''));
       if (form.getAttribute('data-redirect') !== 'false') {
         window.location.assign(url);
       } else if (typeof window.vjsTrack === 'function') {

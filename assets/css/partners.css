@@ -320,6 +320,7 @@
   border: 1px solid #ff6b8b; background: rgba(255,0,100,0.06);
   color: #ff9fb3; font-size: 0.95rem;
 }
+.vjs-pt-error a { color: #fff; text-decoration: underline; font-weight: 600; }
 .vjs-pt-success:not(:empty) {
   padding: 1.5rem; border: 1px solid rgba(0,249,255,0.4); background: rgba(0,249,255,0.05);
   color: #e6fdff; font-size: 1rem; line-height: 1.6;

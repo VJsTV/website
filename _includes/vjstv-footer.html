@@ -301,6 +301,7 @@ function closeReportModal() {
   document.body.style.overflow = '';
   document.getElementById('report-form-global').style.display = '';
   document.getElementById('report-success-global').style.display = 'none';
+  document.querySelector('#report-success-global .vjstv-report-sub').textContent = 'Thank you. We’ll review this shortly.';
   document.getElementById('report-error-global').style.display = 'none';
   document.getElementById('report-form-global').reset();
   var btn = document.getElementById('report-submit-btn-global');
@@ -356,6 +357,31 @@ document.getElementById('report-form-global').addEventListener('submit', functio
     if (result.success) {
       if (typeof window.vjsTrack === 'function') {
         window.vjsTrack('report_sent', { page: window.location.pathname });
+      }
+      // contact_saved === false: the report was filed but the reporter's
+      // address could not be stored, so we must not imply we can reply.
+      // Stay in the dialog and say so (role=alert). An absent field is true.
+      if (result.contact_saved === false) {
+        var ref = /^\d+$/.test(String(result.issue_number || '')) ? String(result.issue_number) : '';
+        var addr = 'submit@vjstv.com';
+        form.style.display = 'none';
+        var ok = document.getElementById('report-success-global');
+        ok.style.display = 'block';
+        ok.querySelector('.vjstv-report-sub').textContent = 'Thank you. Your report' + (ref ? ' (#' + ref + ')' : '') + ' was received.';
+        var p = document.getElementById('report-error-msg-global');
+        p.textContent = '';
+        p.appendChild(document.createTextNode('We couldn’t store your contact address, so we can’t reply to this report. If you’d like a reply, email '));
+        var a = document.createElement('a');
+        a.href = 'mailto:' + addr + (ref ? '?subject=' + encodeURIComponent('VJs TV report #' + ref) : '');
+        a.textContent = addr;
+        a.style.color = '#fff';
+        a.style.textDecoration = 'underline';
+        p.appendChild(a);
+        p.appendChild(document.createTextNode(ref ? ' and quote #' + ref + '.' : '.'));
+        errorEl.style.display = 'block';
+        ok.setAttribute('tabindex', '-1');
+        ok.focus();
+        return;
       }
       window.location.href = '/thank-you/report/';
     } else {

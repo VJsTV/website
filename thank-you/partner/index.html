@@ -14,9 +14,10 @@ permalink: /thank-you/partner/
   <div class="container" style="max-width:680px; text-align:center;">
     <div style="font-size:3rem; color:var(--vjs-cyan); line-height:1; margin-bottom:1rem;" aria-hidden="true">&#10003;</div>
     <p style="font-family:'Barlow Condensed',sans-serif; font-size:0.85rem; font-weight:700; letter-spacing:0.18em; text-transform:uppercase; color:#c9a6ff; margin:0 0 1rem;">Partnership enquiry received</p>
-    <h1 style="font-family:'Barlow Condensed',sans-serif; font-weight:700; font-size:clamp(1.6rem, 3.6vw, 2.4rem); margin:0 0 1.25rem; color:#fff; line-height:1.15;">We&rsquo;ll be in touch within 48 hours.</h1>
+    <h1 style="font-family:'Barlow Condensed',sans-serif; font-weight:700; font-size:clamp(1.6rem, 3.6vw, 2.4rem); margin:0 0 1.25rem; color:#fff; line-height:1.15;" id="vjs-partner-thanks-title">We&rsquo;ll be in touch within 48 hours.</h1>
     <p id="vjs-partner-thanks-tier" role="status" style="font-family:'Space Grotesk',sans-serif; font-size:1.05rem; color:#fff; line-height:1.6; margin:0 0 1rem;" hidden></p>
-    <p style="font-family:'Space Grotesk',sans-serif; font-size:1rem; color:#b8b8d8; line-height:1.7; margin:0 0 2.5rem;">Our partnerships team has your message and will reach out to discuss next steps. In the meantime, here&rsquo;s the network you&rsquo;d be partnering with.</p>
+    <div id="vjs-partner-thanks-contact" role="alert" style="font-family:'Space Grotesk',sans-serif; font-size:1rem; line-height:1.6; color:#ff9fb3; border:1px solid #ff6b8b; background:rgba(255,0,100,0.06); padding:0.9rem 1rem; margin:0 0 1.5rem; text-align:left;" hidden></div>
+    <p id="vjs-partner-thanks-next" style="font-family:'Space Grotesk',sans-serif; font-size:1rem; color:#b8b8d8; line-height:1.7; margin:0 0 2.5rem;">Our partnerships team has your message and will reach out to discuss next steps. In the meantime, here&rsquo;s the network you&rsquo;d be partnering with.</p>
 
     <div style="display:flex; gap:1rem; justify-content:center; flex-wrap:wrap;">
       <a href="/artists" class="vjs-btn vjs-btn-primary" style="min-height:44px; display:inline-flex; align-items:center;">See the artists</a>
@@ -41,6 +42,25 @@ permalink: /thank-you/partner/
     var el = document.getElementById('vjs-partner-thanks-tier');
     el.textContent = 'Your enquiry about ' + name + ' has been sent.';
     el.hidden = false;
+  }
+  // contact=0: the enquiry was filed but the sender's address could not be
+  // stored (API returned contact_saved:false), so do not promise a reply by email.
+  if (params && params.get('contact') === '0') {
+    var ref = /^\d+$/.test(params.get('ref') || '') ? params.get('ref') : '';
+    var addr = 'submit@vjstv.com';
+    document.getElementById('vjs-partner-thanks-title').textContent = 'We received your enquiry.';
+    document.getElementById('vjs-partner-thanks-next').hidden = true;
+    var box = document.getElementById('vjs-partner-thanks-contact');
+    box.appendChild(document.createTextNode('We received your enquiry' + (ref ? ' (#' + ref + ')' : '') +
+      ' but couldn’t store your contact address. Please email '));
+    var a = document.createElement('a');
+    a.href = 'mailto:' + addr + (ref ? '?subject=' + encodeURIComponent('VJs TV enquiry #' + ref) : '');
+    a.textContent = addr;
+    a.style.color = '#fff';
+    a.style.textDecoration = 'underline';
+    box.appendChild(a);
+    box.appendChild(document.createTextNode(ref ? ' and quote #' + ref + ' so we can reply.' : ' so we can reply.'));
+    box.hidden = false;
   }
   if (typeof window.vjsTrack === 'function') {
     window.vjsTrack('partner_sent', { source: source || 'unknown', tier: name ? tierId : 'none' });

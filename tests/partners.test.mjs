@@ -177,7 +177,8 @@ test("tier buttons are plain <button>s (no aria-pressed toggle); form posts tier
   assert.match(form, /tier: tier,/);
   assert.match(form, /id="partner-enquiry-error" class="vjs-pt-error" role="alert"/);
   assert.match(form, /id="partner-enquiry-success" class="vjs-pt-success" role="status"/);
-  assert.match(form, /Your enquiry about ' \+ \(tier/, "success text no longer repeats the tier");
+  assert.match(form, /var tierText = tier \|\| 'a partnership/, "success text no longer repeats the tier");
+  assert.match(form, /Your enquiry about ' \+ tierText/);
   assert.match(form, /URLSearchParams\(window\.location\.search\)\.get\('tier'\)/, "?tier= deep link support missing");
   for (const l of ["partner-full-name", "partner-company", "partner-email", "partner-tier", "partner-message"]) {
     assert.match(form, new RegExp('<label for="' + l + '"'), "missing label for " + l);
@@ -390,4 +391,38 @@ test("R34: analytics block never shows zeroed fallback data as real traffic, and
   assert.match(inc, /section\.hidden = false/);
   assert.ok(inc.indexOf("data.error ||") < inc.indexOf("section.hidden = false"), "must check data.error before revealing");
   for (const p of PAGE_SOURCES) assert.doesNotMatch(read(p), /Website traffic below/, p + " points at a block that may be hidden");
+});
+
+// ---------- contact_saved:false (private inbox failed; issue filed with masked address) ----------
+test("partner enquiry: contact_saved:false never promises an email reply; carries contact=0 to the thank-you page", () => {
+  const form = read("_includes/partners/enquiry-form.html");
+  assert.match(form, /var contactSaved = r\.data\.contact_saved !== false;/, "absent field must count as saved");
+  assert.match(form, /if \(contactSaved\) \{\s*okBox\.textContent = 'Thank you\. Your enquiry about ' \+ tierText \+\s*' has been sent\. We’ll reply to '/);
+  assert.match(form, /vjsContactWarning\(errBox, ref, 'enquiry'\)/);
+  assert.match(form, /id="partner-enquiry-error" class="vjs-pt-error" role="alert"/);
+  assert.match(form, /\(contactSaved \? '' : '&contact=0' \+ \(ref \? '&ref=' \+ ref : ''\)\)/);
+  assert.match(form, /var addr = 'submit@vjstv\.com';/);
+  assert.match(form, /a\.href = 'mailto:' \+ addr/);
+  assert.match(form, /but couldn’t store your contact address\. Please email /);
+  assert.match(form, /' and quote #' \+ ref \+ ' so we can reply\.'/);
+  const thanks = read("thank-you/partner/index.html");
+  assert.match(thanks, /params\.get\('contact'\) === '0'/);
+  assert.match(thanks, /id="vjs-partner-thanks-contact" role="alert"/);
+  assert.match(thanks, /getElementById\('vjs-partner-thanks-next'\)\.hidden = true;/, "must hide the 'will reach out' copy");
+  assert.match(thanks, /getElementById\('vjs-partner-thanks-title'\)\.textContent = 'We received your enquiry\.'/);
+  assert.match(thanks, /mailto:/);
+});
+
+test("footer report: contact_saved:false stays in the dialog with a role=alert note instead of redirecting", () => {
+  const f = read("_includes/vjstv-footer.html");
+  const i = f.indexOf("if (result.contact_saved === false) {");
+  assert.ok(i > 0, "report handler ignores contact_saved");
+  const j = f.indexOf("window.location.href = '/thank-you/report/';");
+  assert.ok(i < j, "contact_saved check must run before the redirect");
+  const block = f.slice(i, j);
+  assert.match(block, /return;/);
+  assert.match(block, /submit@vjstv\.com/);
+  assert.match(block, /mailto:/);
+  assert.match(block, /couldn’t store your contact address/);
+  assert.match(f, /id="report-error-global" class="vjstv-report-error" role="alert"/);
 });
