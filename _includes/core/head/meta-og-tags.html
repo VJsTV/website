@@ -2,8 +2,19 @@
 {% unless seo_title contains "VJs TV" %}
   {% assign seo_title = seo_title | append: " | VJs TV" %}
 {% endunless %}
+{%- capture _ttl_sfx -%}{% include discover/title-disambig.html %}{%- endcapture -%}
+{%- if _ttl_sfx != "" -%}{%- assign _ttl_rep = _ttl_sfx | append: " | VJs TV" -%}{%- assign seo_title = seo_title | replace_first: " | VJs TV", _ttl_rep -%}{%- endif %}
 {% assign seo_description = page.meta_description | default: page.description | default: site.data.general_settings.description %}
-{% assign seo_image = page.image | default: page.thumbnail | default: site.data.general_settings.meta_og_image %}
+{%- comment -%}
+  Share image: the record's own image only when the file is really in the build
+  (site.static_files check in discover/media-src.html, the same check as the
+  portrait fallback); otherwise the site default share image. seo_page_image is
+  the verified record image (empty when missing) for the JSON-LD "image" fields.
+{%- endcomment -%}
+{%- assign _og_raw = page.image | default: page.thumbnail | default: "" -%}
+{%- capture seo_page_image -%}{% if _og_raw != "" %}{% include discover/media-src.html src=_og_raw %}{% endif %}{%- endcapture -%}
+{%- assign seo_page_image = seo_page_image | strip -%}
+{%- if seo_page_image != "" -%}{%- assign seo_image = seo_page_image -%}{%- else -%}{%- assign seo_image = site.data.general_settings.meta_og_image -%}{%- endif %}
 <meta property="og:type" content="{% if page.video_url %}video.other{% elsif page.event_type %}event{% else %}website{% endif %}">
 <meta property="og:url" content="{{ page.url | absolute_url }}">
 <meta property="og:site_name" content="VJs TV">
@@ -131,7 +142,7 @@
       {% if page.social.vimeo %}{% assign person_links = person_links | push: page.social.vimeo %}{% endif %}
       {% if page.social.instagram %}{% assign person_links = person_links | push: page.social.instagram %}{% endif %}
       {% if person_links.size > 0 %}, "sameAs": [{% for link in person_links %}"{{ link }}"{% unless forloop.last %}, {% endunless %}{% endfor %}]{% endif %}
-      {% if page.image %}, "image": "{{ page.image | absolute_url }}"{% endif %}
+      {% if seo_page_image != "" %}, "image": "{{ seo_page_image | absolute_url }}"{% endif %}
     }
     {% endif %}
     {% if page.collection == "projects" %},
@@ -151,7 +162,7 @@
       "artform": "Audiovisual Performance"
       {% if page.year %}, "dateCreated": "{{ page.year }}"{% endif %}
       {% if page.location and page.location != "N/A" and page.location != "N/A (Studio / Digital Work)" and page.location != "N/A (Studio/Prototype; presented in various international contexts post-2006)" %}, "locationCreated": { "@type": "Place", "name": "{{ page.location | escape }}" }{% endif %}
-      {% if page.image %}, "image": "{{ page.image | absolute_url }}"{% endif %}
+      {% if seo_page_image != "" %}, "image": "{{ seo_page_image | absolute_url }}"{% endif %}
       {% if page.technologies %}, "keywords": "{% for tech in page.technologies %}{{ tech | escape }}{% unless forloop.last %}, {% endunless %}{% endfor %}"{% endif %}
       {% if page.tags %}, "about": [{% for tag in page.tags %}{"@type": "Thing", "name": "{{ tag | escape }}"}{% unless forloop.last %}, {% endunless %}{% endfor %}]{% endif %}
       {% if page.video_url %},
@@ -179,7 +190,7 @@
       "about": [{"@type": "Thing", "name": "VJ Culture"}, {"@type": "Thing", "name": "Live Visual Performances"}, {"@type": "Thing", "name": "{{ page.event_type | default: 'Audiovisual Event' | escape }}"}]
       {% if page.date %}, "startDate": "{{ page.date | date: '%Y-%m-%d' }}"{% endif %}
       {% if page.location %}, "location": { "@type": "Place", "name": "{{ page.location | escape }}" }{% endif %}
-      {% if page.image %}, "image": "{{ page.image | absolute_url }}"{% endif %}
+      {% if seo_page_image != "" %}, "image": "{{ seo_page_image | absolute_url }}"{% endif %}
       , "organizer": { "@id": "{{ site.url }}/#organization" }
     }
     {% endif %}
@@ -193,7 +204,7 @@
       "knowsAbout": ["Visual Performance", "Audiovisual Art", "VJ Culture"]
       {% if page.location %}, "address": { "@type": "PostalAddress", "addressLocality": "{{ page.location | escape }}" }{% endif %}
       {% if page.website %}, "sameAs": ["{{ page.website }}"]{% endif %}
-      {% if page.image %}, "image": "{{ page.image | absolute_url }}"{% endif %}
+      {% if seo_page_image != "" %}, "image": "{{ seo_page_image | absolute_url }}"{% endif %}
     }
     {% endif %}
     {% if page.collection == "technology" %},
@@ -218,7 +229,7 @@
       "description": "{{ page.description | default: seo_description | strip_newlines | truncate: 200 | escape }}",
       "category": "VJ Loops / Visual Content",
       "brand": { "@id": "{{ site.url }}/#organization" }
-      {% if page.image %}, "image": "{{ page.image | absolute_url }}"{% endif %}
+      {% if seo_page_image != "" %}, "image": "{{ seo_page_image | absolute_url }}"{% endif %}
     }
     {% endif %}
     {% if page.url == "/artists/" %},

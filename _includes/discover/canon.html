@@ -1,0 +1,52 @@
+{%- comment -%}
+  Canonical facet labels for one record field, via _data/facet_aliases.yml.
+  Output: "Label A||Label B||" (de-duplicated, case-insensitive). Capture it:
+    {% capture x %}{% include discover/canon.html values=page.technologies group="tools" %}{% endcapture %}
+  Params:
+    values  array, or a string when `sep` is given (split on sep; use "||" for a scalar)
+    group   tools | styles | project_types | studio_types | places | tech_categories
+    sep     optional separator for string values (", " for visual_style)
+    place   "true" to reduce a location to its country (last ", " part of each " / " segment)
+  Mirrored by canonicalise() in assets/js/vjs-facets.js; keep them in step.
+{%- endcomment -%}
+{%- assign _fa = site.data.facet_aliases -%}
+{%- assign _map = _fa[include.group] -%}
+{%- assign _max = _fa.max_label_length | default: 40 -%}
+{%- if include.sep -%}{%- assign _vals = include.values | split: include.sep -%}{%- else -%}{%- assign _vals = include.values -%}{%- endif -%}
+{%- assign _seen = "||" -%}
+{%- for _v0 in _vals -%}
+  {%- assign _v1 = _v0 | strip -%}
+  {%- if include.place == "true" -%}
+    {%- assign _segs = _v1 | split: " (" | first | split: " / " -%}
+  {%- else -%}
+    {%- assign _segs = "" | split: "" | push: _v1 -%}
+  {%- endif -%}
+  {%- for _seg in _segs -%}
+    {%- assign _v = _seg | strip -%}
+    {%- if include.place == "true" -%}
+      {%- assign _key0 = _v | downcase -%}
+      {%- unless _map[_key0] -%}{%- assign _v = _v | split: "," | last | strip -%}{%- endunless -%}
+    {%- endif -%}
+    {%- if _v == "" -%}{%- continue -%}{%- endif -%}
+    {%- assign _key = _v | downcase -%}
+    {%- if _fa.drop contains _key -%}{%- continue -%}{%- endif -%}
+    {%- assign _m = _map[_key] -%}
+    {%- unless _m -%}
+      {%- assign _base = _v | split: " (" | first | strip -%}
+      {%- assign _bkey = _base | downcase -%}
+      {%- if _base == "" or _fa.drop contains _bkey -%}{%- continue -%}{%- endif -%}
+      {%- assign _m = _map[_bkey] -%}
+      {%- unless _m -%}{%- if _base.size <= _max -%}{%- assign _m = _base -%}{%- endif -%}{%- endunless -%}
+    {%- endunless -%}
+    {%- if _m == nil or _m == "-" -%}{%- continue -%}{%- endif -%}
+    {%- assign _parts = _m | split: "|" -%}
+    {%- for _p in _parts -%}
+      {%- assign _c = _p | strip -%}
+      {%- capture _ck -%}||{{ _c | downcase }}||{%- endcapture -%}
+      {%- unless _seen contains _ck -%}
+        {%- assign _seen = _seen | append: _ck -%}
+        {{- _c -}}||
+      {%- endunless -%}
+    {%- endfor -%}
+  {%- endfor -%}
+{%- endfor -%}

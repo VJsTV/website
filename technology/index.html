@@ -6,6 +6,7 @@ meta_description: "Visual software, projection systems, media servers, LED techn
 ---
 
 {% include layouts/nav/nav-3.html default_logo="white" %}
+<link rel="stylesheet" href="/assets/css/discover.css">
 
 <div class="vjs-page-header">
   <div class="container">
@@ -16,47 +17,34 @@ meta_description: "Visual software, projection systems, media servers, LED techn
   </div>
 </div>
 
+{%- assign fp_cat = "" -%}
+{%- capture grid_html -%}
+{%- for tech in site.technology -%}
+  {%- capture c_cat -%}{% include discover/canon.html values=tech.category sep="||" group="tech_categories" %}{%- endcapture -%}
+  {%- assign s_cat = "" -%}
+  {%- assign _l = c_cat | strip | split: "||" -%}{%- assign t_type = _l | first -%}{%- for l in _l -%}{%- assign sl = l | slugify -%}{%- assign s_cat = s_cat | append: " " | append: sl -%}{%- assign fp_cat = fp_cat | append: sl | append: "::" | append: l | append: "||" -%}{%- endfor -%}
+  {%- assign t_abbr = tech.logo_abbr | default: "" -%}
+  <li class="dc-item vjs-tech-item" data-f-category="{{ s_cat | strip }}">
+    {% include cards/discover-card.html kind="technology" url=tech.url title=tech.title type=t_type meta=tech.developer abbr=t_abbr accent=tech.logo_color %}
+  </li>
+{%- endfor -%}
+{%- endcapture -%}
+
+{%- capture facets_html -%}
+{% include discover/facet.html key="category" label="Category" pairs=fp_cat %}
+{%- endcapture -%}
+
 <section class="vjs-section">
-  <div class="container">
+  <div class="container dc-container">
+    {% include discover/toolbar.html id="tech" noun="tools" total=site.technology.size facets=facets_html %}
 
-    <!-- CATEGORY FILTER -->
-    <div class="vjs-filter-bar">
-      <span class="vjs-filter-label">Category:</span>
-      <button class="vjs-filter-btn active" data-cat="all">All</button>
-      {% assign cats = "" %}
-      {% for tech in site.technology %}
-        {% unless cats contains tech.category %}
-          {% assign cats = cats | append: tech.category | append: "|" %}
-          <button class="vjs-filter-btn" data-cat="{{ tech.category | downcase | replace: ' ', '-' }}">{{ tech.category }}</button>
-        {% endunless %}
-      {% endfor %}
-    </div>
+    <ul class="dc-grid" id="tech-grid">
+      {{ grid_html }}
+    </ul>
 
-    <div class="row g-4" id="tech-grid">
-      {% for tech in site.technology %}
-      <div class="col-lg-4 col-md-6 vjs-tech-item" data-cat="{{ tech.category | downcase | replace: ' ', '-' }}">
-        <a href="{{ tech.url }}" class="text-decoration-none" style="height:100%; display:block;">
-          <div class="vjs-tool-card"
-               style="--tc-color: linear-gradient(90deg, {{ tech.logo_color | default: 'var(--vjs-ultraviolet)' }}, transparent);
-                      --tc-border: {{ tech.logo_border | default: 'rgba(123,47,255,0.4)' }};
-                      --tc-glow: {{ tech.logo_glow | default: 'rgba(123,47,255,0.25)' }};">
-            <div class="vjs-tool-logo" style="background:{{ tech.logo_bg | default: 'rgba(123,47,255,0.12)' }}; border:1px solid {{ tech.logo_border | default: 'rgba(123,47,255,0.3)' }}; color:{{ tech.logo_color | default: 'var(--vjs-ultraviolet)' }};">{{ tech.logo_abbr | default: tech.title | truncate: 3, '' }}</div>
-            <div class="vjs-tool-category">{{ tech.category }}</div>
-            <div class="vjs-tool-name">{{ tech.title }}</div>
-            <p class="vjs-tool-desc">{{ tech.description }}</p>
-            {% if tech.sponsor_value %}
-            <div class="vjs-tool-sponsor-value" style="color:{{ tech.logo_color | default: 'var(--vjs-cyan)' }}; background:{{ tech.logo_bg | default: 'rgba(0,245,212,0.06)' }}; border-color:{{ tech.logo_border | default: 'rgba(0,245,212,0.2)' }};">{{ tech.sponsor_value }}</div>
-            {% endif %}
-            {% if tech.used_by %}
-            <div class="vjs-tool-users">
-              <span style="font-family:'Orbitron',sans-serif; font-size:0.55rem; text-transform:uppercase; letter-spacing:0.12em; color:var(--vjs-text-muted);">Used by: </span>
-              {% for name in tech.used_by limit:4 %}<span class="vjs-tag vjs-tag-purple" style="font-size:0.65rem;">{{ name }}</span>{% endfor %}
-            </div>
-            {% endif %}
-          </div>
-        </a>
-      </div>
-      {% endfor %}
+    <div id="tech-empty" class="dc-empty" hidden>
+      <p>No tools match these filters.</p>
+      <button type="button" class="dc-empty-reset" data-facet-reset="tech">Reset filters</button>
     </div>
 
     <!-- SPONSOR CTA -->
@@ -72,15 +60,5 @@ meta_description: "Visual software, projection systems, media servers, LED techn
 
 {% include vjstv-footer.html %}
 
-<script>
-document.querySelectorAll('[data-cat]').forEach(function(btn) {
-  btn.addEventListener('click', function() {
-    document.querySelectorAll('[data-cat]').forEach(function(b){ b.classList.remove('active'); });
-    btn.classList.add('active');
-    var filter = btn.dataset.cat;
-    document.querySelectorAll('.vjs-tech-item').forEach(function(item) {
-      item.style.display = (filter==='all' || item.dataset.cat===filter) ? '' : 'none';
-    });
-  });
-});
-</script>
+<script src="/assets/js/vjs-facets.js"></script>
+<script>VJSFacets.directory('tech', ['tool', 'tools']);</script>

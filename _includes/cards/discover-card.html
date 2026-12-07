@@ -1,0 +1,43 @@
+{%- comment -%}
+  Shared Discover card for the artists / projects / studios / technology
+  directories: fixed 4:3 media (real artwork or video thumbnail when it
+  exists, typographic fallback otherwise), type label, title, one metadata line.
+  Params:
+    kind    artist | project | studio | technology
+    url, title, type, meta
+    img     image path/URL from front matter (checked by discover/media-src.html)
+    vimeo   Vimeo id: the thumbnail loads at runtime (site-wide vjsLoadVimeoThumbs)
+    abbr    fallback letters (default: initials of the title)
+    note    fallback caption (e.g. "No verified portrait")
+    accent  fallback letter colour (technology brand colour)
+    video   "true" to show a Video badge
+{%- endcomment -%}
+{%- capture _dsrc -%}{% include discover/media-src.html src=include.img %}{%- endcapture -%}
+{%- assign _dsrc = _dsrc | strip -%}
+{%- if include.abbr and include.abbr != "" -%}
+  {%- assign _dini = include.abbr -%}
+{%- else -%}
+  {%- assign _dw = include.title | split: " " -%}
+  {%- capture _dini -%}{{ _dw[0] | slice: 0 | upcase }}{% if _dw.size > 1 %}{{ _dw[1] | slice: 0 | upcase }}{% endif %}{%- endcapture -%}
+{%- endif -%}
+<article class="dc-card dc-card--{{ include.kind }}">
+  <a class="dc-card-link" href="{{ include.url }}">
+    <div class="dc-card-media">
+      <div class="dc-card-fallback" aria-hidden="true">
+        <span class="dc-card-initials"{% if include.accent %} style="color:{{ include.accent }}"{% endif %}>{{ _dini }}</span>
+        {%- if include.note %}<span class="dc-card-note">{{ include.note }}</span>{% endif %}
+      </div>
+      {%- if include.vimeo and include.vimeo != "" %}
+      <div class="dc-card-thumb vjs-vimeo-thumb" data-vimeo="{{ include.vimeo }}" aria-hidden="true"></div>
+      {%- elsif _dsrc != "" %}
+      <img class="dc-card-img{% if include.kind == 'artist' %} dc-card-img--portrait{% endif %}" src="{{ _dsrc }}" alt="" loading="lazy" decoding="async" width="400" height="300" onerror="this.remove()">
+      {%- endif %}
+      {%- if include.video == "true" %}<span class="dc-card-badge">Video</span>{% endif %}
+    </div>
+    <div class="dc-card-body">
+      {%- if include.type and include.type != "" %}<p class="dc-card-type">{{ include.type }}</p>{% endif %}
+      <h3 class="dc-card-title">{{ include.title }}</h3>
+      {%- if include.meta and include.meta != "" %}<p class="dc-card-meta">{{ include.meta }}</p>{% endif %}
+    </div>
+  </a>
+</article>

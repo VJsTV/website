@@ -1,0 +1,53 @@
+{%- comment -%}
+  "Credits" definition list for artist / project / studio / technology pages.
+  Names and tools link to VJs TV records when one exists; rows whose data is
+  missing (or a placeholder such as "N/A") are left out.
+{%- endcomment -%}
+{%- assign _cp = page -%}
+{%- assign _cloc = _cp.location | default: "" | strip -%}
+{%- assign _cloc_k = _cloc | split: " (" | first | strip | downcase -%}
+{%- if site.data.facet_aliases.drop contains _cloc_k -%}{%- assign _cloc = "" -%}{%- endif -%}
+{%- assign _cnames = "" | split: "" -%}
+{%- if _cp.artist -%}{%- assign _cnames = _cnames | push: _cp.artist -%}{%- endif -%}
+{%- for _n in _cp.artists -%}
+  {%- assign _nk = _n | downcase -%}{%- assign _dup = false -%}
+  {%- for _x in _cnames -%}{%- assign _xk = _x | downcase -%}{%- if _xk == _nk -%}{%- assign _dup = true -%}{%- endif -%}{%- endfor -%}
+  {%- unless _dup -%}{%- assign _cnames = _cnames | push: _n -%}{%- endunless -%}
+{%- endfor -%}
+{%- if _cp.collection == "studios" -%}{%- assign _ctools = _cp.equipment -%}{%- assign _ctools_label = "Equipment" -%}{%- else -%}{%- assign _ctools = _cp.technologies -%}{%- assign _ctools_label = "Tools" -%}{%- endif -%}
+<section class="vjs-sidebar-card dc-credits" aria-labelledby="dc-credits-heading">
+  <h2 class="vjs-sidebar-card-heading" id="dc-credits-heading">Credits</h2>
+  <dl class="dc-dl">
+    {%- if _cnames.size > 0 %}
+    <div class="dc-dl-row"><dt>{% if _cnames.size > 1 %}Artists{% else %}Artist{% endif %}</dt><dd><ul class="dc-inline-list">{% for _n in _cnames %}<li>{% include discover/entity-link.html name=_n %}</li>{% endfor %}</ul></dd></div>
+    {%- endif %}
+    {%- if _cp.collection == "vjs" and _cp.studio %}
+    {%- assign _cst = _cp.studio | split: " / " %}
+    <div class="dc-dl-row"><dt>Studio</dt><dd><ul class="dc-inline-list">{% for _s in _cst %}<li>{% include discover/entity-link.html name=_s prefer="studio" %}</li>{% endfor %}</ul></dd></div>
+    {%- endif %}
+    {%- if _cp.project_type %}
+    <div class="dc-dl-row"><dt>Type</dt><dd>{{ _cp.project_type }}</dd></div>
+    {%- endif %}
+    {%- if _cp.studio_type %}
+    <div class="dc-dl-row"><dt>Type</dt><dd>{{ _cp.studio_type }}</dd></div>
+    {%- endif %}
+    {%- if _cp.category %}
+    <div class="dc-dl-row"><dt>Category</dt><dd>{{ _cp.category }}</dd></div>
+    {%- endif %}
+    {%- if _cp.developer %}
+    <div class="dc-dl-row"><dt>Developer</dt><dd>{{ _cp.developer }}</dd></div>
+    {%- endif %}
+    {%- if _cp.visual_style %}
+    <div class="dc-dl-row"><dt>Style</dt><dd>{{ _cp.visual_style }}</dd></div>
+    {%- endif %}
+    {%- if _cp.year %}
+    <div class="dc-dl-row"><dt>Year</dt><dd>{{ _cp.year }}</dd></div>
+    {%- endif %}
+    {%- if _cloc != "" %}
+    <div class="dc-dl-row"><dt>Location</dt><dd>{{ _cloc }}</dd></div>
+    {%- endif %}
+    {%- if _ctools.size > 0 %}
+    <div class="dc-dl-row"><dt>{{ _ctools_label }}</dt><dd><ul class="dc-inline-list dc-tool-list">{% for _t0 in _ctools %}<li>{% include discover/tool-link.html raw=_t0 %}</li>{% endfor %}</ul></dd></div>
+    {%- endif %}
+  </dl>
+</section>
