@@ -6,21 +6,23 @@ and need no new dependencies.
 | Tool | How it runs | Needs |
 | --- | --- | --- |
 | `scripts/check-site.mjs` | on its own, and through the test below | Node 22 |
-| `tests/site-integrity.test.mjs` | `node --test 'tests/**/*.test.mjs'` (see note) | Node 22; a fresh build for the whole-site part |
+| `tests/site-integrity.test.mjs` | `npm test` (see note) | Node 22; a fresh build (or `SITE_DIR`) for the whole-site part |
 | `scripts/check-responsive.mjs` | on its own only | Node 22 + Playwright with Chromium (`require('playwright')`) |
 
-Note: `npm test` is still `node --test tests/` on this branch. That command
-fails on Node 22 (`Cannot find module …/tests`) before it runs any test, so
-the integrity test does **not** run under `npm test` yet. It will once
-`package.json` uses the `'tests/**/*.test.mjs'` glob, which the nav/search
-branch (`ui/nav-search-a11y`) changes. Until then, run the glob command
-directly.
+Note: `npm test` is `node --test 'tests/**/*.test.mjs'` (the glob script
+comes from the nav/search branch, `ui/nav-search-a11y`), so it runs
+`tests/site-integrity.test.mjs` together with the other tests. The whole-site
+part reads the build, so run `bundle exec jekyll build` first or point
+`SITE_DIR` at a fresh build. If this branch is merged before
+`ui/nav-search-a11y`, `package.json` still has the old `node --test tests/`
+script, which fails on Node 22 before it runs any test; until the nav/search
+branch lands, run `node --test 'tests/**/*.test.mjs'` directly.
 
 ```sh
 bundle exec jekyll build                      # writes _site/
 node scripts/check-site.mjs                   # text report; exit 1 on hard errors
 node scripts/check-site.mjs _site --json      # machine output
-node --test 'tests/**/*.test.mjs'             # unit tests + whole-site integrity
+npm test                                      # unit tests + whole-site integrity
 node scripts/check-responsive.mjs --out responsive.json --shots shots/
 ```
 
@@ -155,10 +157,18 @@ It reports these checks:
 - **Focus:** the script presses Tab 10 times from the top of the page and
   checks each focused element. Before the first Tab it focuses a temporary
   `tabindex="-1"` node at the start of `<body>`, so an `autofocus` field (as
-  on `/search/`) does not skip the skip link and the header. For each stop it
-  reads the styles while focused, then blurs the element with transitions
-  switched off and reads them again. The `indicator` field lists what
-  changed. It records a problem when the element:
+  on `/search/`) does not skip the skip link and the header. Smooth scrolling
+  (Bootstrap's `:root{scroll-behavior:smooth}`) is switched off for the walk,
+  and each stop is measured only once the scroll position and the element's
+  box have stayed the same for two animation frames, so a stop is never
+  measured mid-scroll. For each stop it reads the styles while focused, then
+  blurs the element with transitions switched off and reads them again. The
+  `indicator` field lists what changed. An `<iframe>` (or other embedded
+  frame) is not blurred, because that would send the next Tab back into the
+  frame: it is recorded as `iframe (indicator not measurable)`, which is not
+  a failure, and the walk resumes after it. A Tab that leaves focus on the
+  same element is recorded as a `repeat` and does not count as another stop.
+  It records a problem when the element:
   - looks the same focused and blurred: no change to the outline,
     box-shadow, border, background, colour, text decoration or
     `::before`/`::after` of the element, or to the outline, box-shadow,

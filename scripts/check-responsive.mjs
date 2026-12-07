@@ -19,7 +19,12 @@
 //              element, or outline/box-shadow/border/background of its parent
 //              or grandparent; transparent outlines and shadows do not count),
 //              have a non-zero box inside the viewport, and must not sit under
-//              another element (e.g. the sticky header) per elementFromPoint
+//              another element (e.g. the sticky header) per elementFromPoint.
+//              Smooth scrolling is switched off during the walk and each stop
+//              is measured once scrolling has settled. An <iframe> stop is
+//              recorded as "iframe (indicator not measurable)", not as a
+//              failure, and the walk resumes after it; a Tab that leaves focus
+//              on the same element is not counted as another stop
 //   motion     with reducedMotion:'reduce': CSS animations still running,
 //              autoplaying <video>s and continuous requestAnimationFrame loops
 //              (390 and 1440 px only)
@@ -56,6 +61,13 @@ export const CLS_POOR = 0.1;
 export const RAF_LOOP = 30;
 // Focus problem: nothing visible changes between the focused and the blurred state.
 export const NO_INDICATOR = "no visible focus indicator";
+// Focus inside an embedded frame: its own document draws (or not) the indicator.
+export const FRAME_INDICATOR = "iframe (indicator not measurable)";
+// Elements whose focus lives in a nested browsing context.
+const FRAME_TAGS = ["IFRAME", "FRAME", "OBJECT", "EMBED"];
+// Walk-wide style: scroll-into-view on focus must not animate (Bootstrap sets
+// :root{scroll-behavior:smooth}), or geometry is measured mid-scroll.
+const WALK_STYLE = "*,*::before,*::after{scroll-behavior:auto !important}";
 
 export const STATIC_ROUTES = [
   "/", "/live/", "/events/", "/artists/", "/projects/", "/studios/", "/technology/",
@@ -181,9 +193,15 @@ function probeOverflow() {
 // resting card shadow that does not change, or "outline: 2px solid
 // transparent", is not one. Blurring keeps Chromium's sequential focus
 // starting point on the element, so the next Tab continues the walk.
-function probeFocus() {
+// Frames are not blurred: blurring a focused <iframe> leaves the starting
+// point in front of it, so every later Tab would re-enter the same frame.
+// The caller moves the starting point past the frame instead.
+function probeFocus(frameTags) {
   const el = document.activeElement;
   if (!el || el === document.body || el === document.documentElement) return { none: true };
+  const repeat = el === window.__lastFocus;
+  window.__lastFocus = el;
+  const frame = frameTags.includes(el.tagName);
   const alpha = (c) => {
     const m = /rgba?\(([^)]+)\)/.exec(c || "");
     if (!m) return c && c !== "transparent" ? 1 : 0;
@@ -240,9 +258,10 @@ function probeFocus() {
   }
   const label = (el.getAttribute("aria-label") || el.textContent || el.getAttribute("title") || el.getAttribute("href") || "").replace(/\s+/g, " ").trim().slice(0, 40);
   const selector = window.__sel(el);
+  if (repeat || frame) return { selector, label, sized, inView, covered, changes: [], repeat, frame };
 
   const kill = document.createElement("style");
-  kill.textContent = "*,*::before,*::after{transition:none !important}";
+  kill.textContent = "*,*::before,*::after{transition:none !important;scroll-behavior:auto !important}";
   document.head.appendChild(kill);
   const focused = targets();
   el.blur();
@@ -262,6 +281,45 @@ function probeFocus() {
   });
   return { selector, label, sized, inView, covered, changes };
 }
+
+// Moves the sequential focus starting point just past the focused element by
+// focusing a temporary tabindex=-1 node inserted after it (removed after the
+// next Tab), without scrolling.
+function skipPastFocused() {
+  const el = document.activeElement;
+  if (!el || el === document.body) return;
+  const anchor = document.createElement("span");
+  anchor.setAttribute("data-focus-walk-anchor", "");
+  anchor.tabIndex = -1;
+  anchor.style.cssText = "position:absolute;width:1px;height:1px;overflow:hidden";
+  el.after(anchor);
+  anchor.focus({ preventScroll: true });
+}
+
+// Resolves once the focused element and the window stop moving: the same
+// scroll position and box across two animation frames (max 1 s).
+function settleScroll() {
+  const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
+  const pos = () => {
+    const el = document.activeElement;
+    const r = el && el.getBoundingClientRect ? el.getBoundingClientRect() : { top: 0, left: 0 };
+    return `${window.scrollX},${window.scrollY},${Math.round(r.top)},${Math.round(r.left)}`;
+  };
+  const until = performance.now() + 1000;
+  return (async () => {
+    let last = pos();
+    let stable = 0;
+    while (stable < 2 && performance.now() < until) {
+      await frame();
+      const now = pos();
+      stable = now === last ? stable + 1 : 0;
+      last = now;
+    }
+  })();
+}
+
+// A Tab stop that counts (not "nothing focused", not the same element again).
+export const isStop = (f) => !f.none && !f.repeat;
 
 function probeMotion() {
   const running = [];
@@ -331,20 +389,23 @@ async function checkPage(ctx, origin, route, width, opts) {
     // Focus walk from the top of the document. blur() alone would leave the
     // sequential focus starting point on an autofocused field (/search/), so
     // focus a temporary tabindex=-1 node at the start of <body> first.
-    await page.evaluate(() => {
+    await page.evaluate((css) => {
+      const walk = document.createElement("style");
+      walk.textContent = css;
+      document.head.appendChild(walk);
       window.scrollTo(0, 0);
       if (document.activeElement) document.activeElement.blur();
       const start = document.createElement("span");
-      start.id = "__focus_walk_start";
+      start.setAttribute("data-focus-walk-anchor", "");
       start.tabIndex = -1;
       start.style.cssText = "position:absolute;top:0;left:0;width:1px;height:1px;overflow:hidden";
       document.body.prepend(start);
       start.focus({ preventScroll: true });
-    });
+    }, WALK_STYLE);
     out.focus = [];
     for (let i = 0; i < opts.tabs; i++) {
       await page.keyboard.press("Tab");
-      if (i === 0) await page.evaluate(() => { const s = document.getElementById("__focus_walk_start"); if (s) s.remove(); });
+      await page.evaluate(() => { for (const a of document.querySelectorAll("[data-focus-walk-anchor]")) a.remove(); });
       // Let focus transitions (e.g. a skip link sliding in) finish, max 600 ms.
       await page.evaluate(() => {
         const el = document.activeElement;
@@ -354,15 +415,18 @@ async function checkPage(ctx, origin, route, width, opts) {
           new Promise((r) => setTimeout(r, 600)),
         ]);
       });
+      await page.evaluate(settleScroll);
       await page.waitForTimeout(50);
-      const f = await page.evaluate(probeFocus);
+      const f = await page.evaluate(probeFocus, FRAME_TAGS);
       if (f.none) { out.focus.push({ step: i + 1, none: true }); continue; }
+      if (f.repeat || f.frame) await page.evaluate(skipPastFocused);
+      if (f.repeat) { out.focus.push({ step: i + 1, selector: f.selector, repeat: true }); continue; }
       const problems = [];
-      if (!f.changes.length) problems.push(NO_INDICATOR);
+      if (!f.frame && !f.changes.length) problems.push(NO_INDICATOR);
       if (!f.sized) problems.push("zero-size");
       else if (!f.inView) problems.push("outside viewport");
       if (f.covered) problems.push(`covered by ${f.covered}`);
-      out.focus.push({ step: i + 1, selector: f.selector, label: f.label, indicator: f.changes.join("; "), problems });
+      out.focus.push({ step: i + 1, selector: f.selector, label: f.label, indicator: f.frame ? FRAME_INDICATOR : f.changes.join("; "), ...(f.frame ? { frame: true } : {}), problems });
     }
     return out;
   });
@@ -451,14 +515,15 @@ export function summarize(pages, motion) {
     errors: pages.filter((p) => p.error || p.status >= 400).map((p) => `${p.route}@${p.width} ${p.error || p.status}`),
     overflow: pages.filter((p) => p.overflow && p.overflow.overflowPx > 0).length,
     overflowScrollable: pages.filter((p) => p.overflow && p.overflow.overflowPx > 0 && p.overflow.scrollable).length,
-    focusStops: 0, focusNoIndicator: 0, focusCovered: 0, focusOffscreen: 0,
+    focusStops: 0, focusFrames: 0, focusNoIndicator: 0, focusCovered: 0, focusOffscreen: 0,
     clsPoor: pages.filter((p) => p.cls > CLS_POOR).length,
     clsMax: Math.max(0, ...pages.map((p) => p.cls || 0)),
     motionRoutes: motion.filter((m) => (m.running && m.running.length) || (m.videos && m.videos.length) || m.rafPerSecond >= RAF_LOOP).length,
   };
   for (const p of pages) for (const f of p.focus || []) {
-    if (f.none) continue;
+    if (!isStop(f)) continue;
     s.focusStops++;
+    if (f.frame) s.focusFrames++;
     if (f.problems.includes(NO_INDICATOR)) s.focusNoIndicator++;
     if (f.problems.some((x) => x.startsWith("covered"))) s.focusCovered++;
     if (f.problems.includes("outside viewport") || f.problems.includes("zero-size")) s.focusOffscreen++;
@@ -499,7 +564,7 @@ export function formatTable(result) {
     L.push(pad(route, RW) + widths.map((w) => {
       const p = result.pages.find((x) => x.route === route && x.width === w);
       if (!p || p.error) return pad("ERR", 8);
-      const f = (p.focus || []).filter((x) => !x.none);
+      const f = (p.focus || []).filter(isStop);
       const a = f.filter((x) => x.problems.includes(NO_INDICATOR)).length;
       const b = f.filter((x) => x.problems.some((y) => y.startsWith("covered"))).length;
       const c = f.filter((x) => x.problems.includes("outside viewport") || x.problems.includes("zero-size")).length;
@@ -527,7 +592,7 @@ export function formatTable(result) {
   L.push("Focus problem samples");
   const seen = new Set();
   for (const p of result.pages) for (const f of p.focus || []) {
-    if (f.none || !f.problems.length) continue;
+    if (!isStop(f) || !f.problems.length) continue;
     const key = `${f.selector}|${f.problems.join(",")}`;
     if (seen.has(key)) continue;
     seen.add(key);
@@ -537,7 +602,7 @@ export function formatTable(result) {
   const s = result.summary;
   L.push("");
   L.push(`summary: ${s.checks} page loads, ${s.errors.length} load errors, overflow on ${s.overflow} (${s.overflowScrollable} scrollable), ` +
-    `focus stops ${s.focusStops} (${s.focusNoIndicator} without indicator, ${s.focusCovered} covered, ${s.focusOffscreen} off-screen), ` +
+    `focus stops ${s.focusStops} (${s.focusNoIndicator} without indicator, ${s.focusCovered} covered, ${s.focusOffscreen} off-screen, ${s.focusFrames} iframe(s) not measurable), ` +
     `CLS>0.1 on ${s.clsPoor} (max ${s.clsMax}), reduced-motion issues on ${s.motionRoutes} route/width pairs`);
   if (result.shots.length) L.push(`screenshots: ${result.shots.join(", ")}`);
   return L.join("\n");
@@ -568,7 +633,9 @@ const isMain = process.argv[1] && resolvePath(process.argv[1]) === fileURLToPath
 if (isMain) {
   const opts = parseArgs(process.argv.slice(2));
   if (opts.help) {
-    console.log(readFileSync(fileURLToPath(import.meta.url), "utf8").split("\n").filter((l) => l.startsWith("//")).slice(1, 40).map((l) => l.slice(3)).join("\n"));
+    const lines = readFileSync(fileURLToPath(import.meta.url), "utf8").split("\n");
+    const end = lines.findIndex((l, i) => i > 2 && l.startsWith("// ---"));
+    console.log(lines.slice(3, end).map((l) => l.slice(3)).join("\n"));
     process.exit(0);
   }
   if (!existsSync(join(opts.site, "index.html"))) {
