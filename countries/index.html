@@ -245,12 +245,28 @@ meta_description: "Explore the VJs TV global network. See where artists, project
   // the outcome instead of falling to <body> when the actions are hidden.
   var retrying = false;
 
+  // Only move focus if it is still where the retry left it (status message,
+  // Retry button, or nowhere). If the user has moved on, leave them there.
+  function focusParked() {
+    var a = document.activeElement;
+    return !a || a === document.body || a === document.documentElement || a === msgEl || a === retryBtn;
+  }
+  function settleFocus(target) {
+    if (!retrying) return;
+    retrying = false;
+    if (focusParked()) target.focus();
+  }
+  // Focus leaving the status box means the user moved on: stop following the retry.
+  document.addEventListener('focusin', function (e) {
+    if (retrying && !statusEl.contains(e.target)) retrying = false;
+  });
+
   function setStatus(state) {
     mapEl.setAttribute('data-map-state', state);
     if (state === 'ok') {
       mapEl.inert = false; mapEl.removeAttribute('inert');
       statusEl.hidden = true;
-      if (retrying) { retrying = false; mapEl.focus(); } // Leaflet's map container is focusable
+      settleFocus(mapEl); // Leaflet's map container is focusable
       return;
     }
     statusEl.hidden = false;
@@ -258,7 +274,7 @@ meta_description: "Explore the VJs TV global network. See where artists, project
     if (state === 'loading') {
       msgEl.textContent = 'Loading map…';
       // Park focus on the message before hiding the button that holds it.
-      if (retrying) msgEl.focus();
+      if (retrying && focusParked()) msgEl.focus();
       actionsEl.hidden = true;
     } else {
       msgEl.textContent = state === 'no-leaflet'
@@ -267,7 +283,7 @@ meta_description: "Explore the VJs TV global network. See where artists, project
       actionsEl.hidden = false;
       // Hide the bare markers (CSS) and take them out of the tab order: a failed basemap must not look or act like a working map.
       mapEl.inert = true; mapEl.setAttribute('inert', '');
-      if (retrying) { retrying = false; retryBtn.focus(); }
+      settleFocus(retryBtn);
     }
   }
 

@@ -265,10 +265,14 @@ test("R16/R17: markers are named by country; Retry keeps focus on a stable eleme
   assert.match(page, /var label = c\.name \+ ': '/);
   // R17: focus parks on the status message before the actions hide, returns to Retry on failure, to the map on success.
   assert.match(page, /id="geo-map-status-msg" tabindex="-1"/);
-  const load = page.indexOf("if (retrying) msgEl.focus();");
+  const load = page.indexOf("if (retrying && focusParked()) msgEl.focus();");
   assert.ok(load !== -1 && load < page.indexOf("actionsEl.hidden = true;", load), "message focused before actions are hidden");
-  assert.match(page, /if \(retrying\) \{ retrying = false; retryBtn\.focus\(\); \}/);
-  assert.match(page, /if \(retrying\) \{ retrying = false; mapEl\.focus\(\); \}/);
+  assert.match(page, /settleFocus\(retryBtn\);/);
+  assert.match(page, /settleFocus\(mapEl\);/);
+  // ...but only if focus is still where the retry left it, and the user moving on cancels it.
+  assert.match(page, /if \(focusParked\(\)\) target\.focus\(\);/);
+  assert.match(page, /a === msgEl \|\| a === retryBtn/);
+  assert.match(page, /addEventListener\('focusin'[\s\S]{0,120}!statusEl\.contains\(e\.target\)\) retrying = false/);
 });
 
 test("tile monitor: errors or timeout -> failed; a loaded tile -> ok", function () {
