@@ -181,6 +181,19 @@ test("--vjs-text-muted passes 4.5:1 on #050505 and #111120", () => {
   assert.ok(ratio(v, "#111120") >= 4.5, `${v} on #111120`);
 });
 
+test("nav and search-page placeholders pass 4.5:1 (no translucent white)", () => {
+  const drawer = CSS.match(/\.vjs-mobile-drawer-search input\[type="search"\]::placeholder \{\s*color: (#[0-9a-f]{6});/i);
+  assert.ok(drawer, "drawer placeholder must be a solid colour");
+  const shell = A11Y.match(/\.vjs-mobile-drawer-search input\[type="search"\]::placeholder,\s*\.vjs-shell-nav input::placeholder,\s*\.search-dropdown input::placeholder \{ color: (#[0-9a-f]{6}) !important;/i);
+  assert.ok(shell, "shell placeholder override missing");
+  const page = SEARCH_PAGE.match(/\.vjs-search-input::placeholder \{ color: (#[0-9a-f]{6}); \}/i);
+  assert.ok(page, "search page placeholder colour missing");
+  for (const c of [drawer[1], shell[1], page[1]]) {
+    assert.equal(c.toLowerCase(), "#a3a3c8");
+    assert.ok(ratio(c, "#050505") >= 4.5 && ratio(c, "#111120") >= 4.5, c);
+  }
+});
+
 test("focus outlines are not suppressed in nav/search rules", () => {
   const searchInput = CSS.match(/\.vjs-search-input \{[\s\S]*?\}/)[0];
   assert.doesNotMatch(searchInput, /outline:\s*none/);

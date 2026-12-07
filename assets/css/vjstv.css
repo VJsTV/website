@@ -3094,7 +3094,7 @@ body.cinema-mode .col-lg-8 { flex: 0 0 100% !important; max-width: 100% !importa
   -webkit-appearance: none;
 }
 .vjs-mobile-drawer-search input[type="search"]::placeholder {
-  color: rgba(255,255,255,0.35);
+  color: #a3a3c8; /* 8.4:1 on #050505 (was rgba(255,255,255,0.35)) */
 }
 .vjs-mobile-drawer-search input[type="search"]:focus {
   border-color: var(--vjs-cyan);

@@ -256,7 +256,12 @@ html.vjs-drawer-open body { overflow: hidden !important; }
   color: #fff !important;
   -webkit-text-fill-color: #fff;
 }
-.vjs-mobile-drawer-search input[type="search"]::placeholder { color: #b8b8d8 !important; }
+/* Nav search placeholders (drawer form + _drop-search.html used by other
+   headers): #a3a3c8, 8.4:1 on #050505. style.css sets .form-control
+   placeholders to #606060 (~3:1). */
+.vjs-mobile-drawer-search input[type="search"]::placeholder,
+.vjs-shell-nav input::placeholder,
+.search-dropdown input::placeholder { color: #a3a3c8 !important; opacity: 1; }
 .vjs-drawer-search-submit {
   flex-shrink: 0;
   min-height: 44px;
