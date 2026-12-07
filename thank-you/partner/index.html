@@ -6,20 +6,22 @@ meta_description: "Your partnership enquiry has been received. Our partnerships 
 noindex: true
 permalink: /thank-you/partner/
 ---
+{%- assign _sp = site.data.sponsorship -%}
 
 {% include layouts/nav/nav-3.html default_logo="white" %}
 
 <section class="vjs-section" style="min-height:60vh; display:flex; align-items:center;">
   <div class="container" style="max-width:680px; text-align:center;">
-    <div style="font-size:3rem; color:var(--vjs-cyan); line-height:1; margin-bottom:1rem;">&#10003;</div>
-    <p style="font-family:'Barlow Condensed',sans-serif; font-size:0.75rem; font-weight:700; letter-spacing:0.18em; text-transform:uppercase; color:var(--vjs-ultraviolet); margin:0 0 1rem;">Partnership enquiry received</p>
-    <h1 style="font-family:'Barlow Condensed',sans-serif; font-weight:700; font-size:clamp(1.6rem, 3.6vw, 2.4rem); margin:0 0 1.25rem; color:#fff; line-height:1.15;">We'll be in touch within two business days.</h1>
-    <p style="font-family:'Space Grotesk',sans-serif; font-size:1rem; color:var(--vjs-text-muted); line-height:1.7; margin:0 0 2.5rem;">Our partnerships team has your message and will reach out to discuss next steps. In the meantime, here's the network you'd be partnering with.</p>
+    <div style="font-size:3rem; color:var(--vjs-cyan); line-height:1; margin-bottom:1rem;" aria-hidden="true">&#10003;</div>
+    <p style="font-family:'Barlow Condensed',sans-serif; font-size:0.85rem; font-weight:700; letter-spacing:0.18em; text-transform:uppercase; color:#c9a6ff; margin:0 0 1rem;">Partnership enquiry received</p>
+    <h1 style="font-family:'Barlow Condensed',sans-serif; font-weight:700; font-size:clamp(1.6rem, 3.6vw, 2.4rem); margin:0 0 1.25rem; color:#fff; line-height:1.15;">We&rsquo;ll be in touch within 48 hours.</h1>
+    <p id="vjs-partner-thanks-tier" role="status" style="font-family:'Space Grotesk',sans-serif; font-size:1.05rem; color:#fff; line-height:1.6; margin:0 0 1rem;" hidden></p>
+    <p style="font-family:'Space Grotesk',sans-serif; font-size:1rem; color:#b8b8d8; line-height:1.7; margin:0 0 2.5rem;">Our partnerships team has your message and will reach out to discuss next steps. In the meantime, here&rsquo;s the network you&rsquo;d be partnering with.</p>
 
     <div style="display:flex; gap:1rem; justify-content:center; flex-wrap:wrap;">
-      <a href="/artists" class="vjs-btn vjs-btn-primary">See the Artists</a>
-      <a href="/projects" class="vjs-btn" style="border:1px solid #333; color:#fff; padding:12px 24px; text-decoration:none; font-family:'Barlow Condensed',sans-serif; font-size:0.78rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase;">Project Showcase</a>
-      <a href="/sponsors" class="vjs-btn" style="border:1px solid #333; color:#fff; padding:12px 24px; text-decoration:none; font-family:'Barlow Condensed',sans-serif; font-size:0.78rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase;">Current Sponsors</a>
+      <a href="/artists" class="vjs-btn vjs-btn-primary" style="min-height:44px; display:inline-flex; align-items:center;">See the artists</a>
+      <a href="/projects" class="vjs-btn" style="border:1px solid #6b6b8a; color:#fff; padding:12px 24px; min-height:44px; display:inline-flex; align-items:center; text-decoration:none; font-family:'Barlow Condensed',sans-serif; font-size:0.85rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase;">Project showcase</a>
+      <a href="/sponsors/#tiers" class="vjs-btn" style="border:1px solid #6b6b8a; color:#fff; padding:12px 24px; min-height:44px; display:inline-flex; align-items:center; text-decoration:none; font-family:'Barlow Condensed',sans-serif; font-size:0.85rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase;">Partnership tiers</a>
     </div>
   </div>
 </section>
@@ -28,8 +30,20 @@ permalink: /thank-you/partner/
 
 <script>
 (function() {
+  // Tier names come from _data/sponsorship.yml; the URL only carries the tier id.
+  var TIERS = { {%- for t in _sp.tiers -%}{{ t.id | jsonify }}: {{ t.name | jsonify }}{% unless forloop.last %}, {% endunless %}{%- endfor -%} };
+  var params;
+  try { params = new URLSearchParams(window.location.search); } catch (e) { params = null; }
+  var tierId = params ? (params.get('tier') || '') : '';
+  var source = params ? (params.get('source') || '') : '';
+  var name = Object.prototype.hasOwnProperty.call(TIERS, tierId) ? TIERS[tierId] : '';
+  if (name) {
+    var el = document.getElementById('vjs-partner-thanks-tier');
+    el.textContent = 'Your enquiry about ' + name + ' has been sent.';
+    el.hidden = false;
+  }
   if (typeof window.vjsTrack === 'function') {
-    window.vjsTrack('partner_sent', {});
+    window.vjsTrack('partner_sent', { source: source || 'unknown', tier: name ? tierId : 'none' });
   }
 })();
 </script>

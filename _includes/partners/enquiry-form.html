@@ -5,9 +5,12 @@
   - Tier options come from _data/sponsorship.yml (same data as the tier cards
     and the tier dialog), so names always match.
   - Posts JSON to /api/partner (functions/api/partner.js), including `tier`.
-  - Success is announced in a role="status" region and repeats the chosen
-    tier; errors go to a role="alert" region. The form is never hidden on
-    error, and nothing typed is logged.
+  - On success the browser goes to /thank-you/partner/?source=…&tier=<id>
+    (conversion funnel; that page echoes the tier). A role="status" message
+    repeating the tier is set first as the fallback (and is used instead of
+    the redirect when the form has data-redirect="false"). Errors go to a
+    role="alert" region; the form is never hidden on error, nothing typed is
+    logged, and the email never goes in the URL.
   - Any element with [data-select-tier="<id>"] becomes a tier toggle:
     a <button> gets aria-pressed kept in sync with the select. Clicking it
     selects the tier, scrolls to this form and focuses the first empty field.
@@ -185,12 +188,24 @@
     })
     .then(function (r) {
       if (!(r.ok && r.data && r.data.success)) throw new Error((r.data && r.data.error) || 'Something went wrong. Please try again.');
+      // In-page confirmation first: it is the fallback if the redirect below
+      // is blocked or slow, and it is what assistive tech hears either way.
       form.hidden = true;
       okBox.textContent = 'Thank you. Your enquiry about ' + (tier || 'a partnership (tier not chosen yet)') +
         ' has been sent. We’ll reply to ' + email + ' within 48 hours.';
       okBox.setAttribute('tabindex', '-1');
       okBox.focus();
-      if (typeof window.vjsTrack === 'function') window.vjsTrack('partner_sent', { source: form.getAttribute('data-source'), tier: tier || 'none' });
+      // Conversion funnel: the thank-you page records partner_sent and echoes the tier.
+      // Only the tier id and source go in the URL (never the name or email).
+      var cur = select.options[select.selectedIndex];
+      var tierId = cur ? (cur.getAttribute('data-tier-id') || '') : '';
+      var url = '/thank-you/partner/?source=' + encodeURIComponent(form.getAttribute('data-source') || '') +
+        (tierId ? '&tier=' + encodeURIComponent(tierId) : '');
+      if (form.getAttribute('data-redirect') !== 'false') {
+        window.location.assign(url);
+      } else if (typeof window.vjsTrack === 'function') {
+        window.vjsTrack('partner_sent', { source: form.getAttribute('data-source'), tier: tierId || 'none' });
+      }
     })
     .catch(function (err) {
       setError((err && err.message) || 'Failed to send. Please try again, or email partners@vjstv.com.');

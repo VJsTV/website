@@ -180,6 +180,47 @@ test("tier toggles are real buttons with aria-pressed; form posts tier; states a
   }
 });
 
+test("success keeps the funnel: redirect to /thank-you/partner/?tier=<id>, status message as fallback", () => {
+  const form = read("_includes/partners/enquiry-form.html");
+  assert.match(form, /'\/thank-you\/partner\/\?source=' \+ encodeURIComponent\(/);
+  assert.match(form, /'&tier=' \+ encodeURIComponent\(tierId\)/);
+  assert.match(form, /window\.location\.assign\(url\)/);
+  // fallback message is set before redirecting
+  assert.ok(form.indexOf("okBox.textContent = 'Thank you.") < form.indexOf("window.location.assign(url)"));
+  // never put personal data in the URL
+  const urlExpr = form.match(/var url = ([\s\S]*?);\n/)[1];
+  assert.doesNotMatch(urlExpr, /email|name/i);
+  const thanks = read("thank-you/partner/index.html");
+  assert.match(thanks, /for t in _sp\.tiers/, "thank-you page should read tier names from _data/sponsorship.yml");
+  assert.match(thanks, /params\.get\('tier'\)/);
+  assert.match(thanks, /el\.textContent = 'Your enquiry about ' \+ name/);
+  assert.match(thanks, /window\.vjsTrack\('partner_sent'/);
+});
+
+test("/business-model/ is a noindex redirect stub to /partners/ and nothing links to it", () => {
+  const stub = read("business-model/index.html");
+  assert.match(stub, /^---\nlayout: null\npermalink: \/business-model\/\nsitemap: false\n---/);
+  assert.match(stub, /<meta name="robots" content="noindex">/);
+  assert.match(stub, /<link rel="canonical" href="\{\{ '\/partners\/' \| absolute_url \}\}">/);
+  assert.match(stub, /<meta http-equiv="refresh" content="0; url=\{\{ '\/partners\/' \| relative_url \}\}">/);
+  assert.match(stub, /<a href="\{\{ '\/partners\/' \| relative_url \}\}">/);
+  assert.ok(stub.length < 1200, "stub should stay minimal");
+
+  const skip = new Set([".git", "_site", "node_modules", ".jekyll-cache", "business-model", "tests", "vendor", ".bundle"]);
+  const exts = /\.(html|md|markdown|yml|yaml|xml|json|js|mjs|toml|liquid|txt)$|^_headers$|^_redirects$/;
+  const hits = [];
+  (function walk(dir) {
+    for (const ent of readdirSync(join(ROOT, dir), { withFileTypes: true })) {
+      if (skip.has(ent.name)) continue;
+      const rel = dir ? dir + "/" + ent.name : ent.name;
+      if (ent.isDirectory()) { walk(rel); continue; }
+      if (!exts.test(ent.name)) continue;
+      if (/\/business-model\b/.test(read(rel))) hits.push(rel);
+    }
+  })("");
+  assert.deepEqual(hits, [], "links to /business-model/ remain");
+});
+
 test("tier dialog is an accessible modal with a labelled Close button", () => {
   const src = read("sponsors/index.html");
   assert.match(src, /id="vjs-tier-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"/);
