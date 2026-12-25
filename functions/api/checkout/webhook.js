@@ -1,3 +1,5 @@
+import { sendMessage } from '../../_lib/email.js';
+
 async function stripeVerify(body, sigHeader, secret) {
   const parts = sigHeader.split(',').reduce((acc, p) => {
     const [k, v] = p.split('=');
@@ -40,31 +42,17 @@ export async function handlePost(request, env) {
         ? `${env.R2_DOWNLOAD_BASE}/${slug}.zip`
         : `https://assets.vjstv.com/downloads/${slug}.zip`;
 
-      const msg = [
-        `From: VJs TV <noreply@vjstv.com>`,
-        `To: ${email}`,
-        `Subject: Your VJs TV download is ready`,
-        `MIME-Version: 1.0`,
-        `Content-Type: text/plain; charset=utf-8`,
-        '',
-        `Your purchase is confirmed. Download your pack here:`,
-        '',
-        downloadUrl,
-        '',
-        `This link is available immediately. Keep it safe — it is your personal download.`,
-        '',
-        `— VJs TV`,
-      ].join('\r\n');
-
-      try {
-        await env.SEB.send({
-          from: 'noreply@vjstv.com',
-          to: email,
-          rawMessage: btoa(msg),
-        });
-      } catch (e) {
-        console.error('[Webhook] Email send failed:', e.message);
-      }
+      await sendMessage(env, email, 'Your VJs TV download is ready', {
+        text: [
+          'Your purchase is confirmed. Download your pack here:',
+          '',
+          downloadUrl,
+          '',
+          'This link is available immediately. Keep it safe — it is your personal download.',
+          '',
+          '— VJs TV',
+        ].join('\n'),
+      });
     }
   }
 

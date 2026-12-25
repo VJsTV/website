@@ -2,44 +2,31 @@ function stripHeaderInjection(value) {
   return String(value || "").replace(/[\r\n\u0000]+/g, " ").trim();
 }
 
-function buildMime(from, to, subject, html) {
-  const safeFrom = stripHeaderInjection(from);
-  const safeTo = stripHeaderInjection(to);
-  const safeSubject = stripHeaderInjection(subject).slice(0, 200);
-  const boundary = "----=_Part_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-  const encodedSubject = "=?UTF-8?B?" + btoa(unescape(encodeURIComponent(safeSubject))) + "?=";
-  return [
-    "MIME-Version: 1.0",
-    "From: " + safeFrom,
-    "To: " + safeTo,
-    "Subject: " + encodedSubject,
-    'Content-Type: multipart/alternative; boundary="' + boundary + '"',
-    "",
-    "--" + boundary,
-    "Content-Type: text/html; charset=UTF-8",
-    "Content-Transfer-Encoding: base64",
-    "",
-    btoa(unescape(encodeURIComponent(html))),
-    "",
-    "--" + boundary + "--",
-  ].join("\r\n");
-}
+const FROM = { email: "noreply@vjstv.com", name: "VJs TV" };
 
-export async function sendEmail(env, to, subject, html) {
+// content: { html } and/or { text }. Returns true once Cloudflare accepts the
+// message, null when it could not be sent. The runtime builds the MIME message.
+export async function sendMessage(env, to, subject, content) {
   if (!env || !env.SEB) return null;
   const safeTo = stripHeaderInjection(to);
   if (!safeTo || safeTo.indexOf("@") === -1) return null;
 
   try {
-    const { EmailMessage } = await import("cloudflare:email");
-    const from = "noreply@vjstv.com";
-    const raw = buildMime("VJs TV <" + from + ">", safeTo, subject, html);
-    const msg = new EmailMessage(from, safeTo, raw);
-    await env.SEB.send(msg);
+    await env.SEB.send({
+      ...content,
+      from: FROM,
+      to: safeTo,
+      subject: stripHeaderInjection(subject).slice(0, 200),
+    });
     return true;
   } catch (err) {
+    console.error("[email] send failed:", (err && (err.code || err.message)) || err);
     return null;
   }
+}
+
+export function sendEmail(env, to, subject, html) {
+  return sendMessage(env, to, subject, { html });
 }
 
 export function emailTemplate(heading, body) {
@@ -69,5 +56,3 @@ export function emailTemplate(heading, body) {
 </body>
 </html>`;
 }
-
-export { buildMime, stripHeaderInjection };

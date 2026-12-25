@@ -11,24 +11,15 @@
 // Everything else (titles, labels, tier, booking confirmation email) is
 // unchanged and asserted here.
 //
-// Deterministic and offline: fetch is stubbed, SEB is a fake, and
-// `cloudflare:email` resolves to an in-memory stub. Nothing is sent and no
-// issue is created.
+// Deterministic and offline: fetch is stubbed and SEB is a fake. Nothing is
+// sent and no issue is created.
 // ---------------------------------------------------------------------------
 import { test, describe, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
-import { register } from "node:module";
-
-const EMAIL_STUB = "export class EmailMessage { constructor(from, to, raw) { this.from = from; this.to = to; this.raw = raw; } }";
-const LOADER =
-  "export async function resolve(spec, ctx, next) {" +
-  "  if (spec === 'cloudflare:email') return { url: " + JSON.stringify("data:text/javascript," + encodeURIComponent(EMAIL_STUB)) + ", shortCircuit: true };" +
-  "  return next(spec, ctx);" +
-  "}";
-register("data:text/javascript," + encodeURIComponent(LOADER), import.meta.url);
+import { fakeSEB } from "./helpers/fake-seb.mjs";
 
 import { handle as handleBooking } from "../functions/api/booking.js";
 import { handle as handlePartner } from "../functions/api/partner.js";
@@ -55,20 +46,6 @@ beforeEach(function () {
 });
 afterEach(function () { globalThis.fetch = realFetch; });
 
-function fakeSEB(fail) {
-  const sent = [];
-  return {
-    sent: sent,
-    send: async function (msg) {
-      if (fail) throw new Error("send failed");
-      sent.push(msg);
-    },
-  };
-}
-function mimeHtml(raw) {
-  const m = String(raw).match(/Content-Transfer-Encoding: base64\r\n\r\n([A-Za-z0-9+/=]+)\r\n/);
-  return m ? Buffer.from(m[1], "base64").toString("utf8") : "";
-}
 function env(extra) {
   return Object.assign({ GITHUB_TOKEN: "test-token", ALLOW_PREVIEW_ORIGINS: "1" }, extra || {});
 }
@@ -105,7 +82,7 @@ describe("shared contact helper", function () {
   test("full name goes only into the inbox email, next to the full address", async function () {
     const seb = fakeSEB();
     await sendFullContact({ SEB: seb }, "jane.doe@example.com", { name: "Jane Doe", details: [] });
-    const html = mimeHtml(seb.sent[0].raw);
+    const html = seb.sent[0].html;
     assert.match(html, /Contact name: Jane Doe/);
     assert.match(html, /Contact email: jane\.doe@example\.com/);
   });
@@ -120,7 +97,7 @@ describe("shared contact helper", function () {
     assert.equal(ok.sent, true);
     assert.equal(ok.label, null);
     assert.match(ok.line, /^\*\*Email:\*\* j\*\*\*@e\*\*\*\.com \(full address sent/);
-    assert.match(mimeHtml(seb.sent[0].raw), /A: &lt;b&gt;/, "details are HTML-escaped");
+    assert.match(seb.sent[0].html, /A: &lt;b&gt;/, "details are HTML-escaped");
     const bad = await sendFullContact({ SEB: fakeSEB(true) }, "jane.doe@example.com", {});
     assert.equal(bad.label, "needs-contact");
     assert.equal(bad.line.indexOf("jane.doe@example.com"), -1);
@@ -165,12 +142,12 @@ describe("/api/booking", function () {
     assert.match(iss.body, /\*\*Email:\*\* s\*\*\*@e\*\*\*\.com \(full address sent to the submissions inbox/);
     assert.equal(seb.sent.length, 2, "inbox email + booker confirmation");
     assert.equal(seb.sent[0].to, "submit@vjstv.com");
-    assert.match(mimeHtml(seb.sent[0].raw), /Contact email: sam\.booker@example\.com/);
-    assert.match(mimeHtml(seb.sent[0].raw), /Contact name: Sam Okonkwo/);
+    assert.match(seb.sent[0].html, /Contact email: sam\.booker@example\.com/);
+    assert.match(seb.sent[0].html, /Contact name: Sam Okonkwo/);
     assert.equal(seb.sent[1].to, "sam.booker@example.com", "confirmation to requester unchanged");
-    assert.match(mimeHtml(seb.sent[1].raw), /Your enquiry has been received/);
-    assert.match(mimeHtml(seb.sent[1].raw), /Hi <strong>Sam Okonkwo<\/strong>/, "private confirmation keeps the full name");
-    assert.match(mimeHtml(seb.sent[1].raw), /Tracking reference: #77/);
+    assert.match(seb.sent[1].html, /Your enquiry has been received/);
+    assert.match(seb.sent[1].html, /Hi <strong>Sam Okonkwo<\/strong>/, "private confirmation keeps the full name");
+    assert.match(seb.sent[1].html, /Tracking reference: #77/);
   });
 
   test("studio profile keeps its label; failed send adds needs-contact", async function () {
@@ -218,9 +195,9 @@ describe("/api/partner", function () {
     assert.match(iss.body, /\*\*Email:\*\* p\*\*\*@a\*\*\*\.example \(full address sent/);
     assert.equal(seb.sent.length, 1);
     assert.equal(seb.sent[0].to, "submit@vjstv.com");
-    assert.match(mimeHtml(seb.sent[0].raw), /Contact email: pat@acme\.example/);
-    assert.match(mimeHtml(seb.sent[0].raw), /Tier: Gold/);
-    assert.match(mimeHtml(seb.sent[0].raw), /Contact name: Pat Lindqvist/);
+    assert.match(seb.sent[0].html, /Contact email: pat@acme\.example/);
+    assert.match(seb.sent[0].html, /Tier: Gold/);
+    assert.match(seb.sent[0].html, /Contact name: Pat Lindqvist/);
     assertNoFullName(iss, "Pat Lindqvist");
     assert.match(iss.body, /\*\*Name:\*\* Pat L\./);
     assert.match(iss.body, /\*\*Company:\*\* Acme Visuals/, "company unchanged");
@@ -268,12 +245,12 @@ describe("/api/report", function () {
     assert.equal(iss.title, "[Report] Neural Rave – Rae M.");
     assertNoFullName(iss, "Rae Moreau");
     assert.match(iss.body, /\*\*Reporter:\*\* Rae M\./);
-    assert.match(mimeHtml(seb.sent[0].raw), /Contact name: Rae Moreau/);
+    assert.match(seb.sent[0].html, /Contact name: Rae Moreau/);
     assert.deepEqual(iss.labels, ["report"]);
     assert.match(iss.body, /\*\*Email:\*\* r\*\*\*@e\*\*\*\.com \(full address sent/);
     assert.match(iss.body, /\*\*Project:\*\* \[Neural Rave\]\(https:\/\/vjstv\.com\/projects\/neural-rave\/\)/);
     assert.equal(seb.sent.length, 1);
-    assert.match(mimeHtml(seb.sent[0].raw), /Contact email: rae@example\.com/);
+    assert.match(seb.sent[0].html, /Contact email: rae@example\.com/);
   });
 
   test("email is optional: none given -> N/A, nothing sent, no needs-contact", async function () {
