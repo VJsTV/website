@@ -21,18 +21,7 @@ import assert from "node:assert/strict";
 import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
-import { register } from "node:module";
-
-// _lib/email.js does `await import("cloudflare:email")`, which only exists in
-// the Workers runtime. Resolve it to a tiny in-memory stand-in so the SEB
-// binding can be faked here (no mail is sent).
-const EMAIL_STUB = "export class EmailMessage { constructor(from, to, raw) { this.from = from; this.to = to; this.raw = raw; } }";
-const LOADER =
-  "export async function resolve(spec, ctx, next) {" +
-  "  if (spec === 'cloudflare:email') return { url: " + JSON.stringify("data:text/javascript," + encodeURIComponent(EMAIL_STUB)) + ", shortCircuit: true };" +
-  "  return next(spec, ctx);" +
-  "}";
-register("data:text/javascript," + encodeURIComponent(LOADER), import.meta.url);
+import { fakeSEB } from "./helpers/fake-seb.mjs";
 
 import { handle, PACK_REQUIRED } from "../functions/api/submit.js";
 import { maskEmail, parseClipCount, isAffirmative, missingFields } from "../functions/_lib/validation.js";
@@ -65,25 +54,6 @@ beforeEach(function () {
   };
 });
 afterEach(function () { globalThis.fetch = realFetch; });
-
-// Fake Cloudflare send_email binding: records messages, or throws to
-// simulate a failed send. Nothing leaves the process.
-function fakeSEB(fail) {
-  const sent = [];
-  return {
-    sent: sent,
-    send: async function (msg) {
-      if (fail) throw new Error("send failed");
-      sent.push(msg);
-    },
-  };
-}
-
-// Decodes the base64 HTML part of a MIME message built by _lib/email.js.
-function mimeHtml(raw) {
-  const m = String(raw).match(/Content-Transfer-Encoding: base64\r\n\r\n([A-Za-z0-9+/=]+)\r\n/);
-  return m ? Buffer.from(m[1], "base64").toString("utf8") : "";
-}
 
 function baseEnv(extra) {
   return Object.assign({ GITHUB_TOKEN: "test-token", ALLOW_PREVIEW_ORIGINS: "1" }, extra || {});
@@ -165,10 +135,10 @@ describe("/api/submit — project (unchanged behaviour)", function () {
     assert.equal(issue.labels.indexOf("needs-contact"), -1);
     assert.equal(seb.sent.length, 1, "one inbox email");
     assert.equal(seb.sent[0].to, "submit@vjstv.com");
-    assert.equal(seb.sent[0].from, "noreply@vjstv.com");
+    assert.equal(seb.sent[0].from.email, "noreply@vjstv.com");
     assert.equal((await res.json()).contact_saved, true);
-    assert.match(mimeHtml(seb.sent[0].raw), /Contact email: flux@example\.com/);
-    assert.match(mimeHtml(seb.sent[0].raw), /Project: Neural Rave/);
+    assert.match(seb.sent[0].html, /Contact email: flux@example\.com/);
+    assert.match(seb.sent[0].html, /Project: Neural Rave/);
   });
 
   test("project email: env.SUBMISSIONS_INBOX overrides the default inbox", async function () {
@@ -301,8 +271,8 @@ describe("/api/submit — loop pack", function () {
     assert.equal(issue.body.indexOf("jane.doe@example.com"), -1);
     assert.equal(seb.sent.length, 1);
     assert.equal(seb.sent[0].to, "submit@vjstv.com");
-    assert.match(mimeHtml(seb.sent[0].raw), /Contact email: jane\.doe@example\.com/);
-    assert.match(mimeHtml(seb.sent[0].raw), /Pack: Neon Geometry Vol\. 1/);
+    assert.match(seb.sent[0].html, /Contact email: jane\.doe@example\.com/);
+    assert.match(seb.sent[0].html, /Pack: Neon Geometry Vol\. 1/);
   });
 
   test("FormData-style checkbox value 'on' is accepted", async function () {
