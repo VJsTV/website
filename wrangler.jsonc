@@ -6,5 +6,24 @@
     "directory": "./_site",
     "binding": "ASSETS",
     "not_found_handling": "404-page"
-  }
+  },
+  // This file is the source of truth: each deploy replaces the Worker's
+  // bindings with the ones listed here. Add new ones here, not only in the
+  // dashboard. Secrets (GITHUB_TOKEN, STRIPE_*, ...) stay in the dashboard and
+  // survive deploys; never put their values in this file.
+  "kv_namespaces": [
+    // Form rate limits. Forms answer 429 in production without it.
+    { "binding": "RATE_LIMIT_KV", "id": "bd4c86cfb9524f4ba71502080cbc30f8" },
+    // Newsletter subscribers and confirmation tokens.
+    { "binding": "SUBSCRIBERS_KV", "id": "8b3574495efe456dbb4579d0911530b3" },
+    // Stream heartbeats behind /api/stream/status.
+    { "binding": "HEARTBEAT_KV", "id": "68a6b8c51eb84ab8b39a92b19b918250" },
+    // A/B test assignments (functions/_middleware.js).
+    { "binding": "AB_TEST_KV", "id": "a4fb38e1813740f6a721bb52d0352297" }
+  ],
+  // Moderation of form submissions.
+  "ai": { "binding": "AI" },
+  // Outgoing mail from noreply@vjstv.com. No destination restriction: it
+  // writes to subscribers and bookers as well as the submissions inbox.
+  "send_email": [{ "name": "SEB" }]
 }
