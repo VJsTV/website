@@ -11,3 +11,5 @@ gem "kramdown-parser-gfm", "~> 1.1"
 gem "rouge"
 gem "csv"
 gem "base64"
+# Liquid 4 requires bigdecimal, which Ruby 3.4 does not expose to Bundler by default.
+gem "bigdecimal"
